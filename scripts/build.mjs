@@ -3,7 +3,17 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TITLE, SHARE_ROUTES, headTags, noscriptBlock, robotsTxt, shareLandingHtml, sitemapXml } from './seo.mjs';
+import {
+  TITLE,
+  SHARE_ROUTES,
+  LOCALIZED_SHARE_ROUTES,
+  headTags,
+  noscriptBlock,
+  robotsTxt,
+  shareLandingHtml,
+  localizedShareLandingHtml,
+  sitemapXml
+} from './seo.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -138,6 +148,11 @@ for (const route of SHARE_ROUTES) {
   const dir = path.join(SHARE_ROOT, route[0]);
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'index.html'), shareLandingHtml(route), 'utf8');
+}
+for (const locRoute of LOCALIZED_SHARE_ROUTES) {
+  const dir = path.join(SHARE_ROOT, locRoute.lang, locRoute.slug);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'index.html'), localizedShareLandingHtml(locRoute), 'utf8');
 }
 
 console.log('Build succeeded!');

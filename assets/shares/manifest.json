@@ -1,0 +1,2176 @@
+{
+  "version": "2026-neo-brutalism-v1",
+  "totalThemes": 26,
+  "totalLanguages": 8,
+  "totalImages": 208,
+  "languages": [
+    "ar",
+    "en",
+    "zh",
+    "de",
+    "ru",
+    "fr",
+    "tr",
+    "es"
+  ],
+  "entries": [
+    {
+      "id": "home-hero",
+      "slug": "home",
+      "fileName": "home-hero.png",
+      "group": "hero",
+      "section": "Home & Discovery Feed",
+      "rootFallbackFile": "assets/shares/home-hero.png",
+      "legacyRoute": "",
+      "locales": {
+        "ar": {
+          "file": "assets/shares/ar/home-hero.png",
+          "route": "s/ar/home/",
+          "ogTitle": "وصلة | اطلب أو قدّم أي خدمة قريبة منك بدون عمولة",
+          "ogDesc": "تواصل مباشر مع أمهر الصنايعية ومقدمي الخدمات حولك، قارن العروض الحية واختر الأنسب.",
+          "bannerTitle": "وصلة · خدمات ومنفّذين حولك",
+          "bannerSub": "اطلب أي خدمة أو صنايعي قريب منك بدون وسطاء",
+          "regionScope": "مصر · جميع المحافظات"
+        },
+        "en": {
+          "file": "assets/shares/en/home-hero.png",
+          "route": "s/en/home/",
+          "ogTitle": "Wasla | Local Services & Trusted Craftspeople Near You",
+          "ogDesc": "Post any service request in seconds, compare live quotes, and chat directly with nearby verified pros.",
+          "bannerTitle": "Wasla · Local Services & Pros",
+          "bannerSub": "Request any service or trusted technician near you fee-free",
+          "regionScope": "Local Cities & Nearby Areas"
+        },
+        "zh": {
+          "file": "assets/shares/zh/home-hero.png",
+          "route": "s/zh/home/",
+          "ogTitle": "Wasla | 预约身边的本地维修、搬家与生活服务",
+          "ogDesc": "一键发布需求，快速接收附近靠谱技师实时报价，直连沟通无中间商。",
+          "bannerTitle": "Wasla · 身边本地服务与技师",
+          "bannerSub": "直连附近认证工匠与服务团队，全程零佣金",
+          "regionScope": "同城及周边地区"
+        },
+        "de": {
+          "file": "assets/shares/de/home-hero.png",
+          "route": "s/de/home/",
+          "ogTitle": "Wasla | Lokale Handwerker & Services direkt vor Ort",
+          "ogDesc": "Anfrage veröffentlichen, Angebote vergleichen und direkt ohne Vermittlungsgebühr chatten.",
+          "bannerTitle": "Wasla · Profis in deiner Nähe",
+          "bannerSub": "Finde Handwerker & Services vor Ort direkt ohne Provision",
+          "regionScope": "Städte & Regionen vor Ort"
+        },
+        "ru": {
+          "file": "assets/shares/ru/home-hero.png",
+          "route": "s/ru/home/",
+          "ogTitle": "Wasla | Мастера и бытовые услуги рядом без посредников",
+          "ogDesc": "Разместите заказ за минуту, сравните цены специалистов и договоритесь напрямую в чате.",
+          "bannerTitle": "Wasla · Мастера и услуги рядом",
+          "bannerSub": "Находите проверенных специалистов поблизости без комиссий",
+          "regionScope": "Ваш город и ближайшие районы"
+        },
+        "fr": {
+          "file": "assets/shares/fr/home-hero.png",
+          "route": "s/fr/home/",
+          "ogTitle": "Wasla | Artisans et services de proximité sans commission",
+          "ogDesc": "Publiez votre besoin, comparez les devis autour de vous et échangez directement par chat.",
+          "bannerTitle": "Wasla · Services & Pros locaux",
+          "bannerSub": "Trouvez un artisan ou service fiable près de chez vous sans frais",
+          "regionScope": "Votre ville et proximité"
+        },
+        "tr": {
+          "file": "assets/shares/tr/home-hero.png",
+          "route": "s/tr/home/",
+          "ogTitle": "Wasla | Yakınındaki Güvenilir Ustalar ve Yerel Hizmetler",
+          "ogDesc": "İhtiyacını paylaş, yakındaki ustalardan teklif al ve aracısız doğrudan anlaş.",
+          "bannerTitle": "Wasla · Yakınındaki Ustalar",
+          "bannerSub": "Bölgenizdeki güvenilir hizmet ve ustalarla komisyonsuz buluşun",
+          "regionScope": "Şehriniz ve Yakın Çevre"
+        },
+        "es": {
+          "file": "assets/shares/es/home-hero.png",
+          "route": "s/es/home/",
+          "ogTitle": "Wasla | Servicios locales y técnicos confiables cerca de ti",
+          "ogDesc": "Publica tu necesidad, compara ofertas reales en tu zona y chatea directamente.",
+          "bannerTitle": "Wasla · Servicios y Pros locales",
+          "bannerSub": "Conecta con técnicos y servicios confiables cerca sin comisiones",
+          "regionScope": "Tu ciudad y zonas cercanas"
+        }
+      }
+    },
+    {
+      "id": "feat-pro-profile",
+      "slug": "pro",
+      "fileName": "feat-pro-profile.png",
+      "group": "feature",
+      "section": "Provider Profile Card",
+      "rootFallbackFile": "assets/shares/feat-pro-profile.png",
+      "legacyRoute": "s/pro/",
+      "locales": {
+        "ar": {
+          "file": "assets/shares/ar/feat-pro-profile.png",
+          "route": "s/ar/pro/",
+          "ogTitle": "بطاقة مقدم خدمة موثق على وصلة",
+          "ogDesc": "استعرض التخصص، التقييمات الحقيقية الموثقة، معرض الأعمال وتواصل مباشرة بدون وسطاء.",
+          "bannerTitle": "ملف مقدم خدمة موثّق",
+          "bannerSub": "تصفح التخصص، سابقة الأعمال، والتقييمات الحقيقية",
+          "regionScope": "مصر · جميع المحافظات"
+        },
+        "en": {
+          "file": "assets/shares/en/feat-pro-profile.png",
+          "route": "s/en/pro/",
+          "ogTitle": "Verified Service Provider Profile on Wasla",
+          "ogDesc": "Inspect specialty, completed job portfolio, verified ratings and message directly.",
+          "bannerTitle": "Verified Provider Profile",
+          "bannerSub": "Inspect specialty, real completed reviews & work portfolio",
+          "regionScope": "Local Cities & Nearby Areas"
+        },
+        "zh": {
+          "file": "assets/shares/zh/feat-pro-profile.png",
+          "route": "s/zh/pro/",
+          "ogTitle": "Wasla 认证服务商专属主页",
+          "ogDesc": "查看擅长手艺、真实订单评分与施工案例照片，直接沟通零中介费。",
+          "bannerTitle": "实名认证技师主页",
+          "bannerSub": "查看专业领域、历史完工案例与真实客户评价",
+          "regionScope": "同城及周边地区"
+        },
+        "de": {
+          "file": "assets/shares/de/feat-pro-profile.png",
+          "route": "s/de/pro/",
+          "ogTitle": "Geprüftes Dienstleister-Profil auf Wasla",
+          "ogDesc": "Sieh dir Fachbereich, echte Referenzen und verifizierte Bewertungen direkt an.",
+          "bannerTitle": "Geprüftes Anbieter-Profil",
+          "bannerSub": "Fachgebiet, echte Kundenbewertungen & Arbeitsproben ansehen",
+          "regionScope": "Städte & Regionen vor Ort"
+        },
+        "ru": {
+          "file": "assets/shares/ru/feat-pro-profile.png",
+          "route": "s/ru/pro/",
+          "ogTitle": "Проверенный профиль специалиста на Wasla",
+          "ogDesc": "Посмотрите специализацию, примеры работ и реальные отзывы клиентов.",
+          "bannerTitle": "Профиль мастера на Wasla",
+          "bannerSub": "Специализация, честные отзывы после сделок и фото работ",
+          "regionScope": "Ваш город и ближайшие районы"
+        },
+        "fr": {
+          "file": "assets/shares/fr/feat-pro-profile.png",
+          "route": "s/fr/pro/",
+          "ogTitle": "Profil prestataire vérifié sur Wasla",
+          "ogDesc": "Découvrez la spécialité, le portfolio photo et les avis certifiés avant de discuter.",
+          "bannerTitle": "Profil prestataire vérifié",
+          "bannerSub": "Consultez spécialité, réalisations et avis vérifiés en direct",
+          "regionScope": "Votre ville et proximité"
+        },
+        "tr": {
+          "file": "assets/shares/tr/feat-pro-profile.png",
+          "route": "s/tr/pro/",
+          "ogTitle": "Wasla Onaylı Usta ve Hizmet Profili",
+          "ogDesc": "Uzmanlık detaylarını, çalışma galerisini ve gerçek müşteri puanlarını inceleyin.",
+          "bannerTitle": "Onaylı Hizmet Uzmanı",
+          "bannerSub": "Uzmanlık alanı, tamamlanan iş fotoğrafları ve gerçek yorumlar",
+          "regionScope": "Şehriniz ve Yakın Çevre"
+        },
+        "es": {
+          "file": "assets/shares/es/feat-pro-profile.png",
+          "route": "s/es/pro/",
+          "ogTitle": "Perfil verificado de profesional en Wasla",
+          "ogDesc": "Consulta experiencia, fotos de trabajos realizados y opiniones verificadas.",
+          "bannerTitle": "Perfil profesional verificado",
+          "bannerSub": "Explora especialidad, galería real de trabajos y reseñas",
+          "regionScope": "Tu ciudad y zonas cercanas"
+        }
+      }
+    },
+    {
+      "id": "feat-requests",
+      "slug": "request",
+      "fileName": "feat-requests.png",
+      "group": "feature",
+      "section": "Service Requests Board",
+      "rootFallbackFile": "assets/shares/feat-requests.png",
+      "legacyRoute": "s/request/",
+      "locales": {
+        "ar": {
+          "file": "assets/shares/ar/feat-requests.png",
+          "route": "s/ar/request/",
+          "ogTitle": "طلب خدمة قريب منك على وصلة",
+          "ogDesc": "شاهد تفاصيل الطلب والموقع والميزانية وقدّم عرضك الآن مباشرة لصاحب الطلب.",
+          "bannerTitle": "طلب خدمة قريب منك",
+          "bannerSub": "شاهد تفاصيل الطلب والموقع والميزانية وقدّم عرضك فوراً",
+          "regionScope": "مصر · جميع المحافظات"
+        },
+        "en": {
+          "file": "assets/shares/en/feat-requests.png",
+          "route": "s/en/request/",
+          "ogTitle": "Live Service Request Nearby on Wasla",
+          "ogDesc": "Inspect scope, location and budget range, then submit your offer directly to the client.",
+          "bannerTitle": "Live Service Request Nearby",
+          "bannerSub": "Review job details, neighborhood & budget to send your quote",
+          "regionScope": "Local Cities & Nearby Areas"
+        },
+        "zh": {
+          "file": "assets/shares/zh/feat-requests.png",
+          "route": "s/zh/request/",
+          "ogTitle": "Wasla 附近实时服务需求单",
+          "ogDesc": "查看需求详情、地点与预算范围，立刻向雇主提交您的专业报价。",
+          "bannerTitle": "附近实时服务需求单",
+          "bannerSub": "查看详细任务、精确位置与预算区间，立即发送报价",
+          "regionScope": "同城及周边地区"
+        },
+        "de": {
+          "file": "assets/shares/de/feat-requests.png",
+          "route": "s/de/request/",
+          "ogTitle": "Aktuelle Service-Anfrage vor Ort auf Wasla",
+          "ogDesc": "Sieh dir Umfang, Ort und Budget an und sende direkt dein Angebot.",
+          "bannerTitle": "Aktuelle Anfrage in Nähe",
+          "bannerSub": "Details, Standort & Budget prüfen und direkt Angebot senden",
+          "regionScope": "Städte & Regionen vor Ort"
+        },
+        "ru": {
+          "file": "assets/shares/ru/feat-requests.png",
+          "route": "s/ru/request/",
+          "ogTitle": "Открытый заказ рядом с вами на Wasla",
+          "ogDesc": "Изучите задачу, район и бюджет и предложите свою цену напрямую заказчику.",
+          "bannerTitle": "Открытый заказ поблизости",
+          "bannerSub": "Смотрите описание, адрес и бюджет и сразу отправьте цену",
+          "regionScope": "Ваш город и ближайшие районы"
+        },
+        "fr": {
+          "file": "assets/shares/fr/feat-requests.png",
+          "route": "s/fr/request/",
+          "ogTitle": "Demande de service à proximité sur Wasla",
+          "ogDesc": "Consultez la description, le secteur et le budget, puis envoyez votre offre.",
+          "bannerTitle": "Demande de service proche",
+          "bannerSub": "Consultez détails, quartier et budget pour envoyer un devis",
+          "regionScope": "Votre ville et proximité"
+        },
+        "tr": {
+          "file": "assets/shares/tr/feat-requests.png",
+          "route": "s/tr/request/",
+          "ogTitle": "Wasla Üzerinde Yakındaki Hizmet Talebi",
+          "ogDesc": "Talep detaylarını ve konumu inceleyin, doğrudan teklifinizi iletin.",
+          "bannerTitle": "Yakındaki Hizmet Talebi",
+          "bannerSub": "İş detaylarını, konumu ve bütçeyi inceleyip hemen teklif ver",
+          "regionScope": "Şehriniz ve Yakın Çevre"
+        },
+        "es": {
+          "file": "assets/shares/es/feat-requests.png",
+          "route": "s/es/request/",
+          "ogTitle": "Solicitud de servicio cercana en Wasla",
+          "ogDesc": "Consulta detalles, zona y presupuesto, y envía tu propuesta sin intermediarios.",
+          "bannerTitle": "Solicitud cercana en vivo",
+          "bannerSub": "Revisa detalles, ubicación y presupuesto para enviar tu oferta",
+          "regionScope": "Tu ciudad y zonas cercanas"
+        }
+      }
+    },
+    {
+      "id": "craft-plumbing",
+      "slug": "plumbing",
+      "fileName": "craft-plumbing.png",
+      "group": "craft",
+      "section": "Craft · Plumbing & Sanitary",
+      "rootFallbackFile": "assets/shares/craft-plumbing.png",
+      "legacyRoute": "s/plumbing/",
+      "locales": {
+        "ar": {
+          "file": "assets/shares/ar/craft-plumbing.png",
+          "route": "s/ar/plumbing/",
+          "ogTitle": "فني سباكة وتأسيس صحي قريب منك · وصلة",
+          "ogDesc": "كشف تسربات، تركيب خلاطات وسخانات وتأسيس المطابخ والحمامات بضمان الصيانة.",
+          "bannerTitle": "فني سباكة وتأسيس صحي",
+          "bannerSub": "كشف تسربات، تركيب خلاطات وسخانات وتأسيس حمامات ومطابخ",
+          "regionScope": "مصر · جميع المحافظات"
+        },
+        "en": {
+          "file": "assets/shares/en/craft-plumbing.png",
+          "route": "s/en/plumbing/",
+          "ogTitle": "Trusted Plumbing & Sanitary Pros Near You · Wasla",
+          "ogDesc": "Leak detection, water heaters, faucet installation & kitchen-bath piping by verified plumbers.",
+          "bannerTitle": "Plumbing & Sanitary Pros",
+          "bannerSub": "Leak detection, water heaters, fixtures & full pipe fitting",
+          "regionScope": "Local Cities & Nearby Areas"
+        },
+        "zh": {
+          "file": "assets/shares/zh/craft-plumbing.png",
+          "route": "s/zh/plumbing/",
+          "ogTitle": "附近专业水暖与洁具安装技师 · Wasla",
+          "ogDesc": "提供暗管查漏、花洒热水器安装及厨房卫浴管路维修服务。",
+          "bannerTitle": "专业水电暖管道技师",
+          "bannerSub": "漏水精准排查、热水器净水器安装与厨卫给排水改造",
+          "regionScope": "同城及周边地区"
+        },
+        "de": {
+          "file": "assets/shares/de/craft-plumbing.png",
+          "route": "s/de/plumbing/",
+          "ogTitle": "Sanitär & Klempner in deiner Nähe · Wasla",
+          "ogDesc": "Lecksuche, Armaturen, Boiler und komplette Badinstallation vom Fachmann.",
+          "bannerTitle": "Sanitär & Klempner vor Ort",
+          "bannerSub": "Leckortung, Warmwasser, Armaturen & Badinstallationen",
+          "regionScope": "Städte & Regionen vor Ort"
+        },
+        "ru": {
+          "file": "assets/shares/ru/craft-plumbing.png",
+          "route": "s/ru/plumbing/",
+          "ogTitle": "Сантехник и монтаж труб поблизости · Wasla",
+          "ogDesc": "Устранение протечек, установка сантехники и бойлеров с проверкой отзывов.",
+          "bannerTitle": "Мастер-сантехник рядом",
+          "bannerSub": "Поиск протечек, установка бойлеров, смесителей и разводка труб",
+          "regionScope": "Ваш город и ближайшие районы"
+        },
+        "fr": {
+          "file": "assets/shares/fr/craft-plumbing.png",
+          "route": "s/fr/plumbing/",
+          "ogTitle": "Plombier qualifié près de chez vous · Wasla",
+          "ogDesc": "Recherche de fuites, pose de sanitaires, chauffe-eau et plomberie complète.",
+          "bannerTitle": "Plombier & Sanitaire pro",
+          "bannerSub": "Détection de fuites, chauffe-eau, robinetterie et raccordement",
+          "regionScope": "Votre ville et proximité"
+        },
+        "tr": {
+          "file": "assets/shares/tr/craft-plumbing.png",
+          "route": "s/tr/plumbing/",
+          "ogTitle": "Yakınındaki Sıhhi Tesisat Ustası · Wasla",
+          "ogDesc": "Cihazlı su kaçağı tespiti, batarya ve şofben montajında güvenilir ustalar.",
+          "bannerTitle": "Sıhhi Tesisat & Su Ustası",
+          "bannerSub": "Kaçak tespiti, şofben ve musluk montajı, banyo-mutfak tesisatı",
+          "regionScope": "Şehriniz ve Yakın Çevre"
+        },
+        "es": {
+          "file": "assets/shares/es/craft-plumbing.png",
+          "route": "s/es/plumbing/",
+          "ogTitle": "Plomeros y gasfitería confiable cerca · Wasla",
+          "ogDesc": "Detección de fugas, grifería, calentadores e instalaciones garantizadas.",
+          "bannerTitle": "Plomero y Gasfitería Pro",
+          "bannerSub": "Detección de fugas, calentadores, llaves y tubería residencial",
+          "regionScope": "Tu ciudad y zonas cercanas"
+        }
+      }
+    },
+    {
+      "id": "craft-electrical",
+      "slug": "electrical",
+      "fileName": "craft-electrical.png",
+      "group": "craft",
+      "section": "Craft · Electrical & Smart Wiring",
+      "rootFallbackFile": "assets/shares/craft-electrical.png",
+      "legacyRoute": "s/electrical/",
+      "locales": {
+        "ar": {
+          "file": "assets/shares/ar/craft-electrical.png",
+          "route": "s/ar/electrical/",
+          "ogTitle": "كهربائي منازل وتأسيس متكامل قريب منك · وصلة",
+          "ogDesc": "فحص أمان، لوحات تحكم، إضاءة حديثة وحل فوري لأعطال الكهرباء في منطقتك.",
+          "bannerTitle": "كهربائي منازل وتأسيس كامل",
+          "bannerSub": "فحص أعطال، لوحات توزيع، إنارة حديثة وتأسيس آمن بالمواصفات",
+          "regionScope": "مصر · جميع المحافظات"
+        },
+        "en": {
+          "file": "assets/shares/en/craft-electrical.png",
+          "route": "s/en/electrical/",
+          "ogTitle": "Licensed Home Electricians Near You · Wasla",
+          "ogDesc": "Breaker panels, safety audits, lighting setup and rapid fault repair by local pros.",
+          "bannerTitle": "Licensed Home Electricians",
+          "bannerSub": "Circuit diagnostics, breaker panels, smart lighting & safe wiring",
+          "regionScope": "Local Cities & Nearby Areas"
+        },
+        "zh": {
+          "file": "assets/shares/zh/craft-electrical.png",
+          "route": "s/zh/electrical/",
+          "ogTitle": "附近认证家庭电工与电路维保 · Wasla",
+          "ogDesc": "提供跳闸修复、空开配电箱、灯饰安装与标准安全布线。",
+          "bannerTitle": "专业家居电工与弱电改造",
+          "bannerSub": "电路故障排查、配电箱升级、全屋布线与智能灯具安装",
+          "regionScope": "同城及周边地区"
+        },
+        "de": {
+          "file": "assets/shares/de/craft-electrical.png",
+          "route": "s/de/electrical/",
+          "ogTitle": "Elektriker & Elektroinstallation vor Ort · Wasla",
+          "ogDesc": "Fehlersuche, Verteilertafeln, Beleuchtung und sichere Hausverkabelung.",
+          "bannerTitle": "Elektriker & Hausinstallation",
+          "bannerSub": "Störungssuche, Sicherungskästen, Beleuchtung & sichere Leitungen",
+          "regionScope": "Städte & Regionen vor Ort"
+        },
+        "ru": {
+          "file": "assets/shares/ru/craft-electrical.png",
+          "route": "s/ru/electrical/",
+          "ogTitle": "Опытный электрик на дом рядом с вами · Wasla",
+          "ogDesc": "Диагностика сети, монтаж щитков, освещения и безопасная проводка.",
+          "bannerTitle": "Электрик и электромонтаж",
+          "bannerSub": "Поиск замыканий, сборка щитков, розетки, люстры и проводка",
+          "regionScope": "Ваш город и ближайшие районы"
+        },
+        "fr": {
+          "file": "assets/shares/fr/craft-electrical.png",
+          "route": "s/fr/electrical/",
+          "ogTitle": "Électricien qualifié à proximité · Wasla",
+          "ogDesc": "Pannes électriques, tableaux, éclairage moderne et câblage sécurisé.",
+          "bannerTitle": "Électricien bâtiment pro",
+          "bannerSub": "Dépannage panne, tableau électrique, éclairage et mise aux normes",
+          "regionScope": "Votre ville et proximité"
+        },
+        "tr": {
+          "file": "assets/shares/tr/craft-electrical.png",
+          "route": "s/tr/electrical/",
+          "ogTitle": "Yakınındaki Elektrik Ustası · Wasla",
+          "ogDesc": "Elektrik arızası, sigorta panosu ve aydınlatma kurulumunda hızlı ustalar.",
+          "bannerTitle": "Elektrik & Tesisat Ustası",
+          "bannerSub": "Arıza tespit, sigorta panosu, aydınlatma ve güvenli ev tesisatı",
+          "regionScope": "Şehriniz ve Yakın Çevre"
+        },
+        "es": {
+          "file": "assets/shares/es/craft-electrical.png",
+          "route": "s/es/electrical/",
+          "ogTitle": "Electricistas certificados cerca de ti · Wasla",
+          "ogDesc": "Tableros, iluminación moderna, fallas eléctricas y cableado residencial seguro.",
+          "bannerTitle": "Electricista residencial Pro",
+          "bannerSub": "Detección de cortos, tableros de carga, iluminación y cableado",
+          "regionScope": "Tu ciudad y zonas cercanas"
+        }
+      }
+    },
+    {
+      "id": "craft-ac",
+      "slug": "ac",
+      "fileName": "craft-ac.png",
+      "group": "craft",
+      "section": "Craft · HVAC & Appliances",
+      "rootFallbackFile": "assets/shares/craft-ac.png",
+      "legacyRoute": "s/ac/",
+      "locales": {
+        "ar": {
+          "file": "assets/shares/ar/craft-ac.png",
+          "route": "s/ar/ac/",
+          "ogTitle": "فني صيانة وشحن تكييفات وأجهزة منزلية · وصلة",
+          "ogDesc": "تنظيف كيميائي، شحن فريون، تركيب وفحص تكييفات وثلاجات وغسالات.",
+          "bannerTitle": "صيانة وشحن تكييفات وأجهزة",
+          "bannerSub": "غسيل كيميائي، شحن فريون أصلي، وتصليح ثلاجات وغسالات",
+          "regionScope": "مصر · جميع المحافظات"
+        },
+        "en": {
+          "file": "assets/shares/en/craft-ac.png",
+          "route": "s/en/ac/",
+          "ogTitle": "AC Maintenance & Home Appliance Repair · Wasla",
+          "ogDesc": "Chemical coil wash, refrigerant refill, AC install & appliance repair at home.",
+          "bannerTitle": "AC Service & Appliance Repair",
+          "bannerSub": "Deep coil clean, refrigerant refill, fridges & washers fixed at home",
+          "regionScope": "Local Cities & Nearby Areas"
+        },
+        "zh": {
+          "file": "assets/shares/zh/craft-ac.png",
+          "route": "s/zh/ac/",
+          "ogTitle": "空调清洗加氟与家电上门维修 · Wasla",
+          "ogDesc": "专业技师上门提供空调移机拆洗、补冷媒及冰箱洗衣机故障修复。",
+          "bannerTitle": "空调加氟清洗与家电维修",
+          "bannerSub": "深度拆洗高温杀菌、原厂冷媒补充、冰箱洗衣机上门检修",
+          "regionScope": "同城及周边地区"
+        },
+        "de": {
+          "file": "assets/shares/de/craft-ac.png",
+          "route": "s/de/ac/",
+          "ogTitle": "Klima-Service & Hausgeräte-Reparatur · Wasla",
+          "ogDesc": "Wartung, Kältemittel, Reinigung und Reparatur von Kühl- und Waschgeräten.",
+          "bannerTitle": "Klima-Service & Haushaltsgeräte",
+          "bannerSub": "Klimawartung, Kältemittel, Kühlschrank- & Waschmaschinen-Reparatur",
+          "regionScope": "Städte & Regionen vor Ort"
+        },
+        "ru": {
+          "file": "assets/shares/ru/craft-ac.png",
+          "route": "s/ru/ac/",
+          "ogTitle": "Обслуживание кондиционеров и ремонт техники · Wasla",
+          "ogDesc": "Чистка, дозаправка фреоном, монтаж кондиционеров и ремонт бытовой техники.",
+          "bannerTitle": "Кондиционеры и ремонт техники",
+          "bannerSub": "Чистка, заправка фреоном, ремонт холодильников и стиральных машин",
+          "regionScope": "Ваш город и ближайшие районы"
+        },
+        "fr": {
+          "file": "assets/shares/fr/craft-ac.png",
+          "route": "s/fr/ac/",
+          "ogTitle": "Entretien climatisation et électroménager · Wasla",
+          "ogDesc": "Recharge gaz, nettoyage profond, pose clim et dépannage gros électroménager.",
+          "bannerTitle": "Climatisation & Électroménager",
+          "bannerSub": "Nettoyage complet, recharge gaz, frigos et lave-linge à domicile",
+          "regionScope": "Votre ville et proximité"
+        },
+        "tr": {
+          "file": "assets/shares/tr/craft-ac.png",
+          "route": "s/tr/ac/",
+          "ogTitle": "Klima Bakımı ve Beyaz Eşya Tamiri · Wasla",
+          "ogDesc": "Klima gaz dolumu, detaylı temizlik ve yerinde beyaz eşya onarım servisi.",
+          "bannerTitle": "Klima Bakım & Beyaz Eşya Tamiri",
+          "bannerSub": "İlaçlı klima temizliği, gaz dolumu, buzdolabı ve çamaşır makinesi",
+          "regionScope": "Şehriniz ve Yakın Çevre"
+        },
+        "es": {
+          "file": "assets/shares/es/craft-ac.png",
+          "route": "s/es/ac/",
+          "ogTitle": "Servicio de aire acondicionado y línea blanca · Wasla",
+          "ogDesc": "Lavado técnico, carga de gas, instalación y reparación de electrodomésticos.",
+          "bannerTitle": "Aire Acondicionado y Línea Blanca",
+          "bannerSub": "Mantenimiento químico, carga de gas, refri y lavadoras a domicilio",
+          "regionScope": "Tu ciudad y zonas cercanas"
+        }
+      }
+    },
+    {
+      "id": "craft-carpentry",
+      "slug": "carpentry",
+      "fileName": "craft-carpentry.png",
+      "group": "craft",
+      "section": "Craft · Carpentry & Woodwork",
+      "rootFallbackFile": "assets/shares/craft-carpentry.png",
+      "legacyRoute": "s/carpentry/",
+      "locales": {
+        "ar": {
+          "file": "assets/shares/ar/craft-carpentry.png",
+          "route": "s/ar/carpentry/",
+          "ogTitle": "نجار أثاث ومطابخ وتفصيل قريب منك · وصلة",
+          "ogDesc": "تصنيع وإصلاح غرف النوم والأبواب والمطابخ بأعلى دقة في منطقتك.",
+          "bannerTitle": "نجار أثاث ومطابخ وتفصيل",
+          "bannerSub": "تفصيل غرف ومطابخ، تصليح أبواب وكوالين بأعلى دقة",
+          "regionScope": "مصر · جميع المحافظات"
+        },
+        "en": {
+          "file": "assets/shares/en/craft-carpentry.png",
+          "route": "s/en/carpentry/",
+          "ogTitle": "Custom Carpentry, Cabinets & Furniture Repair · Wasla",
+          "ogDesc": "Precision kitchens, custom closets, door fitting and wood furniture repair nearby.",
+          "bannerTitle": "Custom Carpentry & Cabinetry",
+          "bannerSub": "Kitchens, wardrobes, doors, hinges & precision wood furniture",
+          "regionScope": "Local Cities & Nearby Areas"
+        },
+        "zh": {
+          "file": "assets/shares/zh/craft-carpentry.png",
+          "route": "s/zh/carpentry/",
+          "ogTitle": "本地专业木工定制与家具修补 · Wasla",
+          "ogDesc": "定制衣柜橱柜、门窗铰链维修及全屋家具拆装服务。",
+          "bannerTitle": "木工家具定制与橱柜安装",
+          "bannerSub": "全屋衣柜橱柜量尺定制、实木修补及门锁五金安装调整",
+          "regionScope": "同城及周边地区"
+        },
+        "de": {
+          "file": "assets/shares/de/craft-carpentry.png",
+          "route": "s/de/carpentry/",
+          "ogTitle": "Tischler, Küchen- & Möbelbau in der Nähe · Wasla",
+          "ogDesc": "Maßgefertigte Schränke, Küchenmontage, Türen und feine Holzreparaturen.",
+          "bannerTitle": "Tischler & Möbelbau vor Ort",
+          "bannerSub": "Küchenmontage, Einbauschränke, Türen & präzise Holzarbeiten",
+          "regionScope": "Städte & Regionen vor Ort"
+        },
+        "ru": {
+          "file": "assets/shares/ru/craft-carpentry.png",
+          "route": "s/ru/carpentry/",
+          "ogTitle": "Плотник, сборка мебели и ремонт дверей · Wasla",
+          "ogDesc": "Сборка и изготовление шкафов, кухонь, врезка замков и реставрация дерева.",
+          "bannerTitle": "Плотник, мебель и кухни",
+          "bannerSub": "Сборка и ремонт кухонь, шкафов, дверей и столярка на заказ",
+          "regionScope": "Ваш город и ближайшие районы"
+        },
+        "fr": {
+          "file": "assets/shares/fr/craft-carpentry.png",
+          "route": "s/fr/carpentry/",
+          "ogTitle": "Menuisier & pose de meubles sur mesure · Wasla",
+          "ogDesc": "Fabrication et pose de cuisines, placards, portes et meubles bois.",
+          "bannerTitle": "Menuisier & Agencement bois",
+          "bannerSub": "Cuisines sur mesure, placards, portes, serrures et pose précise",
+          "regionScope": "Votre ville et proximité"
+        },
+        "tr": {
+          "file": "assets/shares/tr/craft-carpentry.png",
+          "route": "s/tr/carpentry/",
+          "ogTitle": "Marangozluk ve Özel Mobilya Ustası · Wasla",
+          "ogDesc": "Mutfak dolabı, gardırop imalatı, kapı tamiri ve mobilya montajı.",
+          "bannerTitle": "Marangoz, Mutfak & Dolap",
+          "bannerSub": "Özel ölçü mutfak, gardırop, kapı ayarı ve mobilya tamiri",
+          "regionScope": "Şehriniz ve Yakın Çevre"
+        },
+        "es": {
+          "file": "assets/shares/es/craft-carpentry.png",
+          "route": "s/es/carpentry/",
+          "ogTitle": "Carpintería a medida y muebles cerca de ti · Wasla",
+          "ogDesc": "Cocinas, armarios a medida, puertas y reparación de muebles con acabado profesional.",
+          "bannerTitle": "Carpintero, Cocinas y Clósets",
+          "bannerSub": "Cocinas integrales, clósets a medida, puertas y ajuste fino",
+          "regionScope": "Tu ciudad y zonas cercanas"
+        }
+      }
+    },
+    {
+      "id": "craft-painting",
+      "slug": "painting",
+      "fileName": "craft-painting.png",
+      "group": "craft",
+      "section": "Craft · Painting & Finishing",
+      "rootFallbackFile": "assets/shares/craft-painting.png",
+      "legacyRoute": "s/painting/",
+      "locales": {
+        "ar": {
+          "file": "assets/shares/ar/craft-painting.png",
+          "route": "s/ar/painting/",
+          "ogTitle": "نقاشة ودهانات وديكورات جبس قريبة منك · وصلة",
+          "ogDesc": "تجهيز الشقق بأحدث خامات الدهان والجبس بورد والتسليم في الميعاد.",
+          "bannerTitle": "نقاشة ودهانات وديكورات جبس",
+          "bannerSub": "تجهيز شقق بأحدث الدهانات، معجون ناعم وجبس بورد في الميعاد",
+          "regionScope": "مصر · جميع المحافظات"
+        },
+        "en": {
+          "file": "assets/shares/en/craft-painting.png",
+          "route": "s/en/painting/",
+          "ogTitle": "Interior Painting & Gypsum Wall Finishing · Wasla",
+          "ogDesc": "Clean residential painting, wall prep, modern textures and ceiling decor on time.",
+          "bannerTitle": "Home Painting & Gypsum Decor",
+          "bannerSub": "Wall prep, smooth putty, modern finishes & drywall on schedule",
+          "regionScope": "Local Cities & Nearby Areas"
+        },
+        "zh": {
+          "file": "assets/shares/zh/craft-painting.png",
+          "route": "s/zh/painting/",
+          "ogTitle": "专业墙面粉刷、腻子修补与吊顶师傅 · Wasla",
+          "ogDesc": "提供家具遮蔽防护、细腻批灰及高品质乳胶漆涂刷施工。",
+          "bannerTitle": "墙面粉刷与吊顶造型装修",
+          "bannerSub": "基层腻子找平、环保乳胶漆滚涂、防潮修补与石膏线造型",
+          "regionScope": "同城及周边地区"
+        },
+        "de": {
+          "file": "assets/shares/de/craft-painting.png",
+          "route": "s/de/painting/",
+          "ogTitle": "Malerarbeiten & Innenausbau vor Ort · Wasla",
+          "ogDesc": "Wände streichen, spachteln und moderne Trockenbaulösungen pünktlich fertig.",
+          "bannerTitle": "Maler, Lack & Trockenbau",
+          "bannerSub": "Saubere Wandanstriche, Spachteln, Tapezieren & Gipskarton fristgerecht",
+          "regionScope": "Städte & Regionen vor Ort"
+        },
+        "ru": {
+          "file": "assets/shares/ru/craft-painting.png",
+          "route": "s/ru/painting/",
+          "ogTitle": "Малярные работы, покраска и декор стен · Wasla",
+          "ogDesc": "Выравнивание и покраска стен, декоративная отделка и потолки из гипсокартона.",
+          "bannerTitle": "Малярные работы и декор",
+          "bannerSub": "Шпаклёвка, покраска стен, обои и монтаж гипсокартона под ключ",
+          "regionScope": "Ваш город и ближайшие районы"
+        },
+        "fr": {
+          "file": "assets/shares/fr/craft-painting.png",
+          "route": "s/fr/painting/",
+          "ogTitle": "Peintre en bâtiment & décoration · Wasla",
+          "ogDesc": "Enduits, peinture de qualité, faux plafonds et finitions impeccables chez vous.",
+          "bannerTitle": "Peinture intérieure & Plâtre",
+          "bannerSub": "Enduit lisse, peinture moderne, faux plafonds et finitions nettes",
+          "regionScope": "Votre ville et proximité"
+        },
+        "tr": {
+          "file": "assets/shares/tr/craft-painting.png",
+          "route": "s/tr/painting/",
+          "ogTitle": "Boya Badana ve Alçıpan Dekorasyon · Wasla",
+          "ogDesc": "Temiz daire boyama, saten alçı ve modern alçıpan uygulamalarında uzmanlar.",
+          "bannerTitle": "Boya Badana & Alçıpan Ustası",
+          "bannerSub": "Saten alçı, modern iç cephe boyası, asma tavan ve zamanında teslim",
+          "regionScope": "Şehriniz ve Yakın Çevre"
+        },
+        "es": {
+          "file": "assets/shares/es/craft-painting.png",
+          "route": "s/es/painting/",
+          "ogTitle": "Pintores y tablaroca residencial cerca · Wasla",
+          "ogDesc": "Resane, pintura de interiores y plafones decorativos con limpieza garantizada.",
+          "bannerTitle": "Pintura residencial y Tablaroca",
+          "bannerSub": "Resane fino, pintura moderna, acabados y plafones a tiempo",
+          "regionScope": "Tu ciudad y zonas cercanas"
+        }
+      }
+    },
+    {
+      "id": "craft-auto",
+      "slug": "auto",
+      "fileName": "craft-auto.png",
+      "group": "craft",
+      "section": "Craft · Auto Rescue & Mechanic",
+      "rootFallbackFile": "assets/shares/craft-auto.png",
+      "legacyRoute": "s/auto/",
+      "locales": {
+        "ar": {
+          "file": "assets/shares/ar/craft-auto.png",
+          "route": "s/ar/auto/",
+          "ogTitle": "ونش إنقاذ وميكانيكا وكهرباء سيارات · وصلة",
+          "ogDesc": "إنقاذ فوري على الطريق وفحص كمبيوتر وصيانة متنقلة طوال الأسبوع.",
+          "bannerTitle": "ونش إنقاذ وميكانيكا سيارات",
+          "bannerSub": "سحب فوري على الطريق، فحص كمبيوتر وكهرباء سيارات متنقلة",
+          "regionScope": "مصر · جميع المحافظات"
+        },
+        "en": {
+          "file": "assets/shares/en/craft-auto.png",
+          "route": "s/en/auto/",
+          "ogTitle": "24/7 Roadside Tow Rescue & Auto Mechanics · Wasla",
+          "ogDesc": "Immediate towing dispatch, mobile battery jump-starts and engine diagnostics near you.",
+          "bannerTitle": "Tow Rescue & Mobile Mechanic",
+          "bannerSub": "24/7 roadside towing, OBD scan, battery boost & auto electrics",
+          "regionScope": "Local Cities & Nearby Areas"
+        },
+        "zh": {
+          "file": "assets/shares/zh/craft-auto.png",
+          "route": "s/zh/auto/",
+          "ogTitle": "附近 24 小时拖车救援与汽车上门维修 · Wasla",
+          "ogDesc": "实时定位呼叫附近救援拖车、车载故障码诊断与快速电瓶服务。",
+          "bannerTitle": "24小时道路救援与流动汽修",
+          "bannerSub": "故障拖车救援、电瓶搭电更换、车载电脑检测与电路快修",
+          "regionScope": "同城及周边地区"
+        },
+        "de": {
+          "file": "assets/shares/de/craft-auto.png",
+          "route": "s/de/auto/",
+          "ogTitle": "Abschleppdienst & mobiler KFZ-Service · Wasla",
+          "ogDesc": "Schnelle Pannenhilfe, Batterie-Service und Fahrzeugdiagnose in deiner Umgebung.",
+          "bannerTitle": "Abschleppdienst & KFZ-Service",
+          "bannerSub": "Schnelle Pannenhilfe, Fehlerauslese, Batterie & mobiler Mechaniker",
+          "regionScope": "Städte & Regionen vor Ort"
+        },
+        "ru": {
+          "file": "assets/shares/ru/craft-auto.png",
+          "route": "s/ru/auto/",
+          "ogTitle": "Эвакуатор, автоэлектрик и выездной ремонт · Wasla",
+          "ogDesc": "Срочный эвакуатор по геолокации, компьютерная диагностика и помощь на дороге.",
+          "bannerTitle": "Эвакуатор и автосервис рядом",
+          "bannerSub": "Круглосуточный выезд, диагностика авто, запуск АКБ и автоэлектрик",
+          "regionScope": "Ваш город и ближайшие районы"
+        },
+        "fr": {
+          "file": "assets/shares/fr/craft-auto.png",
+          "route": "s/fr/auto/",
+          "ogTitle": "Dépannage auto & remorquage à proximité · Wasla",
+          "ogDesc": "Assistance routière, remorquage, batterie et mécanique auto mobile près de vous.",
+          "bannerTitle": "Remorquage & Mécanique mobile",
+          "bannerSub": "Dépannage route 24/7, diagnostic valise, batterie et électricité auto",
+          "regionScope": "Votre ville et proximité"
+        },
+        "tr": {
+          "file": "assets/shares/tr/craft-auto.png",
+          "route": "s/tr/auto/",
+          "ogTitle": "7/24 Oto Çekici ve Mobil Tamir · Wasla",
+          "ogDesc": "Konumuna en yakın kurtarıcı, akü takviyesi ve yerinde oto tamir ustaları.",
+          "bannerTitle": "Oto Çekici & Mobil Mekanik",
+          "bannerSub": "7/24 yol yardımı, bilgisayarlı arıza tespiti, akü ve oto elektrik",
+          "regionScope": "Şehriniz ve Yakın Çevre"
+        },
+        "es": {
+          "file": "assets/shares/es/craft-auto.png",
+          "route": "s/es/auto/",
+          "ogTitle": "Grúa de rescate y mecánica automotriz cerca · Wasla",
+          "ogDesc": "Auxilio vial con ubicación exacta, escáner y asistencia mecánica a domicilio.",
+          "bannerTitle": "Grúa 24/7 y Mecánico móvil",
+          "bannerSub": "Rescate vial inmediato, escáner automotriz, batería y eléctrico",
+          "regionScope": "Tu ciudad y zonas cercanas"
+        }
+      }
+    },
+    {
+      "id": "craft-cleaning",
+      "slug": "cleaning",
+      "fileName": "craft-cleaning.png",
+      "group": "craft",
+      "section": "Craft · Home & Office Cleaning",
+      "rootFallbackFile": "assets/shares/craft-cleaning.png",
+      "legacyRoute": "s/cleaning/",
+      "locales": {
+        "ar": {
+          "file": "assets/shares/ar/craft-cleaning.png",
+          "route": "s/ar/cleaning/",
+          "ogTitle": "فرق نظافة شاملة وتعقيم شقق ومكاتب · وصلة",
+          "ogDesc": "تنظيف ما بعد التشطيب وغسيل بالبخار بفرق مجهزة في منطقتك.",
+          "bannerTitle": "نظافة شاملة وتعقيم شقق ومكاتب",
+          "bannerSub": "تنظيف بعد التشطيب، غسيل بالبخار بفرق مجهزة في منطقتك",
+          "regionScope": "مصر · جميع المحافظات"
+        },
+        "en": {
+          "file": "assets/shares/en/craft-cleaning.png",
+          "route": "s/en/cleaning/",
+          "ogTitle": "Deep Home, Sofa Steam & Office Cleaning · Wasla",
+          "ogDesc": "Post-renovation cleanup, steam sanitization and equipped teams ready nearby.",
+          "bannerTitle": "Deep Home & Office Cleaning",
+          "bannerSub": "Post-renovation cleanup, steam upholstery care & trained crews",
+          "regionScope": "Local Cities & Nearby Areas"
+        },
+        "zh": {
+          "file": "assets/shares/zh/craft-cleaning.png",
+          "route": "s/zh/cleaning/",
+          "ogTitle": "附近开荒保洁与高温蒸汽消杀团队 · Wasla",
+          "ogDesc": "全套设备上门，提供退租保洁、新居开荒及家居布艺除螨洗护。",
+          "bannerTitle": "家庭深层保洁与高温消杀",
+          "bannerSub": "装修开荒保洁、布艺沙发高温蒸汽洗及办公室日常养护团队",
+          "regionScope": "同城及周边地区"
+        },
+        "de": {
+          "file": "assets/shares/de/craft-cleaning.png",
+          "route": "s/de/cleaning/",
+          "ogTitle": "Gebäude- & Wohnungsreinigung vor Ort · Wasla",
+          "ogDesc": "Bauendreinigung, Polsterpflege und gründliche Teams in deiner Nähe.",
+          "bannerTitle": "Grundreinigung & Dampfpflege",
+          "bannerSub": "Bauendreinigung, Polster-Dampfpflege & geschulte Teams vor Ort",
+          "regionScope": "Städte & Regionen vor Ort"
+        },
+        "ru": {
+          "file": "assets/shares/ru/craft-cleaning.png",
+          "route": "s/ru/cleaning/",
+          "ogTitle": "Генеральная уборка и химчистка на дому · Wasla",
+          "ogDesc": "Клининг после ремонта, паровая мойка мягкой мебели и проверенные бригады.",
+          "bannerTitle": "Уборка квартир и химчистка",
+          "bannerSub": "Уборка после ремонта, паровая чистка мебели и выездные бригады",
+          "regionScope": "Ваш город и ближайшие районы"
+        },
+        "fr": {
+          "file": "assets/shares/fr/craft-cleaning.png",
+          "route": "s/fr/cleaning/",
+          "ogTitle": "Nettoyage complet & vapeur à proximité · Wasla",
+          "ogDesc": "Remise en état après travaux, nettoyage vapeur et équipes équipées près de vous.",
+          "bannerTitle": "Ménage profond & Vapeur",
+          "bannerSub": "Nettoyage fin de chantier, lavage vapeur canapés et équipes équipées",
+          "regionScope": "Votre ville et proximité"
+        },
+        "tr": {
+          "file": "assets/shares/tr/craft-cleaning.png",
+          "route": "s/tr/cleaning/",
+          "ogTitle": "Detaylı Ev ve Ofis Temizlik Ekipleri · Wasla",
+          "ogDesc": "İnşaat sonrası temizlik, buharlı yıkama ve güvenilir temizlik ekipleri.",
+          "bannerTitle": "Ev & Ofis Detaylı Temizlik",
+          "bannerSub": "İnşaat sonrası temizlik, buharlı koltuk yıkama ve donanımlı ekip",
+          "regionScope": "Şehriniz ve Yakın Çevre"
+        },
+        "es": {
+          "file": "assets/shares/es/craft-cleaning.png",
+          "route": "s/es/cleaning/",
+          "ogTitle": "Equipos de limpieza profunda y vapor cerca · Wasla",
+          "ogDesc": "Limpieza residencial, post-obra y desinfección a vapor en tu zona.",
+          "bannerTitle": "Limpieza profunda y Vapor",
+          "bannerSub": "Limpieza fin de obra, lavado a vapor de salas y brigadas equipadas",
+          "regionScope": "Tu ciudad y zonas cercanas"
+        }
+      }
+    },
+    {
+      "id": "cat-moving",
+      "slug": "moving",
+      "fileName": "cat-moving.png",
+      "group": "category",
+      "section": "Category · Moving & Cargo",
+      "rootFallbackFile": "assets/shares/cat-moving.png",
+      "legacyRoute": "s/moving/",
+      "locales": {
+        "ar": {
+          "file": "assets/shares/ar/cat-moving.png",
+          "route": "s/ar/moving/",
+          "ogTitle": "نقل عفش وشحن بضائع بأمان · وصلة",
+          "ogDesc": "ونش رفع عفش، تغليف احترافي، ونقل وشحن بين جميع المحافظات بأقرب مقدمي الخدمة.",
+          "bannerTitle": "نقل عفش وشحن بضائع بأمان",
+          "bannerSub": "ونش رفع عفش، تغليف احترافي، ونقل وشحن بين جميع المحافظات",
+          "regionScope": "مصر · جميع المحافظات"
+        },
+        "en": {
+          "file": "assets/shares/en/cat-moving.png",
+          "route": "s/en/moving/",
+          "ogTitle": "Safe Home Moving, Hoists & Intercity Cargo · Wasla",
+          "ogDesc": "Professional packing crews, furniture hoists and reliable local or intercity cargo trucks.",
+          "bannerTitle": "Home Moving & Safe Freight",
+          "bannerSub": "Furniture hoist cranes, pro wrapping, pickups & intercity cargo",
+          "regionScope": "Local Cities & Nearby Areas"
+        },
+        "zh": {
+          "file": "assets/shares/zh/cat-moving.png",
+          "route": "s/zh/moving/",
+          "ogTitle": "安心搬家、高空吊装与货物运输 · Wasla",
+          "ogDesc": "专业防震包装搬运团队与厢式货车，安全直达各地点。",
+          "bannerTitle": "安心搬家与同城跨区货运",
+          "bannerSub": "整屋防震打包、高空吊装搬运及面包货车同城跨省直达物流",
+          "regionScope": "同城及周边地区"
+        },
+        "de": {
+          "file": "assets/shares/de/cat-moving.png",
+          "route": "s/de/moving/",
+          "ogTitle": "Sicherer Umzug, Möbellift & Transport · Wasla",
+          "ogDesc": "Umzugsteams mit Verpackung, Außenaufzug und zuverlässigen Transportern.",
+          "bannerTitle": "Umzug, Transport & Möbellift",
+          "bannerSub": "Möbelaufzug, sichere Verpackung, Transporter & Fernfahrten",
+          "regionScope": "Städte & Regionen vor Ort"
+        },
+        "ru": {
+          "file": "assets/shares/ru/cat-moving.png",
+          "route": "s/ru/moving/",
+          "ogTitle": "Квартирный переезд и грузоперевозки · Wasla",
+          "ogDesc": "Грузчики с упаковкой, мебельные подъёмники и машины по городу и регионам.",
+          "bannerTitle": "Переезд и доставка грузов",
+          "bannerSub": "Грузовые лифты, бережная упаковка, газели и межгород",
+          "regionScope": "Ваш город и ближайшие районы"
+        },
+        "fr": {
+          "file": "assets/shares/fr/cat-moving.png",
+          "route": "s/fr/moving/",
+          "ogTitle": "Déménagement sécurisé & utilitaires · Wasla",
+          "ogDesc": "Monte-meubles, cartons, utilitaires et transporteurs fiables près de chez vous.",
+          "bannerTitle": "Déménagement & Fret sécurisé",
+          "bannerSub": "Monte-meubles, emballage pro, utilitaires et trajets inter-villes",
+          "regionScope": "Votre ville et proximité"
+        },
+        "tr": {
+          "file": "assets/shares/tr/cat-moving.png",
+          "route": "s/tr/moving/",
+          "ogTitle": "Asansörlü Evden Eve Nakliyat & Yük Taşıma · Wasla",
+          "ogDesc": "Özenli paketleme, dış cephe asansörü ve güvenilir nakliye araçları bir arada.",
+          "bannerTitle": "Güvenli Evden Eve Nakliyat",
+          "bannerSub": "Asansörlü taşıma, özel paketleme ve şehir içi/dışı yük araçları",
+          "regionScope": "Şehriniz ve Yakın Çevre"
+        },
+        "es": {
+          "file": "assets/shares/es/cat-moving.png",
+          "route": "s/es/moving/",
+          "ogTitle": "Mudanzas seguras, grúas y fletes · Wasla",
+          "ogDesc": "Equipos cuidadosos, embalaje reforzado y camiones confiables cerca de ti.",
+          "bannerTitle": "Mudanzas y Fletes seguros",
+          "bannerSub": "Grúa elevadora, empaque profesional y fletes locales o nacionales",
+          "regionScope": "Tu ciudad y zonas cercanas"
+        }
+      }
+    },
+    {
+      "id": "cat-maintenance",
+      "slug": "maintenance",
+      "fileName": "cat-maintenance.png",
+      "group": "category",
+      "section": "Category · Maintenance & Trades",
+      "rootFallbackFile": "assets/shares/cat-maintenance.png",
+      "legacyRoute": "s/maintenance/",
+      "locales": {
+        "ar": {
+          "file": "assets/shares/ar/cat-maintenance.png",
+          "route": "s/ar/maintenance/",
+          "ogTitle": "صيانة منزلية وأمهر الصنايعية قريبين منك · وصلة",
+          "ogDesc": "سباكة، كهرباء، نجارة، تكييف، نقاشة وألوميتال مع تقييمات صفقات حقيقية.",
+          "bannerTitle": "كل صنايعية الصيانة قريبين منك",
+          "bannerSub": "سباكة، كهرباء، نجارة، تكييف، نقاشة وألوميتال بتقييمات حقيقية",
+          "regionScope": "مصر · جميع المحافظات"
+        },
+        "en": {
+          "file": "assets/shares/en/cat-maintenance.png",
+          "route": "s/en/maintenance/",
+          "ogTitle": "Home Repair & Skilled Craftspeople Nearby · Wasla",
+          "ogDesc": "11 core home repair crafts with verified real-job reviews and direct booking.",
+          "bannerTitle": "All Skilled Home Trades Nearby",
+          "bannerSub": "Plumbing, electrical, carpentry, HVAC, painting & aluminum pros",
+          "regionScope": "Local Cities & Nearby Areas"
+        },
+        "zh": {
+          "file": "assets/shares/zh/cat-maintenance.png",
+          "route": "s/zh/maintenance/",
+          "ogTitle": "居家维修与全品类专业工匠 · Wasla",
+          "ogDesc": "汇聚水工、电工、木工、涂刷与空调维修技师，真实口碑透明直约。",
+          "bannerTitle": "全品类居家维修师傅直连",
+          "bannerSub": "水电暖、木工油漆、空调家电与门窗铝艺一应俱全",
+          "regionScope": "同城及周边地区"
+        },
+        "de": {
+          "file": "assets/shares/de/cat-maintenance.png",
+          "route": "s/de/maintenance/",
+          "ogTitle": "Handwerker & Hausreparatur in deiner Nähe · Wasla",
+          "ogDesc": "11 Handwerksbereiche mit echten Kundenbewertungen und direktem Kontakt.",
+          "bannerTitle": "Alle Handwerker direkt vor Ort",
+          "bannerSub": "Sanitär, Elektrik, Tischler, Klima, Maler & Metallbau mit echten Noten",
+          "regionScope": "Städte & Regionen vor Ort"
+        },
+        "ru": {
+          "file": "assets/shares/ru/cat-maintenance.png",
+          "route": "s/ru/maintenance/",
+          "ogTitle": "Домашние мастера и ремонтные услуги · Wasla",
+          "ogDesc": "11 ремонтных направлений с реальными отзывами и быстрой связью.",
+          "bannerTitle": "Все домашние мастера рядом",
+          "bannerSub": "Сантехника, электрика, плотники, климат, малярка и сварка",
+          "regionScope": "Ваш город и ближайшие районы"
+        },
+        "fr": {
+          "file": "assets/shares/fr/cat-maintenance.png",
+          "route": "s/fr/maintenance/",
+          "ogTitle": "Artisans & dépannage habitat près de vous · Wasla",
+          "ogDesc": "11 métiers du bâtiment et dépannage avec avis vérifiés et contact direct.",
+          "bannerTitle": "Tous les corps de métier près",
+          "bannerSub": "Plomberie, électricité, menuiserie, clim, peinture avec vrais avis",
+          "regionScope": "Votre ville et proximité"
+        },
+        "tr": {
+          "file": "assets/shares/tr/cat-maintenance.png",
+          "route": "s/tr/maintenance/",
+          "ogTitle": "Ev Tamiratı ve Güvenilir Usta Ağı · Wasla",
+          "ogDesc": "Tesisattan boyaya 11 uzmanlık dalında gerçek müşteri değerlendirmeleri.",
+          "bannerTitle": "Tüm Tamir Ustaları Yakınında",
+          "bannerSub": "Tesisat, elektrik, marangoz, klima, boya ve alüminyum uzmanları",
+          "regionScope": "Şehriniz ve Yakın Çevre"
+        },
+        "es": {
+          "file": "assets/shares/es/cat-maintenance.png",
+          "route": "s/es/maintenance/",
+          "ogTitle": "Reparaciones del hogar y oficios cerca · Wasla",
+          "ogDesc": "11 oficios especializados con reseñas reales de clientes y trato directo.",
+          "bannerTitle": "Todos los oficios cerca de ti",
+          "bannerSub": "Plomería, electricidad, carpintería, clima y pintura verificada",
+          "regionScope": "Tu ciudad y zonas cercanas"
+        }
+      }
+    },
+    {
+      "id": "cat-tutoring",
+      "slug": "tutoring",
+      "fileName": "cat-tutoring.png",
+      "group": "category",
+      "section": "Category · Tutoring & Courses",
+      "rootFallbackFile": "assets/shares/cat-tutoring.png",
+      "legacyRoute": "s/tutoring/",
+      "locales": {
+        "ar": {
+          "file": "assets/shares/ar/cat-tutoring.png",
+          "route": "s/ar/tutoring/",
+          "ogTitle": "دروس خصوصية وكورسات لغات وبرمجة · وصلة",
+          "ogDesc": "أفضل المدرسين والمدربين للتأسيس والثانوية واللغات والمهارات التقنية.",
+          "bannerTitle": "دروس خصوصية وكورسات احترافية",
+          "bannerSub": "أفضل المدرسين والمدربين للتأسيس، اللغات، البرمجة وتحفيظ القرآن",
+          "regionScope": "مصر · جميع المحافظات"
+        },
+        "en": {
+          "file": "assets/shares/en/cat-tutoring.png",
+          "route": "s/en/tutoring/",
+          "ogTitle": "Private Tutoring, Languages & Coding Mentors · Wasla",
+          "ogDesc": "Connect with local tutors and practical instructors for school subjects, languages and coding.",
+          "bannerTitle": "Private Tutors & Skill Courses",
+          "bannerSub": "Top educators for K-12, languages, coding, math & career skills",
+          "regionScope": "Local Cities & Nearby Areas"
+        },
+        "zh": {
+          "file": "assets/shares/zh/cat-tutoring.png",
+          "route": "s/zh/tutoring/",
+          "ogTitle": "一对一家教、外语口语与编程培训 · Wasla",
+          "ogDesc": "严选身边优秀教师与技能教练，支持线下上门或线上高效辅导。",
+          "bannerTitle": "本地私教辅导与语言编程课",
+          "bannerSub": "中小学全科辅导、外语口语训练、编程入门与实用技能培训",
+          "regionScope": "同城及周边地区"
+        },
+        "de": {
+          "file": "assets/shares/de/cat-tutoring.png",
+          "route": "s/de/tutoring/",
+          "ogTitle": "Nachhilfe, Sprachkurse & IT-Training vor Ort · Wasla",
+          "ogDesc": "Qualifizierte Lehrer für Schulstoff, Sprachen und Programmier-Coaches in deiner Nähe.",
+          "bannerTitle": "Privatlehrer & Praxis-Kurse",
+          "bannerSub": "Erfahrene Tutoren für Schule, Fremdsprachen, IT & Programmieren",
+          "regionScope": "Städte & Regionen vor Ort"
+        },
+        "ru": {
+          "file": "assets/shares/ru/cat-tutoring.png",
+          "route": "s/ru/tutoring/",
+          "ogTitle": "Частные репетиторы, языки и программирование · Wasla",
+          "ogDesc": "Проверенные преподаватели для школьников, языков и IT-специальностей.",
+          "bannerTitle": "Репетиторы, языки и IT-курсы",
+          "bannerSub": "Частные преподаватели для школы, иностранных языков и кода",
+          "regionScope": "Ваш город и ближайшие районы"
+        },
+        "fr": {
+          "file": "assets/shares/fr/cat-tutoring.png",
+          "route": "s/fr/tutoring/",
+          "ogTitle": "Soutien scolaire, langues et cours d’informatique · Wasla",
+          "ogDesc": "Trouvez des professeurs particuliers et formateurs près de chez vous sans frais.",
+          "bannerTitle": "Professeurs & Cours sur mesure",
+          "bannerSub": "Soutien scolaire, langues vivantes, code informatique et remise à niveau",
+          "regionScope": "Votre ville et proximité"
+        },
+        "tr": {
+          "file": "assets/shares/tr/cat-tutoring.png",
+          "route": "s/tr/tutoring/",
+          "ogTitle": "Özel Ders, Yabancı Dil ve Yazılım Eğitmenleri · Wasla",
+          "ogDesc": "Bölgenizdeki deneyimli öğretmenlerle doğrudan ders planlayın.",
+          "bannerTitle": "Özel Ders & Beceri Kursları",
+          "bannerSub": "Okul takviye, yabancı dil, yazılım ve pratik mesleki eğitimler",
+          "regionScope": "Şehriniz ve Yakın Çevre"
+        },
+        "es": {
+          "file": "assets/shares/es/cat-tutoring.png",
+          "route": "s/es/tutoring/",
+          "ogTitle": "Clases particulares, idiomas y programación · Wasla",
+          "ogDesc": "Conecta con tutores locales e instructores prácticos sin comisiones.",
+          "bannerTitle": "Tutorías y Cursos prácticos",
+          "bannerSub": "Profesores particulares de escuela, idiomas, programación y más",
+          "regionScope": "Tu ciudad y zonas cercanas"
+        }
+      }
+    },
+    {
+      "id": "cat-market",
+      "slug": "market",
+      "fileName": "cat-market.png",
+      "group": "category",
+      "section": "Category · Local Market & Used",
+      "rootFallbackFile": "assets/shares/cat-market.png",
+      "legacyRoute": "s/market/",
+      "locales": {
+        "ar": {
+          "file": "assets/shares/ar/cat-market.png",
+          "route": "s/ar/market/",
+          "ogTitle": "بيع وشرا ومستعمل موثوق في منطقتك · وصلة",
+          "ogDesc": "موبايلات، أجهزة، عفش وسيارات بين أيدٍ موثوقة وتفاوض مباشر في مدينتك.",
+          "bannerTitle": "بيع وشرا ومستعمل موثوق حولك",
+          "bannerSub": "موبايلات، أجهزة كهربائية، عفش وموتوسيكلات بمعاينة مباشرة في مدينتك",
+          "regionScope": "مصر · جميع المحافظات"
+        },
+        "en": {
+          "file": "assets/shares/en/cat-market.png",
+          "route": "s/en/market/",
+          "ogTitle": "Trusted Local Buy, Sell & Pre-Owned Goods · Wasla",
+          "ogDesc": "Trade electronics, appliances, furniture and gear directly with verified neighbors.",
+          "bannerTitle": "Trusted Local Buy, Sell & Used",
+          "bannerSub": "Phones, appliances, clean furniture & gear verified in your neighborhood",
+          "regionScope": "Local Cities & Nearby Areas"
+        },
+        "zh": {
+          "file": "assets/shares/zh/cat-market.png",
+          "route": "s/zh/market/",
+          "ogTitle": "同城安全二手闲置、数码与家居交易 · Wasla",
+          "ogDesc": "邻居间直接沟通议价、同城实地验货交接，杜绝中介套路。",
+          "bannerTitle": "同城靠谱二手交易与闲置好物",
+          "bannerSub": "数码手机、家用电器、精品家具与代步工具同城面交安心检验",
+          "regionScope": "同城及周边地区"
+        },
+        "de": {
+          "file": "assets/shares/de/cat-market.png",
+          "route": "s/de/market/",
+          "ogTitle": "Sicherer Lokal-Marktplatz & Gebrauchtwaren · Wasla",
+          "ogDesc": "Technik, Geräte, Möbel und Fahrzeuge direkt in deiner Nachbarschaft handeln.",
+          "bannerTitle": "Gebraucht & Lokal Kaufen/Verkaufen",
+          "bannerSub": "Smartphones, Elektrogeräte, Möbel & Technik sicher direkt vor Ort prüfen",
+          "regionScope": "Städte & Regionen vor Ort"
+        },
+        "ru": {
+          "file": "assets/shares/ru/cat-market.png",
+          "route": "s/ru/market/",
+          "ogTitle": "Локальные покупки и проверенные Б/У товары · Wasla",
+          "ogDesc": "Покупайте и продавайте электронику, технику и мебель напрямую без комиссий.",
+          "bannerTitle": "Проверенная барахолка рядом",
+          "bannerSub": "Смартфоны, техника, мебель и вещи с личным осмотром в вашем районе",
+          "regionScope": "Ваш город и ближайшие районы"
+        },
+        "fr": {
+          "file": "assets/shares/fr/cat-market.png",
+          "route": "s/fr/market/",
+          "ogTitle": "Achat & vente d’occasion de proximité · Wasla",
+          "ogDesc": "Échangez mobiles, appareils et meubles en toute confiance près de chez vous.",
+          "bannerTitle": "Achat, Vente & Occasion fiable",
+          "bannerSub": "Mobiles, électroménager, meubles et équipement vérifiés en direct",
+          "regionScope": "Votre ville et proximité"
+        },
+        "tr": {
+          "file": "assets/shares/tr/cat-market.png",
+          "route": "s/tr/market/",
+          "ogTitle": "Güvenli Yerel İkinci El ve İlanlar · Wasla",
+          "ogDesc": "Mahallenizde cihaz, mobilya ve eşyaları aracısız görerek alıp satın.",
+          "bannerTitle": "Yakında Güvenli Alım Satım",
+          "bannerSub": "Telefon, beyaz eşya, temiz mobilya ve araçlarda görerek elden ticaret",
+          "regionScope": "Şehriniz ve Yakın Çevre"
+        },
+        "es": {
+          "file": "assets/shares/es/cat-market.png",
+          "route": "s/es/market/",
+          "ogTitle": "Compra, venta y seminuevos locales · Wasla",
+          "ogDesc": "Negocia celulares, muebles y artículos verificados directamente en tu ciudad.",
+          "bannerTitle": "Compra y Venta segura cerca",
+          "bannerSub": "Celulares, electrodomésticos y muebles revisados mano a mano",
+          "regionScope": "Tu ciudad y zonas cercanas"
+        }
+      }
+    },
+    {
+      "id": "cat-services",
+      "slug": "services",
+      "fileName": "cat-services.png",
+      "group": "category",
+      "section": "Category · Teams & Pro Services",
+      "rootFallbackFile": "assets/shares/cat-services.png",
+      "legacyRoute": "s/services/",
+      "locales": {
+        "ar": {
+          "file": "assets/shares/ar/cat-services.png",
+          "route": "s/ar/services/",
+          "ogTitle": "شركات وفرق خدمات متكاملة قريبة منك · وصلة",
+          "ogDesc": "تشطيب وديكور، تمريض منزلي، تصوير وتخليص أوراق بأعلى احترافية.",
+          "bannerTitle": "شركات وفرق خدمات متكاملة",
+          "bannerSub": "تشطيب وديكور، تمريض منزلي، تصوير ومونتاج وتخليص أوراق باحترافية",
+          "regionScope": "مصر · جميع المحافظات"
+        },
+        "en": {
+          "file": "assets/shares/en/cat-services.png",
+          "route": "s/en/services/",
+          "ogTitle": "Interior Finishing, Care & Creative Service Teams · Wasla",
+          "ogDesc": "Turnkey renovation teams, certified home care nurses, photography and admin support.",
+          "bannerTitle": "Full-Service Teams & Studios",
+          "bannerSub": "Interior finishing, home nursing care, media shoots & paperwork pros",
+          "regionScope": "Local Cities & Nearby Areas"
+        },
+        "zh": {
+          "file": "assets/shares/zh/cat-services.png",
+          "route": "s/zh/services/",
+          "ogTitle": "室内设计装修、护理与影像创意服务团队 · Wasla",
+          "ogDesc": "聚合正规装修队、居家护理人员及商业视觉创作团队。",
+          "bannerTitle": "综合生活服务与整包团队",
+          "bannerSub": "室内装修设计、居家护理陪护、摄影剪辑制作及事务代办服务",
+          "regionScope": "同城及周边地区"
+        },
+        "de": {
+          "file": "assets/shares/de/cat-services.png",
+          "route": "s/de/services/",
+          "ogTitle": "Fachteams für Innenausbau, Pflege & Kreativ · Wasla",
+          "ogDesc": "Zuverlässige Teams für Komplettausbau, Pflege, Fotografie und Bürodienste.",
+          "bannerTitle": "Komplett-Teams & Fachdienste",
+          "bannerSub": "Innenausbau, häusliche Pflege, Foto-Produktion & Buchhaltungs-Hilfe",
+          "regionScope": "Städte & Regionen vor Ort"
+        },
+        "ru": {
+          "file": "assets/shares/ru/cat-services.png",
+          "route": "s/ru/services/",
+          "ogTitle": "Комплексные сервисы, бригады и дизайн · Wasla",
+          "ogDesc": "Дизайнеры, бригады отделки, сиделки, фотографы и деловая помощь.",
+          "bannerTitle": "Команды и сервисы под ключ",
+          "bannerSub": "Отделка и дизайн, домашний уход, фото-видеосъемка и документы",
+          "regionScope": "Ваш город и ближайшие районы"
+        },
+        "fr": {
+          "file": "assets/shares/fr/cat-services.png",
+          "route": "s/fr/services/",
+          "ogTitle": "Équipes travaux, soins et création près de vous · Wasla",
+          "ogDesc": "Équipes de rénovation, soins infirmiers, studios photo et services dédiés.",
+          "bannerTitle": "Équipes complètes & Studios pros",
+          "bannerSub": "Décoration intérieure, soins à domicile, photo-vidéo et gestion",
+          "regionScope": "Votre ville et proximité"
+        },
+        "tr": {
+          "file": "assets/shares/tr/cat-services.png",
+          "route": "s/tr/services/",
+          "ogTitle": "Tadilat, Evde Bakım ve Stüdyo Ekipleri · Wasla",
+          "ogDesc": "Anahtar teslim tadilat ekipleri, evde hemşirelik ve yaratıcı medya çözümleri.",
+          "bannerTitle": "Profesyonel Hizmet Ekipleri",
+          "bannerSub": "İç mimari tadilat, evde bakım, fotoğraf çekimi ve danışmanlık",
+          "regionScope": "Şehriniz ve Yakın Çevre"
+        },
+        "es": {
+          "file": "assets/shares/es/cat-services.png",
+          "route": "s/es/services/",
+          "ogTitle": "Equipos de acabados, cuidados y diseño · Wasla",
+          "ogDesc": "Briga­das integrales de remodelación, cuidados en casa y producción creativa.",
+          "bannerTitle": "Equipos y Servicios integrales",
+          "bannerSub": "Remodelación y diseño, cuidado en casa, fotografía y trámites",
+          "regionScope": "Tu ciudad y zonas cercanas"
+        }
+      }
+    },
+    {
+      "id": "cat-wholesale",
+      "slug": "wholesale",
+      "fileName": "cat-wholesale.png",
+      "group": "category",
+      "section": "Category · Wholesale & B2B Supply",
+      "rootFallbackFile": "assets/shares/cat-wholesale.png",
+      "legacyRoute": "s/wholesale/",
+      "locales": {
+        "ar": {
+          "file": "assets/shares/ar/cat-wholesale.png",
+          "route": "s/ar/wholesale/",
+          "ogTitle": "تجارة وتوريد جملة مباشرة بسعر المصنع · وصلة",
+          "ogDesc": "مواد بناء ومستلزمات محلات وتوريد تجاري بأسعار المصنع وتوصيل للموقع.",
+          "bannerTitle": "تجارة وتوريد جملة مباشر",
+          "bannerSub": "مواد بناء ومستلزمات محلات وتوريد تجاري بأسعار المصنع للموقع",
+          "regionScope": "مصر · جميع المحافظات"
+        },
+        "en": {
+          "file": "assets/shares/en/cat-wholesale.png",
+          "route": "s/en/wholesale/",
+          "ogTitle": "Direct Wholesale Supplies & Trade Delivery · Wasla",
+          "ogDesc": "Source building supplies, retail inventory and bulk orders directly from suppliers.",
+          "bannerTitle": "Direct Wholesale & Trade Supply",
+          "bannerSub": "Building materials, retail stock & bulk goods straight to site",
+          "regionScope": "Local Cities & Nearby Areas"
+        },
+        "zh": {
+          "file": "assets/shares/zh/cat-wholesale.png",
+          "route": "s/zh/wholesale/",
+          "ogTitle": "源头批发采购与工地物料直发 · Wasla",
+          "ogDesc": "建材装潢主材、门店物料与企采大宗供货厂家直接报价配送。",
+          "bannerTitle": "源头工厂直供与商铺批发",
+          "bannerSub": "建材主材、门店耗材百货与工地批量采买一站直发配送",
+          "regionScope": "同城及周边地区"
+        },
+        "de": {
+          "file": "assets/shares/de/cat-wholesale.png",
+          "route": "s/de/wholesale/",
+          "ogTitle": "Direkter Großhandel & Baustofflieferung · Wasla",
+          "ogDesc": "Baustoffe, Ladenausstattung und Mengenlieferungen direkt vom Großhändler.",
+          "bannerTitle": "Direkter Großhandel & Baustoffe",
+          "bannerSub": "Baustoffe, Ladenbedarf & Großmengen zu Werkspreisen bis vor Ort",
+          "regionScope": "Städte & Regionen vor Ort"
+        },
+        "ru": {
+          "file": "assets/shares/ru/cat-wholesale.png",
+          "route": "s/ru/wholesale/",
+          "ogTitle": "Прямые оптовые поставки и стройматериалы · Wasla",
+          "ogDesc": "Закупайте стройматериалы, инвентарь и товарные партии напрямую от поставщиков.",
+          "bannerTitle": "Прямой опт и поставки на объект",
+          "bannerSub": "Стройматериалы, товары для магазинов и партии с доставкой со склада",
+          "regionScope": "Ваш город и ближайшие районы"
+        },
+        "fr": {
+          "file": "assets/shares/fr/cat-wholesale.png",
+          "route": "s/fr/wholesale/",
+          "ogTitle": "Grossiste direct, matériaux & fournitures pros · Wasla",
+          "ogDesc": "Approvisionnement matériaux, équipement magasin et gros volumes en direct.",
+          "bannerTitle": "Vente en gros & Pro B2B",
+          "bannerSub": "Matériaux de chantier, stock boutiques et gros volumes livrés",
+          "regionScope": "Votre ville et proximité"
+        },
+        "tr": {
+          "file": "assets/shares/tr/cat-wholesale.png",
+          "route": "s/tr/wholesale/",
+          "ogTitle": "Fabrikadan Toptan Malzeme ve Ticari Tedarik · Wasla",
+          "ogDesc": "Yapı malzemeleri ve ticari stok alımlarında doğrudan üretici ve toptancılarla buluşun.",
+          "bannerTitle": "Fabrikadan Doğrudan Toptan",
+          "bannerSub": "İnşaat malzemesi, mağaza ürünleri ve şantiyeye doğrudan teslimat",
+          "regionScope": "Şehriniz ve Yakın Çevre"
+        },
+        "es": {
+          "file": "assets/shares/es/cat-wholesale.png",
+          "route": "s/es/wholesale/",
+          "ogTitle": "Proveedores al mayoreo y materiales de obra · Wasla",
+          "ogDesc": "Cotiza materiales, surtido comercial y pedidos por volumen directo con distribuidores.",
+          "bannerTitle": "Comercio y Abasto al Mayoreo",
+          "bannerSub": "Material de obra, surtido de tienda y lotes directo a tu punto",
+          "regionScope": "Tu ciudad y zonas cercanas"
+        }
+      }
+    },
+    {
+      "id": "feat-radar",
+      "slug": "radar",
+      "fileName": "feat-radar.png",
+      "group": "feature",
+      "section": "Feature · Live Distance Radar",
+      "rootFallbackFile": "assets/shares/feat-radar.png",
+      "legacyRoute": "s/radar/",
+      "locales": {
+        "ar": {
+          "file": "assets/shares/ar/feat-radar.png",
+          "route": "s/ar/radar/",
+          "ogTitle": "رادار الأقرب إليك بالكيلومتر على وصلة",
+          "ogDesc": "شاهد أقرب الطلبات والفنيين المتاحين حول موقعك لحظة بلحظة.",
+          "bannerTitle": "رادار الأقرب إليك بالكيلومتر",
+          "bannerSub": "شاهد أقرب الطلبات والفنيين المتاحين حول موقعك لحظة بلحظة",
+          "regionScope": "مصر · جميع المحافظات"
+        },
+        "en": {
+          "file": "assets/shares/en/feat-radar.png",
+          "route": "s/en/radar/",
+          "ogTitle": "Live Kilometer Proximity Radar · Wasla",
+          "ogDesc": "Find the closest verified technicians and service requests sorted by real distance.",
+          "bannerTitle": "Live Kilometer Proximity Radar",
+          "bannerSub": "Spot the closest active pros & urgent requests sorted by km",
+          "regionScope": "Local Cities & Nearby Areas"
+        },
+        "zh": {
+          "file": "assets/shares/zh/feat-radar.png",
+          "route": "s/zh/radar/",
+          "ogTitle": "实时公里级同城服务雷达 · Wasla",
+          "ogDesc": "实时发现离您最近的空档技师与新发布需求，按距离智能排序。",
+          "bannerTitle": "附近实时公里级距离雷达",
+          "bannerSub": "按公里距离实时排列周边的活跃技师与紧急服务需求",
+          "regionScope": "同城及周边地区"
+        },
+        "de": {
+          "file": "assets/shares/de/feat-radar.png",
+          "route": "s/de/radar/",
+          "ogTitle": "Entfernungs-Radar nach Kilometern · Wasla",
+          "ogDesc": "Entdecke aktive Profis und Aufträge sortiert nach echter Entfernung in deiner Umgebung.",
+          "bannerTitle": "Kilometer-Radar in deiner Nähe",
+          "bannerSub": "Sieh aktive Handwerker & Anfragen nach echter Entfernung sortiert",
+          "regionScope": "Städte & Regionen vor Ort"
+        },
+        "ru": {
+          "file": "assets/shares/ru/feat-radar.png",
+          "route": "s/ru/radar/",
+          "ogTitle": "Радар ближайших мастеров и заказов в км · Wasla",
+          "ogDesc": "Мгновенная сортировка исполнителей и заявок по расстоянию от вашей локации.",
+          "bannerTitle": "Живой радар расстояний (км)",
+          "bannerSub": "Находите ближайших свободных мастеров и заказы рядом с вами",
+          "regionScope": "Ваш город и ближайшие районы"
+        },
+        "fr": {
+          "file": "assets/shares/fr/feat-radar.png",
+          "route": "s/fr/radar/",
+          "ogTitle": "Radar de proximité en kilomètres · Wasla",
+          "ogDesc": "Visualisez les pros et demandes classés par distance réelle autour de vous.",
+          "bannerTitle": "Radar de proximité au kilomètre",
+          "bannerSub": "Repérez en direct les artisans disponibles et demandes les plus proches",
+          "regionScope": "Votre ville et proximité"
+        },
+        "tr": {
+          "file": "assets/shares/tr/feat-radar.png",
+          "route": "s/tr/radar/",
+          "ogTitle": "Kilometre Bazlı Canlı Yakınlık Radarı · Wasla",
+          "ogDesc": "Konumunuza en yakın aktif ustaları ve iş taleplerini mesafeye göre sıralayın.",
+          "bannerTitle": "Kilometre Bazlı Yakınlık Radarı",
+          "bannerSub": "Çevrendeki müsait ustaları ve yeni talepleri mesafeye göre gör",
+          "regionScope": "Şehriniz ve Yakın Çevre"
+        },
+        "es": {
+          "file": "assets/shares/es/feat-radar.png",
+          "route": "s/es/radar/",
+          "ogTitle": "Radar de proximidad por kilómetros · Wasla",
+          "ogDesc": "Encuentra técnicos disponibles y solicitudes activas según la distancia real.",
+          "bannerTitle": "Radar por kilómetros cerca",
+          "bannerSub": "Ubica profesionales libres y pedidos cercanos ordenados por km",
+          "regionScope": "Tu ciudad y zonas cercanas"
+        }
+      }
+    },
+    {
+      "id": "feat-quotes",
+      "slug": "quotes",
+      "fileName": "feat-quotes.png",
+      "group": "feature",
+      "section": "Feature · Compare Live Quotes",
+      "rootFallbackFile": "assets/shares/feat-quotes.png",
+      "legacyRoute": "s/quotes/",
+      "locales": {
+        "ar": {
+          "file": "assets/shares/ar/feat-quotes.png",
+          "route": "s/ar/quotes/",
+          "ogTitle": "قارن عروض الأسعار واختر الأنسب على وصلة",
+          "ogDesc": "قارن التقييم والخبرة والسعر بين عدة عروض في طلب واحد بشفافية تامة.",
+          "bannerTitle": "قارن العروض واختر الأنسب",
+          "bannerSub": "شاهد التقييم والخبرة والسعر بين عدة عروض في طلب واحد بشفافية",
+          "regionScope": "مصر · جميع المحافظات"
+        },
+        "en": {
+          "file": "assets/shares/en/feat-quotes.png",
+          "route": "s/en/quotes/",
+          "ogTitle": "Compare Multiple Service Quotes Side by Side · Wasla",
+          "ogDesc": "Weigh price, verified experience and ratings across multiple offers in one view.",
+          "bannerTitle": "Compare Live Quotes Side by Side",
+          "bannerSub": "Review price, rating & experience across multiple offers on one request",
+          "regionScope": "Local Cities & Nearby Areas"
+        },
+        "zh": {
+          "file": "assets/shares/zh/feat-quotes.png",
+          "route": "s/zh/quotes/",
+          "ogTitle": "服务报价实时对比与择优挑选 · Wasla",
+          "ogDesc": "一单获取多个师傅实名报价，清晰比对价格与过往评价后再做决定。",
+          "bannerTitle": "多方实时报价透明对比",
+          "bannerSub": "在同一个需求中同时对比价格、评分与师傅从业经验，择优选择",
+          "regionScope": "同城及周边地区"
+        },
+        "de": {
+          "file": "assets/shares/de/feat-quotes.png",
+          "route": "s/de/quotes/",
+          "ogTitle": "Handwerker-Angebote direkt vergleichen · Wasla",
+          "ogDesc": "Vergleiche mehrere Angebote transparent nach Preis, Bewertung und Verfügbarkeit.",
+          "bannerTitle": "Angebote fair & klar vergleichen",
+          "bannerSub": "Preise, Bewertungen & Erfahrung mehrerer Anbieter in einer Ansicht",
+          "regionScope": "Städte & Regionen vor Ort"
+        },
+        "ru": {
+          "file": "assets/shares/ru/feat-quotes.png",
+          "route": "s/ru/quotes/",
+          "ogTitle": "Сравнение предложений мастеров в одном окне · Wasla",
+          "ogDesc": "Выбирайте лучшего исполнителя по цене, рейтингу и реальному опыту.",
+          "bannerTitle": "Сравнивайте цены и отзывы сразу",
+          "bannerSub": "Несколько откликов на одну заявку: рейтинг, опыт и цена наглядно",
+          "regionScope": "Ваш город и ближайшие районы"
+        },
+        "fr": {
+          "file": "assets/shares/fr/feat-quotes.png",
+          "route": "s/fr/quotes/",
+          "ogTitle": "Comparateur de devis transparent · Wasla",
+          "ogDesc": "Comparez prix, notes vérifiées et disponibilités entre plusieurs artisans.",
+          "bannerTitle": "Comparez les devis en un clin d’œil",
+          "bannerSub": "Mettez en balance tarif, note et expérience pour chaque demande",
+          "regionScope": "Votre ville et proximité"
+        },
+        "tr": {
+          "file": "assets/shares/tr/feat-quotes.png",
+          "route": "s/tr/quotes/",
+          "ogTitle": "Gelen Teklifleri Şeffafça Karşılaştır · Wasla",
+          "ogDesc": "Bir talepte birden çok ustanın teklifini fiyat ve puana göre karşılaştırın.",
+          "bannerTitle": "Teklifleri Yan Yana Karşılaştır",
+          "bannerSub": "Tek talepte gelen fiyat, deneyim ve puanları şeffafça karşılaştır",
+          "regionScope": "Şehriniz ve Yakın Çevre"
+        },
+        "es": {
+          "file": "assets/shares/es/feat-quotes.png",
+          "route": "s/es/quotes/",
+          "ogTitle": "Compara varias ofertas en un mismo lugar · Wasla",
+          "ogDesc": "Analiza tarifas, experiencia y reputación entre cotizaciones con claridad.",
+          "bannerTitle": "Compara ofertas lado a lado",
+          "bannerSub": "Evalúa precio, calificación y experiencia en un mismo pedido",
+          "regionScope": "Tu ciudad y zonas cercanas"
+        }
+      }
+    },
+    {
+      "id": "feat-estimator",
+      "slug": "estimator",
+      "fileName": "feat-estimator.png",
+      "group": "feature",
+      "section": "Feature · Budget Estimator",
+      "rootFallbackFile": "assets/shares/feat-estimator.png",
+      "legacyRoute": "s/estimator/",
+      "locales": {
+        "ar": {
+          "file": "assets/shares/ar/feat-estimator.png",
+          "route": "s/ar/estimator/",
+          "ogTitle": "حاسبة الميزانية ومتوسط الأسعار على وصلة",
+          "ogDesc": "تقدير عملي لتكلفة المصنعية والخامات قبل نشر طلبك على وصلة.",
+          "bannerTitle": "حاسبة الميزانية ومتوسط السوق",
+          "bannerSub": "اعرف التقدير العملي للمصنعية والخامات قبل نشر طلبك على وصلة",
+          "regionScope": "مصر · جميع المحافظات"
+        },
+        "en": {
+          "file": "assets/shares/en/feat-estimator.png",
+          "route": "s/en/estimator/",
+          "ogTitle": "Service Budget & Average Price Estimator · Wasla",
+          "ogDesc": "Know realistic labor and material cost ranges before you publish your service request.",
+          "bannerTitle": "Smart Service Cost Estimator",
+          "bannerSub": "Gauge fair labor & material ranges before posting your request",
+          "regionScope": "Local Cities & Nearby Areas"
+        },
+        "zh": {
+          "file": "assets/shares/zh/feat-estimator.png",
+          "route": "s/zh/estimator/",
+          "ogTitle": "服务预算与市场参考价估算器 · Wasla",
+          "ogDesc": "提前了解本地人工及耗材大致费用范围，让发布预算更有依据。",
+          "bannerTitle": "施工费用与市场均价估算器",
+          "bannerSub": "发布需求前掌握合理人工及辅材费用区间，拒绝虚高报价",
+          "regionScope": "同城及周边地区"
+        },
+        "de": {
+          "file": "assets/shares/de/feat-estimator.png",
+          "route": "s/de/estimator/",
+          "ogTitle": "Budget-Rechner & Richtpreise · Wasla",
+          "ogDesc": "Praktische Kostenspanne für Arbeitszeit und Material vorab einschätzen.",
+          "bannerTitle": "Budget- & Preis-Kalkulator",
+          "bannerSub": "Realistische Arbeits- & Materialspannen vor der Anfrage abschätzen",
+          "regionScope": "Städte & Regionen vor Ort"
+        },
+        "ru": {
+          "file": "assets/shares/ru/feat-estimator.png",
+          "route": "s/ru/estimator/",
+          "ogTitle": "Калькулятор бюджета и средних цен услуг · Wasla",
+          "ogDesc": "Помогает заранее оценить стоимость работ и материалов перед поиском мастера.",
+          "bannerTitle": "Оценка бюджета до публикации",
+          "bannerSub": "Понятный ориентир по стоимости работы и материалов до заказа",
+          "regionScope": "Ваш город и ближайшие районы"
+        },
+        "fr": {
+          "file": "assets/shares/fr/feat-estimator.png",
+          "route": "s/fr/estimator/",
+          "ogTitle": "Estimateur de budget & tarifs moyens · Wasla",
+          "ogDesc": "Évaluez les fourchettes de main-d’œuvre et fournitures avant de demander des devis.",
+          "bannerTitle": "Estimez le budget de vos travaux",
+          "bannerSub": "Fourchette réaliste main-d’œuvre et fournitures avant publication",
+          "regionScope": "Votre ville et proximité"
+        },
+        "tr": {
+          "file": "assets/shares/tr/feat-estimator.png",
+          "route": "s/tr/estimator/",
+          "ogTitle": "İşçilik ve Bütçe Hesaplayıcı · Wasla",
+          "ogDesc": "Talebinizi yayınlamadan önce tahmini işçilik ve malzeme tutarını görün.",
+          "bannerTitle": "Akıllı İş Maliyet Hesaplayıcı",
+          "bannerSub": "Talep açmadan önce işçilik ve malzeme ortalamasını kolayca öğren",
+          "regionScope": "Şehriniz ve Yakın Çevre"
+        },
+        "es": {
+          "file": "assets/shares/es/feat-estimator.png",
+          "route": "s/es/estimator/",
+          "ogTitle": "Estimador de costos y presupuesto de servicios · Wasla",
+          "ogDesc": "Calcula rangos prácticos de mano de obra y materiales antes de recibir ofertas.",
+          "bannerTitle": "Calculadora de presupuesto",
+          "bannerSub": "Conoce rangos reales de mano de obra y material antes de publicar",
+          "regionScope": "Tu ciudad y zonas cercanas"
+        }
+      }
+    },
+    {
+      "id": "feat-chat",
+      "slug": "chat",
+      "fileName": "feat-chat.png",
+      "group": "feature",
+      "section": "Feature · Encrypted Direct Chat",
+      "rootFallbackFile": "assets/shares/feat-chat.png",
+      "legacyRoute": "s/chat/",
+      "locales": {
+        "ar": {
+          "file": "assets/shares/ar/feat-chat.png",
+          "route": "s/ar/chat/",
+          "ogTitle": "تواصل مباشر بالصوت والصور والموقع على وصلة",
+          "ogDesc": "دردشة فورية مع مشاركة الموقع بدقة الخريطة ورسائل صوتية واضحة.",
+          "bannerTitle": "تواصل بالصوت والصور والموقع",
+          "bannerSub": "رسائل سريعة بمشاركة دقيقة على الخريطة وإشعار القراءة الفعلي ✓✓",
+          "regionScope": "مصر · جميع المحافظات"
+        },
+        "en": {
+          "file": "assets/shares/en/feat-chat.png",
+          "route": "s/en/chat/",
+          "ogTitle": "Instant Chat with Voice, Photos & Map Pin · Wasla",
+          "ogDesc": "Coordinate cleanly with live location pins, crisp voice notes and real seen receipts.",
+          "bannerTitle": "Voice, Photo & Pin Drop Chat",
+          "bannerSub": "Real-time thread with GPS pins, voice notes & true open-chat ticks ✓✓",
+          "regionScope": "Local Cities & Nearby Areas"
+        },
+        "zh": {
+          "file": "assets/shares/zh/feat-chat.png",
+          "route": "s/zh/chat/",
+          "ogTitle": "即时沟通：语音、图文与位置共享 · Wasla",
+          "ogDesc": "支持语音留言、现场图片传输与地图位置精准对齐，沟通一步到位。",
+          "bannerTitle": "语音、实拍图片与精准地图直聊",
+          "bannerSub": "实时收发高清语音、施工图片、地图定位与真实已读双勾确认",
+          "regionScope": "同城及周边地区"
+        },
+        "de": {
+          "file": "assets/shares/de/feat-chat.png",
+          "route": "s/de/chat/",
+          "ogTitle": "Direkt-Chat mit Sprache, Fotos & Standort · Wasla",
+          "ogDesc": "Klarer Austausch per Sprachnotiz, Fotos, Kartenpunkt und echten Lesebestätigungen.",
+          "bannerTitle": "Chat mit Sprache, Foto & Karte",
+          "bannerSub": "Sofortiger Austausch mit Standort-Pin, Sprachnotiz & echten Haken ✓✓",
+          "regionScope": "Städte & Regionen vor Ort"
+        },
+        "ru": {
+          "file": "assets/shares/ru/feat-chat.png",
+          "route": "s/ru/chat/",
+          "ogTitle": "Удобный чат с фото, голосом и точкой карты · Wasla",
+          "ogDesc": "Отправляйте фото задачи, голосовые сообщения и геометку прямо в чате.",
+          "bannerTitle": "Чат с голосом, фото и картой",
+          "bannerSub": "Быстрая переписка с точкой на карте, голосовыми и статусом ✓✓",
+          "regionScope": "Ваш город и ближайшие районы"
+        },
+        "fr": {
+          "file": "assets/shares/fr/feat-chat.png",
+          "route": "s/fr/chat/",
+          "ogTitle": "Chat instantané avec vocal, photos et carte · Wasla",
+          "ogDesc": "Partagez des photos, notes vocales et points carte avec confirmation réelle.",
+          "bannerTitle": "Chat vocal, photos & carte",
+          "bannerSub": "Échange rapide avec point GPS précis, notes vocales et vraie lecture ✓✓",
+          "regionScope": "Votre ville et proximité"
+        },
+        "tr": {
+          "file": "assets/shares/tr/feat-chat.png",
+          "route": "s/tr/chat/",
+          "ogTitle": "Sesli, Fotoğraflı ve Konumlu Anlık Sohbet · Wasla",
+          "ogDesc": "Harita üzerinden konum atın, sesli mesaj gönderin ve güvenle anlaşın.",
+          "bannerTitle": "Ses, Fotoğraf & Konum Sohbeti",
+          "bannerSub": "Harita konum paylaşımı, sesli mesaj ve gerçek okundu bilgisi ✓✓",
+          "regionScope": "Şehriniz ve Yakın Çevre"
+        },
+        "es": {
+          "file": "assets/shares/es/feat-chat.png",
+          "route": "s/es/chat/",
+          "ogTitle": "Chat en vivo con voz, fotos y mapa · Wasla",
+          "ogDesc": "Coordina con ubicación exacta en mapa, audios claros y confirmación real.",
+          "bannerTitle": "Chat con voz, fotos y mapa",
+          "bannerSub": "Mensajes ágiles con ubicación GPS exacta y lectura real ✓✓",
+          "regionScope": "Tu ciudad y zonas cercanas"
+        }
+      }
+    },
+    {
+      "id": "feat-vault",
+      "slug": "vault",
+      "fileName": "feat-vault.png",
+      "group": "feature",
+      "section": "Feature · Passcode Chat Lock",
+      "rootFallbackFile": "assets/shares/feat-vault.png",
+      "legacyRoute": "s/vault/",
+      "locales": {
+        "ar": {
+          "file": "assets/shares/ar/feat-vault.png",
+          "route": "s/ar/vault/",
+          "ogTitle": "خزنة قفل الدردشة برمز متطور على وصلة",
+          "ogDesc": "خصوصية كاملة بمستوى تشفير محلي ورمز أمان مركب لحماية محادثاتك.",
+          "bannerTitle": "خزنة قفل الدردشة برمز مركب",
+          "bannerSub": "حماية محلية برمز من 6 خانات يجمع الحروف والأرقام مع إخفاء الأسماء",
+          "regionScope": "مصر · جميع المحافظات"
+        },
+        "en": {
+          "file": "assets/shares/en/feat-vault.png",
+          "route": "s/en/vault/",
+          "ogTitle": "6-Character Alphanumeric Chat Lock Vault · Wasla",
+          "ogDesc": "Lock private chats using strong 6-character letter & number codes with hidden previews.",
+          "bannerTitle": "6-Char Alphanumeric Chat Lock",
+          "bannerSub": "Protect sensitive threads with combined letters + digits & blurred preview",
+          "regionScope": "Local Cities & Nearby Areas"
+        },
+        "zh": {
+          "file": "assets/shares/zh/feat-vault.png",
+          "route": "s/zh/vault/",
+          "ogTitle": "6 位字母数字复合对话隐私锁 · Wasla",
+          "ogDesc": "使用字母和数字混合设置的 6 位安全密码锁定私密对话，全面隐藏头像与内容预览。",
+          "bannerTitle": "字母数字组合 6 位对话安全锁",
+          "bannerSub": "支持英文字母与数字混排密码保护敏感会话，并自动隐藏消息姓名",
+          "regionScope": "同城及周边地区"
+        },
+        "de": {
+          "file": "assets/shares/de/feat-vault.png",
+          "route": "s/de/vault/",
+          "ogTitle": "Sicherer Chat-Tresor mit Kombi-Code · Wasla",
+          "ogDesc": "Schütze private Verläufe mit 6-stelligem Code aus Buchstaben und Zahlen.",
+          "bannerTitle": "6-stelliger Kombi-Chat-Schutz",
+          "bannerSub": "Schütze sensible Chats mit Buchstaben + Ziffern & unsichtbarer Vorschau",
+          "regionScope": "Städte & Regionen vor Ort"
+        },
+        "ru": {
+          "file": "assets/shares/ru/feat-vault.png",
+          "route": "s/ru/vault/",
+          "ogTitle": "Приватный сейф чата с комбинированным кодом · Wasla",
+          "ogDesc": "Надёжная защита переписок 6-значным паролем из латинских букв и цифр.",
+          "bannerTitle": "Сейф чата с кодом из букв и цифр",
+          "bannerSub": "6-значный пароль (буквы + цифры) и скрытие имени собеседника",
+          "regionScope": "Ваш город и ближайшие районы"
+        },
+        "fr": {
+          "file": "assets/shares/fr/feat-vault.png",
+          "route": "s/fr/vault/",
+          "ogTitle": "Verrouillage de chat par code alphanumérique · Wasla",
+          "ogDesc": "Protégez vos discussions avec un code combiné lettres et chiffres à 6 caractères.",
+          "bannerTitle": "Coffre-fort chat alphanumérique",
+          "bannerSub": "Code 6 caractères mêlant lettres + chiffres et masquage des aperçus",
+          "regionScope": "Votre ville et proximité"
+        },
+        "tr": {
+          "file": "assets/shares/tr/feat-vault.png",
+          "route": "s/tr/vault/",
+          "ogTitle": "Harf ve Rakam Kombinasyonlu Sohbet Kilidi · Wasla",
+          "ogDesc": "Özel sohbetlerinizi harf ve rakam içeren 6 haneli güçlü kilit ile koruma altına alın.",
+          "bannerTitle": "Harf & Rakam 6 Haneli Kasa Kilidi",
+          "bannerSub": "Hassas sohbetleri harf ve rakam karışımı 6 haneli şifreyle koruyun",
+          "regionScope": "Şehriniz ve Yakın Çevre"
+        },
+        "es": {
+          "file": "assets/shares/es/feat-vault.png",
+          "route": "s/es/vault/",
+          "ogTitle": "Bloqueo alfanumérico de chats en Wasla",
+          "ogDesc": "Resguarda tus conversaciones privadas con clave combinada de letras y números.",
+          "bannerTitle": "Bloqueo alfanumérico de 6 dígitos",
+          "bannerSub": "Protege chats con combinación obligatoria de letras + números y privacidad",
+          "regionScope": "Tu ciudad y zonas cercanas"
+        }
+      }
+    },
+    {
+      "id": "feat-reviews",
+      "slug": "reviews",
+      "fileName": "feat-reviews.png",
+      "group": "feature",
+      "section": "Feature · Verified Job Reviews",
+      "rootFallbackFile": "assets/shares/feat-reviews.png",
+      "legacyRoute": "s/reviews/",
+      "locales": {
+        "ar": {
+          "file": "assets/shares/ar/feat-reviews.png",
+          "route": "s/ar/reviews/",
+          "ogTitle": "تقييمات حقيقية بعد إتمام الخدمة على وصلة",
+          "ogDesc": "كل تقييم على وصلة مرتبط بطلب مكتمل فعلياً بين الطرفين.",
+          "bannerTitle": "تقييمات حقيقية بعد إتمام الخدمة",
+          "bannerSub": "كل تقييم على وصلة مرتبط بطلب مكتمل فعلياً لمنع التقييمات الوهمية",
+          "regionScope": "مصر · جميع المحافظات"
+        },
+        "en": {
+          "file": "assets/shares/en/feat-reviews.png",
+          "route": "s/en/reviews/",
+          "ogTitle": "Verified Job Reviews Built on Real Deals · Wasla",
+          "ogDesc": "Every review comes strictly from a confirmed finished request — never fabricated.",
+          "bannerTitle": "Reviews Only From Real Deals",
+          "bannerSub": "Every rating is linked to an actual completed job between both sides",
+          "regionScope": "Local Cities & Nearby Areas"
+        },
+        "zh": {
+          "file": "assets/shares/zh/feat-reviews.png",
+          "route": "s/zh/reviews/",
+          "ogTitle": "真实订单背书的星级口碑系统 · Wasla",
+          "ogDesc": "杜绝虚假刷好评，每一条评价都来自双方确认完毕的真实订单。",
+          "bannerTitle": "仅限真实完单后的可信评价",
+          "bannerSub": "每一条星级与评语均严格绑定真实双方确认完工的订单",
+          "regionScope": "同城及周边地区"
+        },
+        "de": {
+          "file": "assets/shares/de/feat-reviews.png",
+          "route": "s/de/reviews/",
+          "ogTitle": "Geprüfte Bewertungen nach echtem Abschluss · Wasla",
+          "ogDesc": "Nur echte Kunden nach bestätigtem Projektabschluss können bewerten.",
+          "bannerTitle": "Bewertungen nur nach Auftragsende",
+          "bannerSub": "Jede Stern-Bewertung ist fest an einen abgeschlossenen Auftrag gekoppelt",
+          "regionScope": "Städte & Regionen vor Ort"
+        },
+        "ru": {
+          "file": "assets/shares/ru/feat-reviews.png",
+          "route": "s/ru/reviews/",
+          "ogTitle": "Честные отзывы по реальным заказам · Wasla",
+          "ogDesc": "Оставить отзыв можно только по завершённому заказу между клиентом и мастером.",
+          "bannerTitle": "Отзывы только после сделки",
+          "bannerSub": "Каждая оценка привязана к реально завершённому заказу без накруток",
+          "regionScope": "Ваш город и ближайшие районы"
+        },
+        "fr": {
+          "file": "assets/shares/fr/feat-reviews.png",
+          "route": "s/fr/reviews/",
+          "ogTitle": "Avis authentiques liés aux missions réelles · Wasla",
+          "ogDesc": "Seuls les clients ayant validé la fin réelle d’un projet peuvent publier une note.",
+          "bannerTitle": "Avis uniquement sur vrais travaux",
+          "bannerSub": "Chaque note dépend d’une demande réellement clôturée des deux côtés",
+          "regionScope": "Votre ville et proximité"
+        },
+        "tr": {
+          "file": "assets/shares/tr/feat-reviews.png",
+          "route": "s/tr/reviews/",
+          "ogTitle": "Gerçek Siparişlere Dayalı Doğrulanmış Yorumlar · Wasla",
+          "ogDesc": "Yalnızca tamamlanmış gerçek hizmetler üzerinden değerlendirme yapılır.",
+          "bannerTitle": "Sadece Tamamlanan İşten Puan",
+          "bannerSub": "Her değerlendirme iki tarafın onayladığı gerçek bir siparişe bağlıdır",
+          "regionScope": "Şehriniz ve Yakın Çevre"
+        },
+        "es": {
+          "file": "assets/shares/es/feat-reviews.png",
+          "route": "s/es/reviews/",
+          "ogTitle": "Reseñas verificadas tras cada servicio · Wasla",
+          "ogDesc": "Solo clientes con trabajos reales completados pueden dejar puntuación.",
+          "bannerTitle": "Reseñas solo tras trabajos reales",
+          "bannerSub": "Cada calificación se vincula a un pedido realmente completado",
+          "regionScope": "Tu ciudad y zonas cercanas"
+        }
+      }
+    },
+    {
+      "id": "feat-deal",
+      "slug": "deal",
+      "fileName": "feat-deal.png",
+      "group": "feature",
+      "section": "Feature · Mutual Deal Card",
+      "rootFallbackFile": "assets/shares/feat-deal.png",
+      "legacyRoute": "s/deal/",
+      "locales": {
+        "ar": {
+          "file": "assets/shares/ar/feat-deal.png",
+          "route": "s/ar/deal/",
+          "ogTitle": "بطاقة اتفاق موثقة بالسعر والميعاد على وصلة",
+          "ogDesc": "وثّق تفاصيل الشغل وموعد التنفيذ بتأكيد مزدوج من العميل ومقدم الخدمة.",
+          "bannerTitle": "وثّق الاتفاق بالسعر والميعاد",
+          "bannerSub": "كارت منظم داخل الدردشة لتأكيد السعر وميعاد التنفيذ من الطرفين",
+          "regionScope": "مصر · جميع المحافظات"
+        },
+        "en": {
+          "file": "assets/shares/en/feat-deal.png",
+          "route": "s/en/deal/",
+          "ogTitle": "Mutual Price & Schedule Deal Cards · Wasla",
+          "ogDesc": "Lock in scope, final price and appointment time cleanly inside Wasla chat.",
+          "bannerTitle": "Lock Price & Schedule In Chat",
+          "bannerSub": "Structured in-thread card confirming scope, rate & date mutually",
+          "regionScope": "Local Cities & Nearby Areas"
+        },
+        "zh": {
+          "file": "assets/shares/zh/feat-deal.png",
+          "route": "s/zh/deal/",
+          "ogTitle": "对话内锁定价格与上门时间的协议卡片 · Wasla",
+          "ogDesc": "告别口头说不清，使用结构化协议卡把服务范围、工钱和时间定清楚。",
+          "bannerTitle": "聊天内直发价格与预约协议卡",
+          "bannerSub": "清晰锁定服务项目、商定费用及上门时刻，双方共同见证留存",
+          "regionScope": "同城及周边地区"
+        },
+        "de": {
+          "file": "assets/shares/de/feat-deal.png",
+          "route": "s/de/deal/",
+          "ogTitle": "Preis- & Termin-Karten direkt im Chat · Wasla",
+          "ogDesc": "Halte Umfang, Festpreis und Termin sauber per beidseitiger Karte im Chat fest.",
+          "bannerTitle": "Preis & Termin sicher festhalten",
+          "bannerSub": "Klare Vereinbarungskarte direkt im Chat mit beidseitiger Bestätigung",
+          "regionScope": "Städte & Regionen vor Ort"
+        },
+        "ru": {
+          "file": "assets/shares/ru/feat-deal.png",
+          "route": "s/ru/deal/",
+          "ogTitle": "Карточки договорённости с ценой и сроком · Wasla",
+          "ogDesc": "Фиксируйте объём работ, точную сумму и время приезда прямо в переписке.",
+          "bannerTitle": "Фиксация цены и времени в чате",
+          "bannerSub": "Удобная карточка условий прямо в диалоге с подтверждением сторон",
+          "regionScope": "Ваш город и ближайшие районы"
+        },
+        "fr": {
+          "file": "assets/shares/fr/feat-deal.png",
+          "route": "s/fr/deal/",
+          "ogTitle": "Cartes d’accord prix & rendez-vous sur Wasla",
+          "ogDesc": "Enregistrez clairement le prix convenu et le créneau de visite dans la discussion.",
+          "bannerTitle": "Fixez prix & rendez-vous en chat",
+          "bannerSub": "Carte structurée dans la discussion validant tarif et horaire à deux",
+          "regionScope": "Votre ville et proximité"
+        },
+        "tr": {
+          "file": "assets/shares/tr/feat-deal.png",
+          "route": "s/tr/deal/",
+          "ogTitle": "Sohbet İçi Fiyat ve Randevu Anlaşma Kartları · Wasla",
+          "ogDesc": "Anlaşılan iş kapsamını, fiyatı ve zamanı doğrudan sohbet kartıyla güvenceye alın.",
+          "bannerTitle": "Fiyat & Randevuyu Sohbette Sabitle",
+          "bannerSub": "İş kapsamını, net ücreti ve saati sohbet içi kartla karşılıklı onayla",
+          "regionScope": "Şehriniz ve Yakın Çevre"
+        },
+        "es": {
+          "file": "assets/shares/es/feat-deal.png",
+          "route": "s/es/deal/",
+          "ogTitle": "Tarjetas de acuerdo con precio y horario · Wasla",
+          "ogDesc": "Documenta precio final, alcance y fecha acordada directamente dentro del chat.",
+          "bannerTitle": "Fija precio y horario en el chat",
+          "bannerSub": "Tarjeta ordenada dentro del chat para acordar monto y cita mutua",
+          "regionScope": "Tu ciudad y zonas cercanas"
+        }
+      }
+    },
+    {
+      "id": "feat-languages",
+      "slug": "languages",
+      "fileName": "feat-languages.png",
+      "group": "feature",
+      "section": "Feature · 8 Global Languages",
+      "rootFallbackFile": "assets/shares/feat-languages.png",
+      "legacyRoute": "s/languages/",
+      "locales": {
+        "ar": {
+          "file": "assets/shares/ar/feat-languages.png",
+          "route": "s/ar/languages/",
+          "ogTitle": "وصلة بـ 8 لغات عالمية متكاملة للجميع",
+          "ogDesc": "تصفح وتواصل بالعربية والإنجليزية والصينية والألمانية والروسية والفرنسية والتركية والإسبانية.",
+          "bannerTitle": "وصلة بـ 8 لغات عالمية متكاملة",
+          "bannerSub": "تصفح وتواصل بالعربية، الإنجليزية، الصينية، الألمانية، الروسية، الفرنسية، التركية والإسبانية",
+          "regionScope": "مصر · جميع المحافظات"
+        },
+        "en": {
+          "file": "assets/shares/en/feat-languages.png",
+          "route": "s/en/languages/",
+          "ogTitle": "Wasla in 8 Global Languages & Localized Cards",
+          "ogDesc": "Seamless interface switching and chat translation across 8 major world languages.",
+          "bannerTitle": "Wasla in 8 World Languages",
+          "bannerSub": "Seamless UI & share cards in AR, EN, ZH, DE, RU, FR, TR & ES",
+          "regionScope": "Local Cities & Nearby Areas"
+        },
+        "zh": {
+          "file": "assets/shares/zh/feat-languages.png",
+          "route": "s/zh/languages/",
+          "ogTitle": "支持 8 种全球语言的本地化服务平台 · Wasla",
+          "ogDesc": "系统按所在地区智能匹配语言，支持 8 大语言无缝切换与跨语言聊天。",
+          "bannerTitle": "全面支持全球 8 种主要语言",
+          "bannerSub": "支持阿语、英语、简体中文、德语、俄语、法语、土耳其语和西班牙语",
+          "regionScope": "同城及周边地区"
+        },
+        "de": {
+          "file": "assets/shares/de/feat-languages.png",
+          "route": "s/de/languages/",
+          "ogTitle": "Wasla in 8 Sprachen weltweit · Lokal & Global",
+          "ogDesc": "Komplette Oberfläche, geteilte Grafiken und Chat-Übersetzung in 8 Sprachen.",
+          "bannerTitle": "Wasla in 8 Sprachen weltweit",
+          "bannerSub": "Nahtlos auf Deutsch, Englisch, Arabisch, Chinesisch, Russisch, Französisch, Türkisch & Spanisch",
+          "regionScope": "Städte & Regionen vor Ort"
+        },
+        "ru": {
+          "file": "assets/shares/ru/feat-languages.png",
+          "route": "s/ru/languages/",
+          "ogTitle": "Wasla на 8 мировых языках · Перевод и карточки",
+          "ogDesc": "Интерфейс, умное определение по устройству и переводы чатов на 8 языках.",
+          "bannerTitle": "Wasla на 8 языках с автовыбором",
+          "bannerSub": "Русский, арабский, английский, китайский, немецкий, французский, турецкий, испанский",
+          "regionScope": "Ваш город и ближайшие районы"
+        },
+        "fr": {
+          "file": "assets/shares/fr/feat-languages.png",
+          "route": "s/fr/languages/",
+          "ogTitle": "Wasla en 8 langues mondiales · Sans barrière",
+          "ogDesc": "Changez de langue en un geste et traduisez vos messages instantanément.",
+          "bannerTitle": "Wasla en 8 langues internationales",
+          "bannerSub": "Interface et visuels adaptés : FR, EN, AR, ZH, DE, RU, TR et ES",
+          "regionScope": "Votre ville et proximité"
+        },
+        "tr": {
+          "file": "assets/shares/tr/feat-languages.png",
+          "route": "s/tr/languages/",
+          "ogTitle": "8 Farklı Dünya Dilinde Wasla Platformu",
+          "ogDesc": "Cihaz ve konuma göre dil seçimi ve anında mesaj çevirisiyle engelleri kaldırın.",
+          "bannerTitle": "8 Dilde Küresel Wasla Deneyimi",
+          "bannerSub": "Türkçe, Arapça, İngilizce, Çince, Almanca, Rusça, Fransızca ve İspanyolca",
+          "regionScope": "Şehriniz ve Yakın Çevre"
+        },
+        "es": {
+          "file": "assets/shares/es/feat-languages.png",
+          "route": "s/es/languages/",
+          "ogTitle": "Wasla en 8 idiomas globales y traducción en vivo",
+          "ogDesc": "Cambia al instante entre 8 idiomas con portadas adaptadas y traducción en chat.",
+          "bannerTitle": "Wasla en 8 idiomas internacionales",
+          "bannerSub": "Interfaz y tarjetas completas en ES, EN, AR, ZH, DE, RU, FR y TR",
+          "regionScope": "Tu ciudad y zonas cercanas"
+        }
+      }
+    },
+    {
+      "id": "feat-safety",
+      "slug": "safety",
+      "fileName": "feat-safety.png",
+      "group": "feature",
+      "section": "Feature · Trust Meter & Safeguards",
+      "rootFallbackFile": "assets/shares/feat-safety.png",
+      "legacyRoute": "s/safety/",
+      "locales": {
+        "ar": {
+          "file": "assets/shares/ar/feat-safety.png",
+          "route": "s/ar/safety/",
+          "ogTitle": "مقياس الثقة وحماية التعاملات على وصلة",
+          "ogDesc": "معاملات موثقة وسجل إنجاز شفاف يحمي حقوق الطرفين في كل طلب.",
+          "bannerTitle": "مقياس الثقة وحماية التعاملات",
+          "bannerSub": "حساب مستوى الموثوقية من الصفقات المكتملة وسجل التحذيرات المجتمعي",
+          "regionScope": "مصر · جميع المحافظات"
+        },
+        "en": {
+          "file": "assets/shares/en/feat-safety.png",
+          "route": "s/en/safety/",
+          "ogTitle": "Community Trust Meter & Deal Safeguards · Wasla",
+          "ogDesc": "Verified completion badges and anti-abuse community warnings protect both parties.",
+          "bannerTitle": "Trust Meter & Fair Safeguards",
+          "bannerSub": "Live reliability score from completed deals & 3-party fair alerts",
+          "regionScope": "Local Cities & Nearby Areas"
+        },
+        "zh": {
+          "file": "assets/shares/zh/feat-safety.png",
+          "route": "s/zh/safety/",
+          "ogTitle": "信用仪表盘与公平社区守护机制 · Wasla",
+          "ogDesc": "仅限真实合作双方确认后评价，配合三重独立提醒机制公正护航。",
+          "bannerTitle": "社区信用仪表盘与防误伤守护",
+          "bannerSub": "基于真实完单计算信任评分，三重核验防恶意投诉保障双方公平",
+          "regionScope": "同城及周边地区"
+        },
+        "de": {
+          "file": "assets/shares/de/feat-safety.png",
+          "route": "s/de/safety/",
+          "ogTitle": "Vertrauensbarometer & fairer Schutz · Wasla",
+          "ogDesc": "Geprüfte Erfolgsbilanz und fairer Schutz gegen unberechtigte Meldungen.",
+          "bannerTitle": "Vertrauens-Check & Fairer Schutz",
+          "bannerSub": "Echter Score aus abgeschlossenen Aufträgen & Missbrauchsschutz",
+          "regionScope": "Städte & Regionen vor Ort"
+        },
+        "ru": {
+          "file": "assets/shares/ru/feat-safety.png",
+          "route": "s/ru/safety/",
+          "ogTitle": "Индекс доверия и честная защита сделок · Wasla",
+          "ogDesc": "Прозрачная история выполненных заказов и система защиты репутации.",
+          "bannerTitle": "Индекс доверия и защита сделок",
+          "bannerSub": "Честный рейтинг по закрытым заказам и защита от ложных жалоб",
+          "regionScope": "Ваш город и ближайшие районы"
+        },
+        "fr": {
+          "file": "assets/shares/fr/feat-safety.png",
+          "route": "s/fr/safety/",
+          "ogTitle": "Indice de confiance et protection des accords · Wasla",
+          "ogDesc": "Des preuves de chantiers terminés et des garde-fous contre les avis abusifs.",
+          "bannerTitle": "Jauge de confiance & protection",
+          "bannerSub": "Score issu des missions clôturées et alertes équitables à 3 témoins",
+          "regionScope": "Votre ville et proximité"
+        },
+        "tr": {
+          "file": "assets/shares/tr/feat-safety.png",
+          "route": "s/tr/safety/",
+          "ogTitle": "Güven Ölçer ve Adil Topluluk Koruması · Wasla",
+          "ogDesc": "Gerçek tamamlanan işler ve kötüye kullanıma kapalı şeffaf güvenlik sistemi.",
+          "bannerTitle": "Güven Ölçer ve Adil Koruma",
+          "bannerSub": "Biten işlerden hesaplanan güven puanı ve 3 onaylı topluluk uyarısı",
+          "regionScope": "Şehriniz ve Yakın Çevre"
+        },
+        "es": {
+          "file": "assets/shares/es/feat-safety.png",
+          "route": "s/es/safety/",
+          "ogTitle": "Medidor de confianza y respaldo mutuo · Wasla",
+          "ogDesc": "Reputación basada en pedidos terminados y alertas verificadas sin falsos reportes.",
+          "bannerTitle": "Medidor de confianza y respaldo",
+          "bannerSub": "Puntaje real por tratos cerrados y alertas comunitarias justas",
+          "regionScope": "Tu ciudad y zonas cercanas"
+        }
+      }
+    },
+    {
+      "id": "feat-install",
+      "slug": "install",
+      "fileName": "feat-install.png",
+      "group": "feature",
+      "section": "Feature · Installable PWA App",
+      "rootFallbackFile": "assets/shares/feat-install.png",
+      "legacyRoute": "s/install/",
+      "locales": {
+        "ar": {
+          "file": "assets/shares/ar/feat-install.png",
+          "route": "s/ar/install/",
+          "ogTitle": "ثبّت تطبيق وصلة واستمتع بسرعة فائقة",
+          "ogDesc": "وصول مباشر لخدماتك وطلباتك على الموبايل والكمبيوتر في ثانية.",
+          "bannerTitle": "ثبّت تطبيق وصلة في ثانية",
+          "bannerSub": "وصول مباشر كـ تطبيق مستقل على الموبايل والكمبيوتر بدون متجر",
+          "regionScope": "مصر · جميع المحافظات"
+        },
+        "en": {
+          "file": "assets/shares/en/feat-install.png",
+          "route": "s/en/install/",
+          "ogTitle": "Install Wasla Web App on Phone & Desktop · Wasla",
+          "ogDesc": "Launch Wasla directly from your home screen like a native app in one tap.",
+          "bannerTitle": "Install Wasla App In 1 Tap",
+          "bannerSub": "Runs standalone on Android, iOS & Desktop straight from your browser",
+          "regionScope": "Local Cities & Nearby Areas"
+        },
+        "zh": {
+          "file": "assets/shares/zh/feat-install.png",
+          "route": "s/zh/install/",
+          "ogTitle": "一键安装 Wasla 轻量独立应用",
+          "ogDesc": "无需应用商店即可将 Wasla 添加到主屏幕，随点随开更加流畅。",
+          "bannerTitle": "一键安装 Wasla 轻量级应用",
+          "bannerSub": "免应用商店下载，在手机和电脑主屏幕秒开使用的独立 PWA 应用",
+          "regionScope": "同城及周边地区"
+        },
+        "de": {
+          "file": "assets/shares/de/feat-install.png",
+          "route": "s/de/install/",
+          "ogTitle": "Wasla Web-App mit einem Tipp installieren",
+          "ogDesc": "Direkter Start vom Homescreen auf Smartphone und Computer.",
+          "bannerTitle": "Wasla-App direkt installieren",
+          "bannerSub": "Startet wie eine native App auf Handy & PC ganz ohne App-Store",
+          "regionScope": "Städte & Regionen vor Ort"
+        },
+        "ru": {
+          "file": "assets/shares/ru/feat-install.png",
+          "route": "s/ru/install/",
+          "ogTitle": "Установите приложение Wasla на экран за секунду",
+          "ogDesc": "Удобный доступ к чатам и заказам прямо с главного экрана без сторов.",
+          "bannerTitle": "Установите Wasla на свой экран",
+          "bannerSub": "Мгновенный запуск как отдельное приложение на телефоне и ПК",
+          "regionScope": "Ваш город и ближайшие районы"
+        },
+        "fr": {
+          "file": "assets/shares/fr/feat-install.png",
+          "route": "s/fr/install/",
+          "ogTitle": "Installer l’application Wasla sur mobile & PC",
+          "ogDesc": "Accès direct depuis votre écran d’accueil avec chargement instantané.",
+          "bannerTitle": "Installez l’app Wasla en 1 clic",
+          "bannerSub": "Fonctionne comme une vraie appli sur mobile et PC sans passer par un store",
+          "regionScope": "Votre ville et proximité"
+        },
+        "tr": {
+          "file": "assets/shares/tr/feat-install.png",
+          "route": "s/tr/install/",
+          "ogTitle": "Wasla Uygulamasını Ana Ekrana Kurun",
+          "ogDesc": "Tek dokunuşla ana ekranınıza ekleyin ve uygulama hızında kullanın.",
+          "bannerTitle": "Wasla Uygulamasını Anında Kur",
+          "bannerSub": "Mağaza gerekmeden telefon ve bilgisayarda bağımsız uygulama hızı",
+          "regionScope": "Şehriniz ve Yakın Çevre"
+        },
+        "es": {
+          "file": "assets/shares/es/feat-install.png",
+          "route": "s/es/install/",
+          "ogTitle": "Instala la aplicación Wasla en tu móvil o PC",
+          "ogDesc": "Abre tus chats y pedidos en un instante desde tu pantalla de inicio.",
+          "bannerTitle": "Instala Wasla en un toque",
+          "bannerSub": "Úsala como app nativa en móvil y PC directo desde tu navegador",
+          "regionScope": "Tu ciudad y zonas cercanas"
+        }
+      }
+    }
+  ]
+}

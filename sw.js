@@ -1,5 +1,5 @@
 /* Wasla PWA Service Worker — Network-First لضمان التحديث الفوري وتوافق SRI ودعم التثبيت كتطبيق */
-const CACHE_NAME = 'wasla-pwa-6apFW8hSXUgR';
+const CACHE_NAME = 'wasla-pwa-23dzGpFNLVs2';
 const PRECACHE_URLS = [
   './manifest.json',
   './assets/icon-192.png',

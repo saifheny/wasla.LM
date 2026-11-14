@@ -2979,13 +2979,14 @@ function cpResolveLocalLink(url: string): any {
     const u = new URL(url);
     const sameApp = (u.origin === window.location.origin) || /wasla/i.test(u.hostname);
     if (sameApp) {
+      const langNow = curLang();
       const qReq = u.searchParams.get('req') || '';
       const qProv = u.searchParams.get('prov') || '';
       const rm = !qReq && u.hash ? u.hash.match(/#req=([^&]+)/) : null;
       const rid = qReq || (rm ? decodeURIComponent(rm[1]) : '');
       if (rid) {
         const r = REQS.find(x => String(x.id) === rid);
-        const banner = r ? resolveShareAssetAndSlug('req', r.c, `${r.sub || ''} ${r.t || ''}`).img : './assets/shares/feat-requests.png';
+        const banner = r ? resolveShareAssetAndSlug('req', r.c, `${r.sub || ''} ${r.t || ''}`, langNow).img : localizedShareImgPath('feat-requests.png', langNow);
         return {
           kind: 'wasla-req',
           reqId: rid,
@@ -3001,7 +3002,7 @@ function cpResolveLocalLink(url: string): any {
       const uid = qProv || (pm ? decodeURIComponent(pm[1]) : '');
       if (uid) {
         const p = PROV.find(x => String(x.uid) === uid);
-        const banner = p ? resolveShareAssetAndSlug('prov', p.c, `${p.spec || ''} ${p.bio || ''}`).img : './assets/shares/feat-pro-profile.png';
+        const banner = p ? resolveShareAssetAndSlug('prov', p.c, `${p.spec || ''} ${p.bio || ''}`, langNow).img : localizedShareImgPath('feat-pro-profile.png', langNow);
         return {
           kind: 'wasla-prov',
           provUid: uid,
@@ -3011,6 +3012,22 @@ function cpResolveLocalLink(url: string): any {
           img: (p && safeImgUrl(p.photo || '')) || banner,
           icon: 'user',
           internalHash: '#prov=' + encodeURIComponent(uid)
+        };
+      }
+      const sm = u.pathname.match(/\/s\/(?:([a-z]{2})\/)?([^/]+)\/?$/i);
+      if (sm) {
+        const linkLang = (sm[1] && isValidLang(sm[1].toLowerCase())) ? (sm[1].toLowerCase() as any) : langNow;
+        const slugPart = String(sm[2] || 'home').toLowerCase();
+        const foundItem = SHARE_GALLERY_ITEMS.find(it => it.slug === slugPart);
+        const itemImg = foundItem && foundItem.img ? localizedShareImgPath(foundItem.img, linkLang) : localizedShareImgPath('home-hero.png', linkLang);
+        return {
+          kind: 'wasla-app',
+          site: `${t('brand_name')} · Wasla`,
+          title: foundItem ? shareThemeChipLabel(foundItem) : t('share_app_title'),
+          desc: t('share_app_sub'),
+          img: itemImg,
+          icon: 'grid',
+          internalHash: ''
         };
       }
     }
@@ -3604,38 +3621,47 @@ async function switchLanguageWithMorph(nextLang: LangCode) {
 /* نظام اختيار أغلفة وروابط المشاركة الغنية الصديقة لمحركات البحث والسوشيال */
 const SHARE_GALLERY_ITEMS: Array<{ id: string; slug: string; img: string; cat?: number; sub?: string; labelKey?: string; viewKey?: string }> = [
   { id: 'auto', slug: '', img: '', labelKey: 'share_theme_auto' },
-  { id: 'hero', slug: '', img: './assets/shares/home-hero.png', labelKey: 'brand_name' },
-  { id: 'pro', slug: 'pro', img: './assets/shares/feat-pro-profile.png', labelKey: 'share_prov_tag' },
-  { id: 'req', slug: 'request', img: './assets/shares/feat-requests.png', labelKey: 'share_req_tag' },
-  { id: 'plumbing', slug: 'plumbing', img: './assets/shares/craft-plumbing.png', cat: 1, sub: 'سباكة' },
-  { id: 'electrical', slug: 'electrical', img: './assets/shares/craft-electrical.png', cat: 1, sub: 'كهرباء' },
-  { id: 'ac', slug: 'ac', img: './assets/shares/craft-ac.png', cat: 1, sub: 'تكييف وتبريد' },
-  { id: 'carpentry', slug: 'carpentry', img: './assets/shares/craft-carpentry.png', cat: 1, sub: 'نجارة' },
-  { id: 'painting', slug: 'painting', img: './assets/shares/craft-painting.png', cat: 1, sub: 'نقاشة ودهانات' },
-  { id: 'auto_car', slug: 'auto', img: './assets/shares/craft-auto.png', cat: 1, sub: 'ميكانيكا وكهرباء سيارات' },
-  { id: 'cleaning', slug: 'cleaning', img: './assets/shares/craft-cleaning.png', cat: 4, sub: 'نظافة شقق ومنازل' },
-  { id: 'moving', slug: 'moving', img: './assets/shares/cat-moving.png', cat: 0 },
-  { id: 'maintenance', slug: 'maintenance', img: './assets/shares/cat-maintenance.png', cat: 1 },
-  { id: 'tutoring', slug: 'tutoring', img: './assets/shares/cat-tutoring.png', cat: 2 },
-  { id: 'market', slug: 'market', img: './assets/shares/cat-market.png', cat: 3 },
-  { id: 'services', slug: 'services', img: './assets/shares/cat-services.png', cat: 4 },
-  { id: 'wholesale', slug: 'wholesale', img: './assets/shares/cat-wholesale.png', cat: 5 },
-  { id: 'radar', slug: 'radar', img: './assets/shares/feat-radar.png', labelKey: 'radar_short' },
-  { id: 'quotes', slug: 'quotes', img: './assets/shares/feat-quotes.png', labelKey: 'mine_offers_hdr' },
-  { id: 'estimator', slug: 'estimator', img: './assets/shares/feat-estimator.png', labelKey: 'est_h2' },
-  { id: 'chat', slug: 'chat', img: './assets/shares/feat-chat.png', viewKey: 'الرسائل' },
-  { id: 'vault', slug: 'vault', img: './assets/shares/feat-vault.png', labelKey: 'cset_lock_t' },
-  { id: 'reviews', slug: 'reviews', img: './assets/shares/feat-reviews.png', labelKey: 'rev_sec_h' },
-  { id: 'deal', slug: 'deal', img: './assets/shares/feat-deal.png', labelKey: 'cset_deal_t' },
-  { id: 'languages', slug: 'languages', img: './assets/shares/feat-languages.png', viewKey: 'اللغة' },
-  { id: 'safety', slug: 'safety', img: './assets/shares/feat-safety.png', labelKey: 'trust_meter_h' },
-  { id: 'install', slug: 'install', img: './assets/shares/feat-install.png', labelKey: 'pwa_go' }
+  { id: 'hero', slug: 'home', img: 'home-hero.png', labelKey: 'brand_name' },
+  { id: 'pro', slug: 'pro', img: 'feat-pro-profile.png', labelKey: 'share_prov_tag' },
+  { id: 'req', slug: 'request', img: 'feat-requests.png', labelKey: 'share_req_tag' },
+  { id: 'plumbing', slug: 'plumbing', img: 'craft-plumbing.png', cat: 1, sub: 'سباكة' },
+  { id: 'electrical', slug: 'electrical', img: 'craft-electrical.png', cat: 1, sub: 'كهرباء' },
+  { id: 'ac', slug: 'ac', img: 'craft-ac.png', cat: 1, sub: 'تكييف وتبريد' },
+  { id: 'carpentry', slug: 'carpentry', img: 'craft-carpentry.png', cat: 1, sub: 'نجارة' },
+  { id: 'painting', slug: 'painting', img: 'craft-painting.png', cat: 1, sub: 'نقاشة ودهانات' },
+  { id: 'auto_car', slug: 'auto', img: 'craft-auto.png', cat: 1, sub: 'ميكانيكا وكهرباء سيارات' },
+  { id: 'cleaning', slug: 'cleaning', img: 'craft-cleaning.png', cat: 4, sub: 'نظافة شقق ومنازل' },
+  { id: 'moving', slug: 'moving', img: 'cat-moving.png', cat: 0 },
+  { id: 'maintenance', slug: 'maintenance', img: 'cat-maintenance.png', cat: 1 },
+  { id: 'tutoring', slug: 'tutoring', img: 'cat-tutoring.png', cat: 2 },
+  { id: 'market', slug: 'market', img: 'cat-market.png', cat: 3 },
+  { id: 'services', slug: 'services', img: 'cat-services.png', cat: 4 },
+  { id: 'wholesale', slug: 'wholesale', img: 'cat-wholesale.png', cat: 5 },
+  { id: 'radar', slug: 'radar', img: 'feat-radar.png', labelKey: 'radar_short' },
+  { id: 'quotes', slug: 'quotes', img: 'feat-quotes.png', labelKey: 'mine_offers_hdr' },
+  { id: 'estimator', slug: 'estimator', img: 'feat-estimator.png', labelKey: 'est_h2' },
+  { id: 'chat', slug: 'chat', img: 'feat-chat.png', viewKey: 'الرسائل' },
+  { id: 'vault', slug: 'vault', img: 'feat-vault.png', labelKey: 'cset_lock_t' },
+  { id: 'reviews', slug: 'reviews', img: 'feat-reviews.png', labelKey: 'rev_sec_h' },
+  { id: 'deal', slug: 'deal', img: 'feat-deal.png', labelKey: 'cset_deal_t' },
+  { id: 'languages', slug: 'languages', img: 'feat-languages.png', viewKey: 'اللغة' },
+  { id: 'safety', slug: 'safety', img: 'feat-safety.png', labelKey: 'trust_meter_h' },
+  { id: 'install', slug: 'install', img: 'feat-install.png', labelKey: 'pwa_go' }
 ];
+
+function localizedShareImgPath(fileOrPath: string, lang: LangCode = curLang()): string {
+  const raw = String(fileOrPath || '').trim();
+  if (!raw) return '';
+  if (/^(https?:|data:|blob:)/i.test(raw)) return raw;
+  const fileName = raw.replace(/^(\.\/)?assets\/shares\/(?:[a-z]{2}\/)?/i, '');
+  const safeLang = isValidLang(lang) ? lang : 'ar';
+  return `./assets/shares/${safeLang}/${fileName}`;
+}
 
 function baseAppUrl(): string {
   try {
     let p = location.pathname || '/';
-    p = p.replace(/\/index\.html$/i, '/').replace(/\/s\/[^/]+\/?$/i, '/');
+    p = p.replace(/\/index\.html$/i, '/').replace(/\/s\/(?:[a-z]{2}\/)?[^/]+\/?$/i, '/');
     if (!p.endsWith('/')) p += '/';
     return location.origin + p;
   } catch {
@@ -3643,27 +3669,44 @@ function baseAppUrl(): string {
   }
 }
 
-function resolveShareAssetAndSlug(kind: 'prov' | 'req' | 'app', catIdx?: number, text = ''): { slug: string; img: string } {
+function buildLocalizedShareUrl(slug: string, queryParam = '', lang: LangCode = curLang()): string {
+  const safeLang = isValidLang(lang) ? lang : 'ar';
+  const effSlug = slug || 'home';
+  const q = queryParam ? '?' + queryParam : '';
+  return `${baseAppUrl()}s/${safeLang}/${effSlug}/${q}`;
+}
+
+const CRAFT_SHARE_RULES: Array<[RegExp, string, string]> = [
+  [/سباك|صحي|تسريب|حوض|سخان|plumb|klemp|sanit|труб|plomb|tesisat|fontan|水管|水暖/, 'plumbing', 'craft-plumbing.png'],
+  [/كهرب|لمب|سلك|لوحة|إضاء|electr|elektr|электр|élec|elektrik|电路|电工/, 'electrical', 'craft-electrical.png'],
+  [/تكييف|فريون|ثلاج|غسال|بوتاجاز|\bac\b|hvac|klima|климат|кондиц|fridg|wash|空调|制冷/, 'ac', 'craft-ac.png'],
+  [/نجار|خشب|مطبخ|غرفة|دولاب|carpen|tischl|мебел|столяр|menuis|marangoz|carpinter|木工/, 'carpentry', 'craft-carpentry.png'],
+  [/نقاش|دهان|جبس|بوي|محار|paint|maler|покрас|peint|boya|pintur|粉刷|油漆/, 'painting', 'craft-painting.png'],
+  [/ونش|سيار|عربي|ميكانيك|auto|car|tow|kfz|авто|mécan|oto|mecán|汽车|修车/, 'auto', 'craft-auto.png'],
+  [/نظاف|تنظيف|تعقيم|بخار|clean|reinig|убор|nettoy|temiz|limpiez|保洁|清洗/, 'cleaning', 'craft-cleaning.png']
+];
+
+const CAT_SHARE_MAP: Array<{ slug: string; file: string }> = [
+  { slug: 'moving', file: 'cat-moving.png' },
+  { slug: 'maintenance', file: 'cat-maintenance.png' },
+  { slug: 'tutoring', file: 'cat-tutoring.png' },
+  { slug: 'market', file: 'cat-market.png' },
+  { slug: 'services', file: 'cat-services.png' },
+  { slug: 'wholesale', file: 'cat-wholesale.png' }
+];
+
+function resolveShareAssetAndSlug(kind: 'prov' | 'req' | 'app', catIdx?: number, text = '', lang: LangCode = curLang()): { slug: string; img: string } {
   const txt = String(text || '').toLowerCase();
-  if (/سباك|صحي|تسريب|حوض|سخان|plumb/.test(txt)) return { slug: 'plumbing', img: './assets/shares/craft-plumbing.png' };
-  if (/كهرب|لمب|سلك|لوحة|إضاء|electr/.test(txt)) return { slug: 'electrical', img: './assets/shares/craft-electrical.png' };
-  if (/تكييف|فريون|ثلاج|غسال|بوتاجاز|\bac\b|fridg|wash/.test(txt)) return { slug: 'ac', img: './assets/shares/craft-ac.png' };
-  if (/نجار|خشب|مطبخ|غرفة|دولاب|carpen/.test(txt)) return { slug: 'carpentry', img: './assets/shares/craft-carpentry.png' };
-  if (/نقاش|دهان|جبس|بوي|محار|paint/.test(txt)) return { slug: 'painting', img: './assets/shares/craft-painting.png' };
-  if (/ونش|سيار|عربي|ميكانيك|auto|car|tow/.test(txt)) return { slug: 'auto', img: './assets/shares/craft-auto.png' };
-  if (/نظاف|تنظيف|تعقيم|بخار|clean/.test(txt)) return { slug: 'cleaning', img: './assets/shares/craft-cleaning.png' };
-  const byCat: Array<{ slug: string; img: string }> = [
-    { slug: 'moving', img: './assets/shares/cat-moving.png' },
-    { slug: 'maintenance', img: './assets/shares/cat-maintenance.png' },
-    { slug: 'tutoring', img: './assets/shares/cat-tutoring.png' },
-    { slug: 'market', img: './assets/shares/cat-market.png' },
-    { slug: 'services', img: './assets/shares/cat-services.png' },
-    { slug: 'wholesale', img: './assets/shares/cat-wholesale.png' }
-  ];
-  if (typeof catIdx === 'number' && catIdx >= 0 && catIdx < byCat.length) return byCat[catIdx];
-  if (kind === 'prov') return { slug: 'pro', img: './assets/shares/feat-pro-profile.png' };
-  if (kind === 'req') return { slug: 'request', img: './assets/shares/feat-requests.png' };
-  return { slug: '', img: './assets/shares/home-hero.png' };
+  for (const [rx, slug, file] of CRAFT_SHARE_RULES) {
+    if (rx.test(txt)) return { slug, img: localizedShareImgPath(file, lang) };
+  }
+  if (typeof catIdx === 'number' && catIdx >= 0 && catIdx < CAT_SHARE_MAP.length) {
+    const m = CAT_SHARE_MAP[catIdx];
+    return { slug: m.slug, img: localizedShareImgPath(m.file, lang) };
+  }
+  if (kind === 'prov') return { slug: 'pro', img: localizedShareImgPath('feat-pro-profile.png', lang) };
+  if (kind === 'req') return { slug: 'request', img: localizedShareImgPath('feat-requests.png', lang) };
+  return { slug: 'home', img: localizedShareImgPath('home-hero.png', lang) };
 }
 
 function shareThemeChipLabel(item: typeof SHARE_GALLERY_ITEMS[number]): string {
@@ -3696,76 +3739,55 @@ function buildLocalizedShareBanner(d: any): string {
     const isRtl = getLangMeta(lang).dir === 'rtl';
     const ff = canvasFontStack(lang);
 
-    ctx.fillStyle = '#FAF4EC';
+    ctx.fillStyle = '#F6EFE2';
     ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = 'rgba(27,27,27,0.065)';
-    for (let x = 28; x < W; x += 36) {
-      for (let y = 28; y < H; y += 36) {
-        ctx.beginPath(); ctx.arc(x, y, 1.5, 0, Math.PI * 2); ctx.fill();
-      }
-    }
+    ctx.fillStyle = '#141414';
+    canvasRoundRect(ctx, 28, 30, 1148, 574, 24); ctx.fill();
+    ctx.fillStyle = '#FFFBF2';
+    ctx.strokeStyle = '#141414'; ctx.lineWidth = 4;
+    canvasRoundRect(ctx, 22, 22, 1148, 574, 24); ctx.fill(); ctx.stroke();
 
-    ctx.fillStyle = '#4BD4BE';
-    canvasRoundRect(ctx, isRtl ? -40 : W - 260, -40, 300, 300, 72); ctx.fill();
-    ctx.fillStyle = '#FFE26A';
-    canvasRoundRect(ctx, isRtl ? W - 220 : -40, H - 220, 260, 260, 64); ctx.fill();
+    ctx.fillStyle = '#FFE169';
+    canvasRoundRect(ctx, isRtl ? 22 : 890, 22, 280, 310, 20); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#FAC2C2';
+    canvasRoundRect(ctx, isRtl ? 900 : 22, 392, 270, 204, 20); ctx.fill(); ctx.stroke();
 
-    ctx.fillStyle = '#1B1B1B';
-    canvasRoundRect(ctx, 64, 58, 1084, 522, 34); ctx.fill();
-    ctx.fillStyle = '#FFFDF9';
-    ctx.strokeStyle = '#1B1B1B'; ctx.lineWidth = 4.5;
-    canvasRoundRect(ctx, 52, 46, 1084, 522, 34); ctx.fill(); ctx.stroke();
-
-    const edge = isRtl ? 1080 : 108;
-    ctx.direction = isRtl ? 'rtl' : 'ltr';
-    ctx.textAlign = isRtl ? 'right' : 'left';
-
-    ctx.fillStyle = '#FFF3DF';
-    canvasRoundRect(ctx, 88, 82, 1012, 84, 22); ctx.fill();
-    ctx.strokeStyle = '#1B1B1B'; ctx.lineWidth = 2.5; ctx.stroke();
-
-    ctx.fillStyle = '#1B1B1B';
-    ctx.font = `900 30px ${ff}`;
-    ctx.fillText(t('story_brand_hdr'), edge, 134);
-
-    const pillW = 300;
-    const pillX = isRtl ? 108 : 1080 - pillW;
-    ctx.fillStyle = '#FA6B63';
-    canvasRoundRect(ctx, pillX, 98, pillW, 52, 999); ctx.fill();
-    ctx.strokeStyle = '#1B1B1B'; ctx.lineWidth = 2.5; ctx.stroke();
+    const cx = W / 2;
     ctx.fillStyle = '#FFFFFF';
+    ctx.strokeStyle = '#141414'; ctx.lineWidth = 2.5;
+    canvasRoundRect(ctx, cx - 190, 108, 380, 42, 999); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#141414';
     ctx.textAlign = 'center';
-    ctx.font = `800 20px ${ff}`;
-    ctx.fillText(String(d?.tag || t('story_banner_pill')).slice(0, 22), pillX + pillW / 2, 132);
+    ctx.font = `800 18px ${ff}`;
+    ctx.fillText(`${t('story_brand_hdr')} · ${String(d?.tag || t('story_banner_pill')).slice(0, 22)}`, cx, 136);
 
-    ctx.textAlign = isRtl ? 'right' : 'left';
-    ctx.fillStyle = '#1B1B1B';
-    ctx.font = `900 46px ${ff}`;
-    const nextY = drawCanvasWrapped(ctx, String(d?.title || t('share_app_title')), edge, 240, 960, 62, 2);
+    ctx.fillStyle = '#141414';
+    ctx.font = `900 44px ${ff}`;
+    const nextY = drawCanvasWrapped(ctx, String(d?.title || t('share_app_title')), cx, 244, 580, 56, 2);
 
     if (d?.sub) {
-      ctx.fillStyle = '#5E574F';
-      ctx.font = `700 26px ${ff}`;
-      drawCanvasWrapped(ctx, String(d.sub), edge, Math.max(nextY + 18, 368), 960, 38, 2);
+      ctx.fillStyle = '#555049';
+      ctx.font = `700 22px ${ff}`;
+      drawCanvasWrapped(ctx, String(d.sub), cx, Math.max(nextY + 12, 344), 560, 34, 2);
     }
 
-    ctx.fillStyle = '#E8F7F2';
-    canvasRoundRect(ctx, 88, 462, 1012, 74, 20); ctx.fill();
-    ctx.strokeStyle = '#1B1B1B'; ctx.lineWidth = 2.5; ctx.stroke();
-    ctx.fillStyle = '#0F766E';
-    ctx.textAlign = 'center';
-    ctx.font = `800 26px ${ff}`;
-    ctx.fillText(t('story_direct_cta'), 594, 509);
+    ctx.fillStyle = '#48D1BD';
+    ctx.strokeStyle = '#141414'; ctx.lineWidth = 3;
+    canvasRoundRect(ctx, cx - 220, 466, 440, 58, 999); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#141414';
+    ctx.font = `900 21px ${ff}`;
+    ctx.fillText(t('story_direct_cta').slice(0, 34), cx, 502);
 
     return cv.toDataURL('image/png');
   } catch {
-    return './assets/share-banner-v21.png';
+    return localizedShareImgPath('home-hero.png');
   }
 }
 
 function openShareSheet(d: any) {
   closeShareSheet();
-  _shareData = { ...d };
+  const lang = curLang();
+  _shareData = { ...d, lang };
   const targets = CHATS
     .map((c, i) => ({ c, i }))
     .filter(x => !cpHidden(x.c) && !cpBlockedByMe(x.c) && !cpBlockedByOther(x.c) && !cpIsLocked(x.c))
@@ -3784,7 +3806,7 @@ function openShareSheet(d: any) {
     if (it.id === 'auto') return true;
     if (_shareData.kind === 'app') return it.id !== 'pro' && it.id !== 'req';
     return true;
-  }).slice(0, 14);
+  });
   if (curSlug && !chips.some(c => c.slug === curSlug)) {
     const extra = SHARE_GALLERY_ITEMS.find(c => c.slug === curSlug);
     if (extra) chips.splice(1, 0, extra);
@@ -3813,9 +3835,10 @@ function openShareSheet(d: any) {
         <span class="sh-themes-lbl">${esc(t('share_theme_lbl'))}</span>
         <div class="sh-themes-row" id="sh-themes-row">
           ${chips.map(it => {
-            const thumb = it.img || autoSrc;
-            const isOn = it.id === 'auto' ? !_shareData.selectedBanner : (_shareData.selectedBanner === it.img);
-            return `<button class="sh-theme-chip${isOn ? ' on' : ''}" type="button" data-a="shareThemePick" data-id="${esc(it.id)}" data-slug="${esc(it.slug)}" data-img="${esc(it.img)}">
+            const locImg = it.img ? localizedShareImgPath(it.img, lang) : '';
+            const thumb = locImg || autoSrc;
+            const isOn = it.id === 'auto' ? !_shareData.selectedBanner : (_shareData.selectedBanner === locImg);
+            return `<button class="sh-theme-chip${isOn ? ' on' : ''}" type="button" data-a="shareThemePick" data-id="${esc(it.id)}" data-slug="${esc(it.slug)}" data-img="${esc(locImg)}">
               <img src="${esc(thumb)}" alt="" loading="lazy">
               <span>${esc(shareThemeChipLabel(it))}</span>
             </button>`;
@@ -6771,16 +6794,17 @@ const A: any = {
   shareProv(b) {
     const uid = b.dataset.uid || curProvUid;
     if (!uid) return;
+    const lang = curLang();
     const person = resolvePerson(uid);
     const p = person.prov;
-    const asset = resolveShareAssetAndSlug('prov', p ? p.c : undefined, p ? `${p.spec || ''} ${p.bio || ''}` : '');
-    const url = `${baseAppUrl()}s/${asset.slug || 'pro'}/?prov=${encodeURIComponent(uid)}`;
+    const asset = resolveShareAssetAndSlug('prov', p ? p.c : undefined, p ? `${p.spec || ''} ${p.bio || ''}` : '', lang);
+    const url = buildLocalizedShareUrl(asset.slug || 'pro', 'prov=' + encodeURIComponent(uid), lang);
     const locDisp = person.loc ? tLocText(person.loc) : t('share_loc_def');
     openShareSheet({
       kind: 'prov',
       queryParam: 'prov=' + encodeURIComponent(uid),
       slug: asset.slug || 'pro',
-      defaultBanner: asset.img || './assets/shares/feat-pro-profile.png',
+      defaultBanner: asset.img || localizedShareImgPath('feat-pro-profile.png', lang),
       tag: p ? tCat(p.c) : t('share_prov_tag'),
       title: person.name || t('user_fallback'),
       sub: p ? (p.spec || p.bio || t('share_prov_sub_def')) : t('share_user_sub_def'),
@@ -6796,13 +6820,14 @@ const A: any = {
   },
 
   shareApp() {
-    const url = baseAppUrl();
+    const lang = curLang();
+    const url = buildLocalizedShareUrl('home', '', lang);
     const myLocRaw = profile.city ? profile.city + (profile.gov ? ' · ' + profile.gov : '') : '';
     openShareSheet({
       kind: 'app',
       queryParam: '',
-      slug: '',
-      defaultBanner: './assets/shares/home-hero.png',
+      slug: 'home',
+      defaultBanner: localizedShareImgPath('home-hero.png', lang),
       tag: t('share_app_tag'),
       title: t('share_app_title'),
       sub: t('share_app_sub'),
@@ -6815,19 +6840,20 @@ const A: any = {
 
   shareThemePick(b: any) {
     if (!_shareData || !b) return;
-    const img = String(b.dataset?.img || '');
+    const lang = (_shareData.lang && isValidLang(_shareData.lang)) ? _shareData.lang : curLang();
+    const rawImg = String(b.dataset?.img || '');
+    const img = rawImg ? localizedShareImgPath(rawImg, lang) : '';
     const slug = String(b.dataset?.slug || '');
     _shareData.selectedBanner = img;
     const imgEl = $('#sh-hero-img') as HTMLImageElement | null;
     const boxEl = $('#sh-hero-box');
-    const nextSrc = img || _shareData._autoSrc || './assets/shares/home-hero.png';
+    const nextSrc = img || _shareData._autoSrc || localizedShareImgPath('home-hero.png', lang);
     if (imgEl) imgEl.src = nextSrc;
     if (boxEl) boxEl.classList.toggle('has-photo', !img && !!safeImgUrl(_shareData.photo));
     $$('#sh-themes-row .sh-theme-chip').forEach((el: any) => el.classList.toggle('on', el === b));
 
-    const effSlug = slug || String(_shareData.slug || '');
-    const q = _shareData.queryParam ? '?' + _shareData.queryParam : '';
-    const nextUrl = effSlug ? `${baseAppUrl()}s/${effSlug}/${q}` : `${baseAppUrl()}${q}`;
+    const effSlug = slug || String(_shareData.slug || 'home');
+    const nextUrl = buildLocalizedShareUrl(effSlug, _shareData.queryParam || '', lang);
     const prevUrl = _shareData.url || '';
     _shareData.url = nextUrl;
     if (prevUrl && _shareData.shareText) {
@@ -6916,8 +6942,8 @@ const A: any = {
     });
     const [iconIm, rawBanner, fallbackBanner] = await Promise.all([
       loadImg('./assets/icon-192.png'),
-      loadImg(d.selectedBanner || safeImgUrl(d.photo) || d.defaultBanner || genBannerUrl),
-      loadImg(d.defaultBanner || genBannerUrl)
+      loadImg((d.selectedBanner ? localizedShareImgPath(d.selectedBanner, lang) : '') || safeImgUrl(d.photo) || (d.defaultBanner ? localizedShareImgPath(d.defaultBanner, lang) : '') || genBannerUrl),
+      loadImg((d.defaultBanner ? localizedShareImgPath(d.defaultBanner, lang) : '') || genBannerUrl)
     ]);
     const heroIm = rawBanner || fallbackBanner;
     const W = 1080, H = 1920;
@@ -6926,32 +6952,28 @@ const A: any = {
     const ctx = cv.getContext('2d');
     if (!ctx) return;
 
-    /* خلفية استوديو ورقية متكيفة باللغة 9:16 */
-    ctx.fillStyle = '#FAF4EC';
+    /* خلفية استوديو نيوبروتاليست متكيفة باللغة 9:16 */
+    ctx.fillStyle = '#F6EFE2';
     ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#4BD4BE';
-    canvasRoundRect(ctx, -90, 120, 320, 320, 76); ctx.fill();
-    ctx.fillStyle = '#FFE26A';
-    canvasRoundRect(ctx, W - 260, H - 480, 340, 340, 88); ctx.fill();
-    ctx.fillStyle = 'rgba(27, 27, 27, .07)';
-    for (let gx = 40; gx < W; gx += 42) {
-      for (let gy = 40; gy < H; gy += 42) {
-        ctx.beginPath(); ctx.arc(gx, gy, 1.5, 0, Math.PI * 2); ctx.fill();
-      }
-    }
 
     /* كارت الستوري الأساسي بظل حاد */
-    ctx.fillStyle = '#1B1B1B';
-    canvasRoundRect(ctx, 74, 88, 948, 1756, 46); ctx.fill();
-    ctx.fillStyle = '#FFFDF9';
-    ctx.strokeStyle = '#1B1B1B';
+    ctx.fillStyle = '#141414';
+    canvasRoundRect(ctx, 74, 88, 948, 1756, 42); ctx.fill();
+    ctx.fillStyle = '#FFFBF2';
+    ctx.strokeStyle = '#141414';
     ctx.lineWidth = 5;
-    canvasRoundRect(ctx, 62, 74, 948, 1756, 46); ctx.fill(); ctx.stroke();
+    canvasRoundRect(ctx, 62, 74, 948, 1756, 42); ctx.fill(); ctx.stroke();
+
+    /* كتل الباستيل الهندسية الجانبية */
+    ctx.fillStyle = '#FFE169';
+    canvasRoundRect(ctx, isRtl ? 62 : 760, 74, 250, 148, 36); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#FAC2C2';
+    canvasRoundRect(ctx, isRtl ? 750 : 62, 1690, 260, 140, 36); ctx.fill(); ctx.stroke();
 
     /* شريط البراند العلوي + التاج */
-    ctx.fillStyle = '#FFF3DF';
-    canvasRoundRect(ctx, 96, 110, 880, 108, 28); ctx.fill();
-    ctx.strokeStyle = '#1B1B1B'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#FFFFFF';
+    canvasRoundRect(ctx, 96, 110, 880, 108, 26); ctx.fill();
+    ctx.strokeStyle = '#141414'; ctx.lineWidth = 3.5; ctx.stroke();
     const iconX = isRtl ? 892 : 118;
     if (iconIm) {
       ctx.save();
@@ -6961,14 +6983,14 @@ const A: any = {
     }
     ctx.direction = isRtl ? 'rtl' : 'ltr';
     ctx.textAlign = isRtl ? 'right' : 'left';
-    ctx.fillStyle = '#1B1B1B'; ctx.font = `900 30px ${ff}`;
+    ctx.fillStyle = '#141414'; ctx.font = `900 30px ${ff}`;
     ctx.fillText(t('story_brand_hdr'), isRtl ? 872 : 204, 176);
 
     const tagW = 266;
     const tagX = isRtl ? 116 : 956 - tagW;
-    ctx.fillStyle = '#FA6B63';
+    ctx.fillStyle = '#FF6B6B';
     canvasRoundRect(ctx, tagX, 136, tagW, 56, 999); ctx.fill();
-    ctx.strokeStyle = '#1B1B1B'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.strokeStyle = '#141414'; ctx.lineWidth = 3; ctx.stroke();
     ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'center'; ctx.font = `800 22px ${ff}`;
     ctx.fillText(String(d.tag || t('share_req_tag')).slice(0, 18), tagX + tagW / 2, 172);
 
@@ -6976,21 +6998,23 @@ const A: any = {
     const bx = 96, by = 250, bw = 880, bh = 540;
     const drawCover = (im: HTMLImageElement) => {
       ctx.save();
-      canvasRoundRect(ctx, bx, by, bw, bh, 32); ctx.clip();
-      const sc = Math.max(bw / im.naturalWidth, bh / im.naturalHeight);
+      canvasRoundRect(ctx, bx, by, bw, bh, 28); ctx.clip();
+      ctx.fillStyle = '#F6EFE2'; ctx.fillRect(bx, by, bw, bh);
+      const hasCustomPhoto = !!safeImgUrl(d.photo) && !d.selectedBanner;
+      const sc = hasCustomPhoto ? Math.max(bw / im.naturalWidth, bh / im.naturalHeight) : Math.min(bw / im.naturalWidth, bh / im.naturalHeight);
       const dw = im.naturalWidth * sc, dh = im.naturalHeight * sc;
       ctx.drawImage(im, bx + (bw - dw) / 2, by + (bh - dh) / 2, dw, dh);
       ctx.restore();
-      ctx.strokeStyle = '#1B1B1B'; ctx.lineWidth = 4;
-      canvasRoundRect(ctx, bx, by, bw, bh, 32); ctx.stroke();
+      ctx.strokeStyle = '#141414'; ctx.lineWidth = 4;
+      canvasRoundRect(ctx, bx, by, bw, bh, 28); ctx.stroke();
     };
     if (heroIm) {
       try {
         drawCover(heroIm);
         cv.toDataURL();
       } catch {
-        ctx.fillStyle = '#FFFDF9';
-        canvasRoundRect(ctx, bx, by, bw, bh, 32); ctx.fill();
+        ctx.fillStyle = '#FFFBF2';
+        canvasRoundRect(ctx, bx, by, bw, bh, 28); ctx.fill();
         if (fallbackBanner) drawCover(fallbackBanner);
       }
     }
@@ -6999,54 +7023,60 @@ const A: any = {
     const textEdge = isRtl ? 970 : 102;
     ctx.direction = isRtl ? 'rtl' : 'ltr';
     ctx.textAlign = isRtl ? 'right' : 'left';
-    ctx.fillStyle = '#1B1B1B'; ctx.font = `900 46px ${ff}`;
+    ctx.fillStyle = '#141414'; ctx.font = `900 46px ${ff}`;
     const afterTitleY = drawCanvasWrapped(ctx, String(d.title || t('share_app_title')), textEdge, 868, 860, 64, 3);
     if (d.sub) {
-      ctx.fillStyle = '#5E574F'; ctx.font = `700 28px ${ff}`;
+      ctx.fillStyle = '#555049'; ctx.font = `700 28px ${ff}`;
       drawCanvasWrapped(ctx, String(d.sub), textEdge, Math.max(afterTitleY + 14, 1028), 860, 42, 2);
     }
 
     /* 3 مزايا مميزة باللغة المختارة */
     const hls: Array<[string, string]> = [
-      [t('story_hl_1'), '#E8F7F2'],
-      [t('story_hl_2'), '#FFF3B0'],
-      [t('story_hl_3'), '#E7F0FF']
+      [t('story_hl_1'), '#B8F2E6'],
+      [t('story_hl_2'), '#FFE169'],
+      [t('story_hl_3'), '#DDD6FE']
     ];
     hls.forEach(([lbl, bg], idx) => {
       const cw = 280, gap = 20;
       const cx = 96 + idx * (cw + gap), cy = 1170, ch = 120;
+      ctx.fillStyle = '#141414';
+      canvasRoundRect(ctx, cx + 4, cy + 5, cw, ch, 22); ctx.fill();
       ctx.fillStyle = bg;
-      canvasRoundRect(ctx, cx, cy, cw, ch, 24); ctx.fill();
-      ctx.strokeStyle = '#1B1B1B'; ctx.lineWidth = 3; ctx.stroke();
-      ctx.fillStyle = '#1B1B1B'; ctx.textAlign = 'center'; ctx.font = `800 22px ${ff}`;
+      canvasRoundRect(ctx, cx, cy, cw, ch, 22); ctx.fill();
+      ctx.strokeStyle = '#141414'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = '#141414'; ctx.textAlign = 'center'; ctx.font = `800 22px ${ff}`;
       drawCanvasWrapped(ctx, lbl, cx + cw / 2, cy + 54, cw - 28, 30, 2);
     });
 
     /* شرائح المكان والتواصل المباشر */
-    ctx.fillStyle = '#E8F7F2';
+    ctx.fillStyle = '#48D1BD';
     canvasRoundRect(ctx, 550, 1326, 426, 82, 22); ctx.fill();
-    ctx.strokeStyle = '#1B1B1B'; ctx.lineWidth = 3; ctx.stroke();
-    ctx.fillStyle = '#0F766E'; ctx.textAlign = 'center'; ctx.font = `800 24px ${ff}`;
+    ctx.strokeStyle = '#141414'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#141414'; ctx.textAlign = 'center'; ctx.font = `800 24px ${ff}`;
     ctx.fillText('📍 ' + String(d.loc || t('share_all_loc')).slice(0, 24), 763, 1376);
 
-    ctx.fillStyle = '#FFF3B0';
+    ctx.fillStyle = '#FFFFFF';
     canvasRoundRect(ctx, 96, 1326, 430, 82, 22); ctx.fill();
-    ctx.strokeStyle = '#1B1B1B'; ctx.lineWidth = 3; ctx.stroke();
-    ctx.fillStyle = '#1B1B1B'; ctx.textAlign = 'center'; ctx.font = `800 24px ${ff}`;
+    ctx.strokeStyle = '#141414'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#141414'; ctx.textAlign = 'center'; ctx.font = `800 24px ${ff}`;
     ctx.fillText(t('story_direct_cta').slice(0, 28), 311, 1376);
 
     /* حوض الرابط + كود مسح بصري */
-    ctx.fillStyle = '#161B29';
-    canvasRoundRect(ctx, 96, 1444, 880, 326, 32); ctx.fill();
+    ctx.fillStyle = '#141414';
+    canvasRoundRect(ctx, 102, 1450, 880, 326, 30); ctx.fill();
+    ctx.fillStyle = '#FFE169';
+    canvasRoundRect(ctx, 96, 1444, 880, 326, 30); ctx.fill();
+    ctx.strokeStyle = '#141414'; ctx.lineWidth = 4; ctx.stroke();
 
     const qx = isRtl ? 132 : 748, qy = 1484, qs = 220;
     ctx.fillStyle = '#FFFFFF';
     canvasRoundRect(ctx, qx, qy, qs, qs, 22); ctx.fill();
+    ctx.strokeStyle = '#141414'; ctx.lineWidth = 3; ctx.stroke();
     const gridN = 9, cell = 18, pad = (qs - gridN * cell) / 2;
     const rawUrlStr = String(d.url || location.href);
     let seed = 2166136261;
     for (let i = 0; i < rawUrlStr.length; i++) seed = ((seed ^ rawUrlStr.charCodeAt(i)) * 16777619) >>> 0;
-    ctx.fillStyle = '#161B29';
+    ctx.fillStyle = '#141414';
     const isFinder = (r: number, c: number) =>
       (r < 3 && c < 3) || (r < 3 && c >= gridN - 3) || (r >= gridN - 3 && c < 3);
     for (let r = 0; r < gridN; r++) {
@@ -7060,17 +7090,20 @@ const A: any = {
         if (on) ctx.fillRect(qx + pad + col * cell, qy + pad + r * cell, cell - 3, cell - 3);
       }
     }
-    ctx.fillStyle = '#4BD4BE'; ctx.textAlign = 'center'; ctx.font = `800 18px ${ff}`;
+    ctx.fillStyle = '#141414'; ctx.textAlign = 'center'; ctx.font = `900 18px ${ff}`;
     ctx.fillText(t('story_scan_hint').slice(0, 24), qx + qs / 2, qy + qs + 28);
 
     const footEdge = isRtl ? 934 : 136;
     ctx.direction = isRtl ? 'rtl' : 'ltr';
     ctx.textAlign = isRtl ? 'right' : 'left';
-    ctx.fillStyle = '#4BD4BE'; ctx.font = `900 28px ${ff}`;
-    drawCanvasWrapped(ctx, t('story_footer_cta'), footEdge, 1528, 560, 42, 3);
-    ctx.direction = 'ltr'; ctx.textAlign = isRtl ? 'right' : 'left';
-    ctx.fillStyle = '#FFFDF9'; ctx.font = '700 22px monospace';
-    ctx.fillText(rawUrlStr.replace(/^https?:\/\//, '').slice(0, 44), footEdge, 1692);
+    ctx.fillStyle = '#141414'; ctx.font = `900 28px ${ff}`;
+    drawCanvasWrapped(ctx, t('story_footer_cta'), footEdge, 1524, 560, 42, 3);
+    ctx.fillStyle = '#FFFBF2';
+    const pillBoxX = isRtl ? 386 : 132;
+    canvasRoundRect(ctx, pillBoxX, 1654, 556, 56, 16); ctx.fill(); ctx.stroke();
+    ctx.direction = 'ltr'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#141414'; ctx.font = '800 20px monospace';
+    ctx.fillText(rawUrlStr.replace(/^https?:\/\//, '').slice(0, 44), pillBoxX + 278, 1689);
 
     cv.toBlob(async blob => {
       if (!blob) return;
@@ -7210,14 +7243,15 @@ const A: any = {
   shareReq(b) {
     const r = REQS.find(x => x.id === b.dataset.i);
     if (!r) return;
-    const asset = resolveShareAssetAndSlug('req', r.c, `${r.sub || ''} ${r.t || ''}`);
-    const url = `${baseAppUrl()}s/${asset.slug || 'request'}/?req=${encodeURIComponent(r.id)}`;
+    const lang = curLang();
+    const asset = resolveShareAssetAndSlug('req', r.c, `${r.sub || ''} ${r.t || ''}`, lang);
+    const url = buildLocalizedShareUrl(asset.slug || 'request', 'req=' + encodeURIComponent(r.id), lang);
     const locDisp = r.loc ? tLocText(r.loc) : t('share_loc_def');
     openShareSheet({
       kind: 'req',
       queryParam: 'req=' + encodeURIComponent(r.id),
       slug: asset.slug || 'request',
-      defaultBanner: asset.img || './assets/shares/feat-requests.png',
+      defaultBanner: asset.img || localizedShareImgPath('feat-requests.png', lang),
       tag: r.sub ? `${tCat(r.c)} · ${tSub(r.c, r.sub)}` : tCat(r.c),
       title: r.t,
       sub: r.bud && r.bud !== 'مفتوحة' ? t('share_bud_fmt', { b: tBud(r.bud) }) : (r.d || t('share_req_sub_def')),

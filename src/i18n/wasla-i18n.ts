@@ -167,13 +167,13 @@ export function detectDeviceLang(): LangCode {
       if (isValidLang(base)) return base;
     }
     const tz = typeof Intl !== 'undefined' ? (Intl.DateTimeFormat().resolvedOptions().timeZone || '').toLowerCase() : '';
-    if (/(cairo|riyadh|dubai|kuwait|qatar|bahrain|muscat|amman|beirut|baghdad|casablanca|tunis|algiers|tripoli|khartoum|damascus)/.test(tz)) return 'ar';
-    if (/istanbul/.test(tz)) return 'tr';
-    if (/(berlin|vienna|zurich)/.test(tz)) return 'de';
-    if (/paris/.test(tz)) return 'fr';
-    if (/(moscow|minsk|samara|yekaterinburg|novosibirsk)/.test(tz)) return 'ru';
-    if (/(shanghai|chongqing|hong_kong|taipei|beijing|macau)/.test(tz)) return 'zh';
-    if (/(madrid|mexico_city|bogota|buenos_aires|lima|santiago)/.test(tz)) return 'es';
+    if (/(cairo|riyadh|dubai|kuwait|qatar|bahrain|muscat|amman|beirut|baghdad|casablanca|tunis|algiers|tripoli|khartoum|damascus|gaza|hebron|aden)/.test(tz)) return 'ar';
+    if (/(istanbul|turkey|ankara)/.test(tz)) return 'tr';
+    if (/(berlin|vienna|zurich|munich|frankfurt)/.test(tz)) return 'de';
+    if (/(paris|brussels|lyon)/.test(tz)) return 'fr';
+    if (/(moscow|minsk|samara|yekaterinburg|novosibirsk|st_petersburg)/.test(tz)) return 'ru';
+    if (/(shanghai|chongqing|hong_kong|taipei|beijing|macau|urumqi)/.test(tz)) return 'zh';
+    if (/(madrid|mexico_city|bogota|buenos_aires|lima|santiago|caracas|quito)/.test(tz)) return 'es';
     if (rawList.length) return 'en';
   } catch {}
   return 'ar';
@@ -183,6 +183,10 @@ let _curLang: LangCode = (() => {
   try {
     const saved = SecureStore.get(LANG_KEY) || localStorage.getItem(LANG_KEY);
     if (saved && isValidLang(saved)) return saved;
+    if (typeof location !== 'undefined' && location.search) {
+      const qLang = new URLSearchParams(location.search).get('lang');
+      if (qLang && isValidLang(qLang)) return qLang;
+    }
     return detectDeviceLang();
   } catch {
     return 'ar';

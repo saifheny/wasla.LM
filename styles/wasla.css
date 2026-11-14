@@ -4194,30 +4194,42 @@ button.row2:active { background: var(--sun); }
   position: relative;
   border-radius: 18px;
   overflow: hidden;
-  border: var(--b);
-  box-shadow: var(--sh-sm);
+  border: 2.5px solid #141414;
+  box-shadow: 4px 4px 0 #141414;
   margin-bottom: 10px;
-  background: var(--bg);
+  background: #F6EFE2;
 }
 .ss-hero-img {
   width: 100%;
   display: block;
   aspect-ratio: 1200 / 630;
-  max-height: 185px;
-  object-fit: cover;
+  max-height: 205px;
+  object-fit: contain;
+  background: #F6EFE2;
 }
 .ss-hero.has-photo .ss-hero-img {
   aspect-ratio: 16 / 9;
   max-height: 195px;
+  object-fit: cover;
+  background: var(--bg);
 }
 .ss-hero-bar {
-  position: absolute;
-  inset-inline: 8px;
-  bottom: 8px;
+  position: static;
+  padding: 6px 10px;
+  background: #FFFBF2;
+  border-top: 2px solid #141414;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
+}
+.ss-hero.has-photo .ss-hero-bar {
+  position: absolute;
+  inset-inline: 8px;
+  bottom: 8px;
+  padding: 0;
+  background: transparent;
+  border-top: none;
   pointer-events: none;
 }
 .ss-hero-logo {

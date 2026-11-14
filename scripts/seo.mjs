@@ -1,9 +1,41 @@
+import {
+  SHARE_ITEMS,
+  SUPPORTED_SHARE_LANGS,
+  OG_LOCALES,
+  DIR_BY_LANG,
+  REGION_LABEL_BY_LANG,
+  UI_CHROME_BY_LANG
+} from './share-catalog.mjs';
+
 /**
  * Wasla SEO & Social Share Kit — كل بيانات الظهور في محركات البحث ومعاينة المشاركة على السوشيال ميديا.
  * الرابط الأساسي مضبوط على رابط الموقع الحي الفعلي على GitHub Pages.
  */
 export const SITE_URL = 'https://saifheny.github.io/wasla.LM/';
 export const SHARE_IMAGE_PATH = 'assets/shares/home-hero.png';
+
+export const LOCALIZED_SHARE_ROUTES = (() => {
+  const rows = [];
+  for (const item of SHARE_ITEMS) {
+    for (const lang of SUPPORTED_SHARE_LANGS) {
+      const c = item.copy[lang] || item.copy.en;
+      const chrome = UI_CHROME_BY_LANG[lang] || UI_CHROME_BY_LANG.en;
+      rows.push({
+        lang,
+        slug: item.slug,
+        section: item.section,
+        imgPath: `assets/shares/${lang}/${item.file}`,
+        ogTitle: c.ogTitle,
+        ogDesc: c.ogDesc,
+        ogLocale: OG_LOCALES[lang] || 'en_US',
+        dir: DIR_BY_LANG[lang] || 'ltr',
+        regionScope: REGION_LABEL_BY_LANG[lang] || '',
+        ctaLabel: chrome.openCta || 'Open Now on Wasla'
+      });
+    }
+  }
+  return rows;
+})();
 
 export const SHARE_ROUTES = [
   ['pro', 'بطاقة مقدم خدمة موثق على وصلة', 'استعرض التخصص، التقييمات الحقيقية الموثقة، معرض الأعمال وتواصل مباشرة بدون وسطاء.', 'assets/shares/feat-pro-profile.png'],
@@ -205,11 +237,28 @@ Sitemap: ${abs('sitemap.xml')}
 `;
 }
 
-export function shareLandingHtml([slug, ogTitle, ogDesc, imgPath]) {
+function buildShareHtml({
+  htmlLang,
+  redirectLang,
+  ogLocale,
+  dir,
+  routePath,
+  imgPath,
+  ogTitle,
+  ogDesc,
+  regionScope,
+  ctaLabel,
+  rootHref
+}) {
   const ogImg = abs(imgPath);
-  const pageUrl = abs(`s/${slug}/`);
+  const pageUrl = abs(routePath);
+  const langAttr = redirectLang ? ` data-lang="${escAttr(redirectLang)}"` : '';
+  const scopeLine = regionScope
+    ? `<div style="display:inline-block;margin:0 0 12px;padding:4px 12px;background:#FFE169;border:2px solid #141414;border-radius:999px;font-size:.82rem;font-weight:800">${escAttr(regionScope)}</div>`
+    : '';
+  const fallbackHref = redirectLang ? `${rootHref}?lang=${encodeURIComponent(redirectLang)}` : rootHref;
   return `<!DOCTYPE html>
-<html lang="ar-EG" dir="rtl">
+<html lang="${escAttr(htmlLang)}" dir="${escAttr(dir)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -218,7 +267,7 @@ export function shareLandingHtml([slug, ogTitle, ogDesc, imgPath]) {
 <meta name="description" content="${escAttr(ogDesc)}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="وصلة · Wasla">
-<meta property="og:locale" content="ar_EG">
+<meta property="og:locale" content="${escAttr(ogLocale)}">
 <meta property="og:url" content="${escAttr(pageUrl)}">
 <meta property="og:title" content="${escAttr(ogTitle)}">
 <meta property="og:description" content="${escAttr(ogDesc)}">
@@ -232,19 +281,52 @@ export function shareLandingHtml([slug, ogTitle, ogDesc, imgPath]) {
 <meta name="twitter:title" content="${escAttr(ogTitle)}">
 <meta name="twitter:description" content="${escAttr(ogDesc)}">
 <meta name="twitter:image" content="${escAttr(ogImg)}">
-<link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png">
-<meta http-equiv="refresh" content="0;url=../../">
-<script src="../../assets/share-redirect.js"></script>
+<link rel="icon" type="image/png" sizes="192x192" href="${rootHref}assets/icon-192.png">
+<meta http-equiv="refresh" content="0;url=${escAttr(fallbackHref)}">
+<script src="${rootHref}assets/share-redirect.js" data-root="${rootHref}"${langAttr}></script>
 </head>
-<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#FAF4EC;color:#1B1B1B;font-family:system-ui,sans-serif;text-align:center;padding:24px">
-  <div style="max-width:460px;background:#FFFDF9;border:2px solid #1B1B1B;border-radius:20px;padding:24px;box-shadow:4px 4px 0 #1B1B1B">
-    <h1 style="margin:0 0 10px;font-size:1.25rem">${escAttr(ogTitle)}</h1>
-    <p style="margin:0 0 18px;color:#655E56;line-height:1.6">${escAttr(ogDesc)}</p>
-    <a href="../../" style="display:inline-block;padding:12px 24px;background:#4BD4BE;color:#1B1B1B;font-weight:800;text-decoration:none;border-radius:12px;border:2px solid #1B1B1B">افتح الآن في وصلة</a>
+<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#F6EFE2;color:#141414;font-family:system-ui,sans-serif;text-align:center;padding:24px">
+  <div style="max-width:480px;background:#FFFBF2;border:2.5px solid #141414;border-radius:20px;padding:24px;box-shadow:5px 5px 0 #141414">
+    ${scopeLine}
+    <h1 style="margin:0 0 10px;font-size:1.25rem;font-weight:900">${escAttr(ogTitle)}</h1>
+    <p style="margin:0 0 18px;color:#555049;line-height:1.6">${escAttr(ogDesc)}</p>
+    <a href="${escAttr(fallbackHref)}" style="display:inline-block;padding:12px 24px;background:#48D1BD;color:#141414;font-weight:900;text-decoration:none;border-radius:12px;border:2.5px solid #141414;box-shadow:3px 3px 0 #141414">${escAttr(ctaLabel)}</a>
   </div>
 </body>
 </html>
 `;
+}
+
+export function shareLandingHtml([slug, ogTitle, ogDesc, imgPath]) {
+  return buildShareHtml({
+    htmlLang: 'ar-EG',
+    redirectLang: '',
+    ogLocale: 'ar_EG',
+    dir: 'rtl',
+    routePath: `s/${slug}/`,
+    imgPath,
+    ogTitle,
+    ogDesc,
+    regionScope: REGION_LABEL_BY_LANG.ar,
+    ctaLabel: UI_CHROME_BY_LANG.ar.openCta,
+    rootHref: '../../'
+  });
+}
+
+export function localizedShareLandingHtml(route) {
+  return buildShareHtml({
+    htmlLang: route.lang === 'ar' ? 'ar-EG' : route.lang,
+    redirectLang: route.lang,
+    ogLocale: route.ogLocale,
+    dir: route.dir,
+    routePath: `s/${route.lang}/${route.slug}/`,
+    imgPath: route.imgPath,
+    ogTitle: route.ogTitle,
+    ogDesc: route.ogDesc,
+    regionScope: route.regionScope,
+    ctaLabel: route.ctaLabel,
+    rootHref: '../../../'
+  });
 }
 
 export function sitemapXml() {
@@ -254,12 +336,19 @@ export function sitemapXml() {
     'assets/icon-512.png',
     ...SHARE_ROUTES.map(r => r[3])
   ].map(p => `    <image:image><image:loc>${abs(p)}</image:loc></image:image>`).join('\n');
-  const subUrls = SHARE_ROUTES.map(([slug, , , imgPath]) => `  <url>
+  const legacyUrls = SHARE_ROUTES.map(([slug, , , imgPath]) => `  <url>
     <loc>${abs(`s/${slug}/`)}</loc>
     <lastmod>${today}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <image:image><image:loc>${abs(imgPath)}</image:loc></image:image>
+  </url>`).join('\n');
+  const localizedUrls = LOCALIZED_SHARE_ROUTES.map(r => `  <url>
+    <loc>${abs(`s/${r.lang}/${r.slug}/`)}</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image><image:loc>${abs(r.imgPath)}</image:loc></image:image>
   </url>`).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
@@ -270,7 +359,8 @@ export function sitemapXml() {
     <priority>1.0</priority>
 ${shareImgNodes}
   </url>
-${subUrls}
+${legacyUrls}
+${localizedUrls}
 </urlset>
 `;
 }
