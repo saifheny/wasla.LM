@@ -2,7 +2,7 @@
 <html lang="ar-EG" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://apis.google.com https://www.gstatic.com https://*.firebaseapp.com https://accounts.google.com; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; style-src-elem 'self' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: mediastream: data: https://firebasestorage.googleapis.com https://*.firebasestorage.app; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://*.googleapis.com https://api.mymemory.translated.net https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasestorage.app https://*.gstatic.com https://cdnjs.cloudflare.com https://us-central1-story-97cf7.cloudfunctions.net; frame-src https://*.firebaseapp.com https://accounts.google.com https://apis.google.com https://maps.google.com https://www.google.com https://www.openstreetmap.org https://*.openstreetmap.org; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>وصلة | اطلب أي خدمة أو صنايعي قريب منك في مصر</title>
@@ -50,7 +50,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./assets/wasla.css?v=23dzGpFNLVs2" integrity="sha384-23dzGp919zfLhj3boVuuMkZYqUjmHUfgmlILuSo4haYl+3BHbqOXKI54Ixtlrj/K">
+<link rel="stylesheet" href="./assets/wasla.css?v=WmhpNjGqydjB" integrity="sha384-WmhpNjCwi0hpsCecAO9219Nq5k6QqgSCgtFDd86w0rg8HfMjmpuFynrdLrucrune">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -148,15 +148,16 @@
         <div class="field"><label for="n3">اللقب / العيلة</label><input id="n3" placeholder="حسن" autocomplete="family-name"></div>
       </div>
       <div class="s1-actions">
+        <button class="btn white" id="s1-prev-1" type="button"><span class="s1-btn-t">السابق</span></button>
         <button class="btn mint" style="flex:1" id="s1-next-1" type="button"><span class="s1-btn-t">التالي</span></button>
       </div>
     </div>
 
     <div class="s1-pane" id="s1-pane-2" data-step="2">
-      <h2 id="s1-h2-2">رقم الموبايل الدولي ومكانك</h2>
-      <p class="sub" id="s1-sub-2">أضف رقم موبايلك بأي كود دولة في العالم وحدد محافظتك ومدينتك.</p>
+      <h2 id="s1-h2-2">رقم الموبايل ومكانك</h2>
+      <p class="sub" id="s1-sub-2">أدخل رقم الموبايل واختر مدينتك.</p>
       <div class="field">
-        <label for="ph">رقم الموبايل (يدعم كل دول العالم)</label>
+        <label for="ph">رقم الموبايل</label>
         <div class="phone-intl-row">
           <button class="ph-cc-btn" id="ph-cc-btn" type="button" data-a="pickCountry" data-ctx="ob">
             <span class="ph-cc-flag" id="ph-cc-flag">🇪🇬</span>
@@ -212,7 +213,7 @@
     <aside class="side" id="side">
       <div class="brand"><b id="side-logo"></b>وصلة</div>
       <div class="search">
-        <input id="q" type="search" placeholder="دوّر في القايمة..." aria-label="بحث في القائمة">
+        <input id="q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="sentences" spellcheck="true" data-lpignore="true" data-form-type="other" placeholder="دوّر في القايمة..." aria-label="بحث في القائمة">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
       </div>
       <nav class="nav" id="nav"></nav>
@@ -266,6 +267,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.2/firebase-firestore-compat.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.2/firebase-storage-compat.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.2/firebase-functions-compat.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script src="./assets/wasla.app.js?v=23dzGpFNLVs2" integrity="sha384-FNLVs2c73fjlG+JU00upTjTplwH1Dhuxk+Qqs8KcpwS6Sky6JAe6sQWCqYyDJgJz"></script>
+<script src="./assets/wasla.app.js?v=WmhpNjGqydjB" integrity="sha384-GqydjB+nN7pmP18elLNuZk0Hei4JWGeYpBTFGdfPN9ugRNbUwxsjLmO8Fvs8BhEs"></script>
 </body>
 </html>

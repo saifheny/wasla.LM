@@ -93,15 +93,16 @@
         <div class="field"><label for="n3">اللقب / العيلة</label><input id="n3" placeholder="حسن" autocomplete="family-name"></div>
       </div>
       <div class="s1-actions">
+        <button class="btn white" id="s1-prev-1" type="button"><span class="s1-btn-t">السابق</span></button>
         <button class="btn mint" style="flex:1" id="s1-next-1" type="button"><span class="s1-btn-t">التالي</span></button>
       </div>
     </div>
 
     <div class="s1-pane" id="s1-pane-2" data-step="2">
-      <h2 id="s1-h2-2">رقم الموبايل الدولي ومكانك</h2>
-      <p class="sub" id="s1-sub-2">أضف رقم موبايلك بأي كود دولة في العالم وحدد محافظتك ومدينتك.</p>
+      <h2 id="s1-h2-2">رقم الموبايل ومكانك</h2>
+      <p class="sub" id="s1-sub-2">أدخل رقم الموبايل واختر مدينتك.</p>
       <div class="field">
-        <label for="ph">رقم الموبايل (يدعم كل دول العالم)</label>
+        <label for="ph">رقم الموبايل</label>
         <div class="phone-intl-row">
           <button class="ph-cc-btn" id="ph-cc-btn" type="button" data-a="pickCountry" data-ctx="ob">
             <span class="ph-cc-flag" id="ph-cc-flag">🇪🇬</span>
@@ -157,7 +158,7 @@
     <aside class="side" id="side">
       <div class="brand"><b id="side-logo"></b>وصلة</div>
       <div class="search">
-        <input id="q" type="search" placeholder="دوّر في القايمة..." aria-label="بحث في القائمة">
+        <input id="q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="sentences" spellcheck="true" data-lpignore="true" data-form-type="other" placeholder="دوّر في القايمة..." aria-label="بحث في القائمة">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
       </div>
       <nav class="nav" id="nav"></nav>

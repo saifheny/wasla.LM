@@ -1,6 +1,11 @@
 import { esc, cleanInput, safeImgUrl, SecureStore, RateGuard } from '../security/shield';
 import { mountVerifiedReviewSection, unmountVerifiedReviewSection } from '../components/VerifiedReviewSection';
 import {
+  GLOBAL_COUNTRIES, IntlCountry, getCountryByCc, ccToFlag,
+  localizedCountryName as localizedCountryNameFromData, detectDefaultCountry,
+  countryFromPhone, toAsciiPhoneDigits, searchWorldCountries, normalizeIntlPhone
+} from '../data/world-countries';
+import {
   LANGS, LangCode, isValidLang, curLang, getLangMeta, setStoredLang, applyDocDirection,
   t, tf, tView, tCat, tSub, tLocToken, tLocText, tAgo as trAgoMs, tKm, tDist, tStatus, tNeed, tBud,
   QR_I18N, EST_GUIDES_I18N, syncStaticDOM, SUB_NAMES, trStarLabels,
@@ -434,7 +439,7 @@ function avH(z: number, o: any = {}) {
 }
 
 const myDisplayName = () => {
-  if (profile && profile.first) return [profile.first, profile.third || profile.second].filter(Boolean).join(' ');
+  if (profile && profile.first) return [profile.first, profile.second, profile.third].filter(Boolean).join(' ');
   if (user && user.displayName) return user.displayName;
   return t('guest');
 };
@@ -835,7 +840,7 @@ function pickLoc(k) {
   const draw = () => {
     p.innerHTML = `
       <header><button class="btn sq" id="pb" type="button" aria-label="${esc(t('back_aria'))}" title="${esc(t('back_aria'))}">${ic('back', 20)}</button><h3>${esc(g ? t('loc_pick_city_title', { g: tLocToken(g) }) : t('loc_pick_gov_title'))}</h3></header>
-      <div class="ps"><input id="pq" placeholder="${esc(t('loc_search_ph'))}" value="${esc(q)}"></div>
+      <div class="ps"><input id="pq" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" data-lpignore="true" data-form-type="other" placeholder="${esc(t('loc_search_ph'))}" value="${esc(q)}"></div>
       <div class="pl">${rows()}</div>`;
     const inp = $('#pq');
     inp.oninput = () => { q = inp.value.trim(); p.querySelector('.pl')!.innerHTML = rows(); };
@@ -1044,209 +1049,7 @@ function markBad(ids, msg) {
 }
 $$('input').forEach(i => i.addEventListener('input', () => i.classList.remove('bad')));
 
-interface IntlCountry {
-  cc: string;
-  dial: string;
-  nameEn: string;
-  nameAr: string;
-  sample: string;
-}
-
-const GLOBAL_COUNTRIES: IntlCountry[] = `EG|+20|Egypt|مصر|1012345678
-SA|+966|Saudi Arabia|السعودية|501234567
-AE|+971|United Arab Emirates|الإمارات|501234567
-KW|+965|Kuwait|الكويت|50123456
-QA|+974|Qatar|قطر|33123456
-BH|+973|Bahrain|البحرين|36123456
-OM|+968|Oman|عُمان|91234567
-JO|+962|Jordan|الأردن|791234567
-PS|+970|Palestine|فلسطين|591234567
-LB|+961|Lebanon|لبنان|3123456
-SY|+963|Syria|سوريا|931234567
-IQ|+964|Iraq|العراق|7701234567
-YE|+967|Yemen|اليمن|711234567
-SD|+249|Sudan|السودان|912345678
-LY|+218|Libya|ليبيا|911234567
-TN|+216|Tunisia|تونس|20123456
-DZ|+213|Algeria|الجزائر|550123456
-MA|+212|Morocco|المغرب|612345678
-MR|+222|Mauritania|موريتانيا|22123456
-DJ|+253|Djibouti|جيبوتي|77123456
-SO|+252|Somalia|الصومال|611234567
-KM|+269|Comoros|جزر القمر|3212345
-US|+1|United States|أمريكا|4155550123
-CA|+1|Canada|كندا|4165550123
-GB|+44|United Kingdom|بريطانيا|7700900123
-DE|+49|Germany|ألمانيا|15123456789
-FR|+33|France|فرنسا|612345678
-ES|+34|Spain|إسبانيا|612345678
-IT|+39|Italy|إيطاليا|3123456789
-NL|+31|Netherlands|هولندا|612345678
-BE|+32|Belgium|بلجيكا|470123456
-CH|+41|Switzerland|سويسرا|791234567
-AT|+43|Austria|النمسا|6641234567
-SE|+46|Sweden|السويد|701234567
-NO|+47|Norway|النرويج|41234567
-DK|+45|Denmark|الدنمارك|20123456
-FI|+358|Finland|فنلندا|401234567
-IE|+353|Ireland|أيرلندا|851234567
-PT|+351|Portugal|البرتغال|912345678
-PL|+48|Poland|بولندا|501234567
-CZ|+420|Czechia|التشيك|601123456
-GR|+30|Greece|اليونان|6912345678
-RO|+40|Romania|رومانيا|712345678
-HU|+36|Hungary|المجر|201234567
-BG|+359|Bulgaria|بلغاريا|871234567
-RS|+381|Serbia|صربيا|601234567
-HR|+385|Croatia|كرواتيا|911234567
-UA|+380|Ukraine|أوكرانيا|501234567
-TR|+90|Turkey|تركيا|5012345678
-RU|+7|Russia|روسيا|9123456789
-KZ|+7|Kazakhstan|كازاخستان|7011234567
-BY|+375|Belarus|بيلاروسيا|291234567
-AZ|+994|Azerbaijan|أذربيجان|501234567
-GE|+995|Georgia|جورجيا|555123456
-AM|+374|Armenia|أرمينيا|91123456
-UZ|+998|Uzbekistan|أوزبكستان|901234567
-CN|+86|China|الصين|13800138000
-HK|+852|Hong Kong|هونج كونج|51234567
-TW|+886|Taiwan|تايوان|912345678
-JP|+81|Japan|اليابان|9012345678
-KR|+82|South Korea|كوريا الجنوبية|1012345678
-IN|+91|India|الهند|9812345678
-PK|+92|Pakistan|باكستان|3001234567
-BD|+880|Bangladesh|بنغلاديش|1712345678
-LK|+94|Sri Lanka|سريلانكا|711234567
-NP|+977|Nepal|نيبال|9841234567
-ID|+62|Indonesia|إندونيسيا|81234567890
-MY|+60|Malaysia|ماليزيا|121234567
-SG|+65|Singapore|سنغافورة|81234567
-TH|+66|Thailand|تايلاند|812345678
-VN|+84|Vietnam|فيتنام|912345678
-PH|+63|Philippines|الفلبين|9171234567
-MM|+95|Myanmar|ميانمار|921234567
-KH|+855|Cambodia|كمبوديا|12123456
-AF|+93|Afghanistan|أفغانستان|701234567
-IR|+98|Iran|إيران|9123456789
-MV|+960|Maldives|المالديف|7712345
-AU|+61|Australia|أستراليا|412345678
-NZ|+64|New Zealand|نيوزيلندا|211234567
-BR|+55|Brazil|البرازيل|11912345678
-MX|+52|Mexico|المكسيك|5512345678
-AR|+54|Argentina|الأرجنتين|91123456789
-CO|+57|Colombia|كولومبيا|3001234567
-CL|+56|Chile|تشيلي|912345678
-PE|+51|Peru|بيرو|912345678
-VE|+58|Venezuela|فنزويلا|4121234567
-EC|+593|Ecuador|الإكوادور|991234567
-UY|+598|Uruguay|أوروغواي|94123456
-PY|+595|Paraguay|باراغواي|961123456
-BO|+591|Bolivia|بوليفيا|71234567
-CR|+506|Costa Rica|كوستاريكا|83123456
-PA|+507|Panama|بنما|61234567
-CU|+53|Cuba|كوبا|51234567
-DO|+1809|Dominican Rep.|الدومينيكان|2345678
-PR|+1787|Puerto Rico|بورتوريكو|2345678
-ZA|+27|South Africa|جنوب أفريقيا|711234567
-NG|+234|Nigeria|نيجيريا|8021234567
-KE|+254|Kenya|كينيا|712345678
-ET|+251|Ethiopia|إثيوبيا|911234567
-GH|+233|Ghana|غانا|241234567
-TZ|+255|Tanzania|تنزانيا|712345678
-UG|+256|Uganda|أوغندا|712345678
-SN|+221|Senegal|السنغال|701234567
-CI|+225|Ivory Coast|ساحل العاج|0123456789
-CM|+237|Cameroon|الكاميرون|671234567
-ZM|+260|Zambia|زامبيا|951234567
-ZW|+263|Zimbabwe|زيمبابوي|711234567
-RW|+250|Rwanda|رواندا|781234567
-TD|+235|Chad|تشاد|66123456
-NE|+227|Niger|النيجر|93123456
-ML|+223|Mali|مالي|65123456
-CY|+357|Cyprus|قبرص|96123456
-MT|+356|Malta|مالطا|99123456
-IS|+354|Iceland|أيسلندا|6111234
-LU|+352|Luxembourg|لوكسمبورغ|621123456
-SK|+421|Slovakia|سلوفاكيا|901123456
-SI|+386|Slovenia|سلوفينيا|31234567
-EE|+372|Estonia|إستونيا|51234567
-LV|+371|Latvia|لاتفيا|21234567
-LT|+370|Lithuania|ليتوانيا|61234567
-BA|+387|Bosnia & Herz.|البوسنة والهرسك|61123456
-AL|+355|Albania|ألبانيا|671234567
-MK|+389|North Macedonia|مقدونيا|70123456
-ME|+382|Montenegro|الجبل الأسود|67123456
-MD|+373|Moldova|مولدوفا|69123456`
-  .split('\n').map(l => {
-    const [cc, dial, nameEn, nameAr, sample] = l.split('|');
-    return { cc, dial, nameEn, nameAr, sample };
-  });
-
-function ccToFlag(cc: string): string {
-  const u = String(cc || 'EG').toUpperCase();
-  if (u.length !== 2) return '🌍';
-  return String.fromCodePoint(0x1F1E6 + u.charCodeAt(0) - 65, 0x1F1E6 + u.charCodeAt(1) - 65);
-}
-
-function localizedCountryName(c: IntlCountry): string {
-  const lc = curLang();
-  if (lc === 'ar') return c.nameAr || c.nameEn;
-  try {
-    const dn = (Intl as any).DisplayNames ? new (Intl as any).DisplayNames([lc === 'zh' ? 'zh-Hans' : lc], { type: 'region' }) : null;
-    const out = dn ? dn.of(c.cc) : '';
-    if (out && out !== c.cc) return out;
-  } catch {}
-  return c.nameEn;
-}
-
-function detectDefaultCountry(): IntlCountry {
-  try {
-    const tz = String((Intl.DateTimeFormat && Intl.DateTimeFormat().resolvedOptions().timeZone) || '').toLowerCase();
-    const tzMap: Record<string, string> = {
-      'africa/cairo': 'EG', 'asia/riyadh': 'SA', 'asia/dubai': 'AE', 'asia/kuwait': 'KW',
-      'asia/qatar': 'QA', 'asia/bahrain': 'BH', 'asia/muscat': 'OM', 'asia/amman': 'JO',
-      'asia/beirut': 'LB', 'asia/baghdad': 'IQ', 'africa/tunis': 'TN', 'africa/algiers': 'DZ',
-      'africa/casablanca': 'MA', 'africa/khartoum': 'SD', 'africa/tripoli': 'LY',
-      'europe/istanbul': 'TR', 'europe/berlin': 'DE', 'europe/paris': 'FR', 'europe/madrid': 'ES',
-      'europe/rome': 'IT', 'europe/london': 'GB', 'europe/moscow': 'RU', 'asia/shanghai': 'CN',
-      'america/new_york': 'US', 'america/los_angeles': 'US', 'america/chicago': 'US',
-      'america/toronto': 'CA', 'america/sao_paulo': 'BR', 'australia/sydney': 'AU'
-    };
-    const byTz = tzMap[tz];
-    if (byTz) {
-      const f = GLOBAL_COUNTRIES.find(c => c.cc === byTz);
-      if (f) return f;
-    }
-    const langTag = String((navigator.languages && navigator.languages[0]) || navigator.language || '');
-    const m = /[-_]([A-Za-z]{2})\b/.exec(langTag);
-    if (m) {
-      const cc = m[1].toUpperCase();
-      const f = GLOBAL_COUNTRIES.find(c => c.cc === cc);
-      if (f) return f;
-    }
-  } catch {}
-  return GLOBAL_COUNTRIES[0];
-}
-
-function countryFromPhone(phone: string, ccHint?: string, dialHint?: string): IntlCountry {
-  if (ccHint) {
-    const f = GLOBAL_COUNTRIES.find(c => c.cc === String(ccHint).toUpperCase());
-    if (f) return f;
-  }
-  const s = String(phone || '').trim();
-  if (s.startsWith('+')) {
-    const byLongDial = [...GLOBAL_COUNTRIES]
-      .sort((a, b) => b.dial.length - a.dial.length)
-      .find(c => s.startsWith(c.dial));
-    if (byLongDial) return byLongDial;
-  }
-  if (dialHint) {
-    const f = GLOBAL_COUNTRIES.find(c => c.dial === dialHint);
-    if (f) return f;
-  }
-  if (/^01[0125]\d{8}$/.test(s)) return GLOBAL_COUNTRIES[0];
-  return detectDefaultCountry();
-}
+const localizedCountryName = (c: IntlCountry) => localizedCountryNameFromData(c, curLang());
 
 let _obCountry: IntlCountry = detectDefaultCountry();
 let _editCountry: IntlCountry = GLOBAL_COUNTRIES[0];
@@ -1263,52 +1066,6 @@ function syncCountryPickBtn(ctx: 'ob' | 'edit') {
   if (nameEl) nameEl.textContent = c.cc;
   if (phEl) phEl.placeholder = c.sample || '1012345678';
 }
-
-function toAsciiDigits(raw: string): string {
-  return String(raw || '')
-    .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
-    .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
-}
-
-function normalizeIntlPhone(raw: string, selectedDial?: string, selectedCc?: string): { e164: string; dial: string; cc: string } | null {
-  let s = toAsciiDigits(raw).replace(/[\s\-().]/g, '');
-  if (!s) return null;
-  if (s.startsWith('00')) s = '+' + s.slice(2);
-  let dial = selectedDial || _obCountry.dial || '+20';
-  let cc = selectedCc || _obCountry.cc || 'EG';
-
-  if (s.startsWith('+')) {
-    const digits = s.slice(1).replace(/\D/g, '');
-    if (digits.length < 7 || digits.length > 15) return null;
-    const matched = [...GLOBAL_COUNTRIES].sort((a, b) => b.dial.length - a.dial.length).find(c => ('+' + digits).startsWith(c.dial));
-    if (matched) {
-      dial = matched.dial;
-      cc = matched.cc;
-      const nat = digits.slice(dial.length - 1).replace(/^0+/, '');
-      if (cc === 'EG' && !/^1[0125]\d{8}$/.test(nat)) return null;
-      return { e164: dial + nat, dial, cc };
-    }
-    return { e164: '+' + digits, dial, cc };
-  }
-
-  let digits = s.replace(/\D/g, '');
-  if (!digits) return null;
-  const dialDigits = dial.replace(/\D/g, '');
-  if (dialDigits && digits.startsWith(dialDigits) && digits.length >= dialDigits.length + 6) {
-    digits = digits.slice(dialDigits.length);
-  }
-  const nat = digits.replace(/^0+/, '');
-  if (cc === 'EG' || dial === '+20') {
-    if (!/^1[0125]\d{8}$/.test(nat)) return null;
-    return { e164: '+20' + nat, dial: '+20', cc: 'EG' };
-  }
-  if (nat.length < 5 || nat.length > 14) return null;
-  const full = dial + nat;
-  const totalDigits = full.replace(/\D/g, '');
-  if (totalDigits.length < 7 || totalDigits.length > 15) return null;
-  return { e164: full, dial, cc };
-}
-
 function setS1Step(step: number) {
   _s1Step = Math.max(1, Math.min(3, step | 0));
   if ($('#e1')) $('#e1').textContent = '';
@@ -1352,6 +1109,7 @@ function validateS1Step(step: number): boolean {
   return true;
 }
 
+if ($('#s1-prev-1')) $('#s1-prev-1').onclick = handleS1Back;
 if ($('#s1-next-1')) $('#s1-next-1').onclick = () => { if (validateS1Step(1)) setS1Step(2); };
 if ($('#s1-prev-2')) $('#s1-prev-2').onclick = () => setS1Step(1);
 if ($('#s1-next-2')) $('#s1-next-2').onclick = () => { if (validateS1Step(2)) setS1Step(3); };
@@ -1594,12 +1352,14 @@ const provHorizSkels = (n = 4) => Array.from({ length: n }, () => `
   </div>`).join('');
 
 let _quotaCdTimer: any = null;
-function openModal(html) {
+function openModal(html: string, opts?: { sheet?: boolean; cls?: string }) {
   closeModal();
   const m = document.createElement('div');
-  m.className = 'md';
+  m.className = 'md' + (opts?.sheet ? ' md-sheet' : '');
   m.id = 'md';
-  m.innerHTML = `<div class="mc"><button class="mx mx-back" data-a="x" type="button" aria-label="${esc(t('back_aria'))}" title="${esc(t('back_aria'))}">${ic('back', 19)}</button>${html}</div>`;
+  const mcCls = 'mc' + (opts?.cls ? ' ' + opts.cls : '');
+  const grab = opts?.sheet ? '<div class="sheet-grab" aria-hidden="true"><i></i></div>' : '';
+  m.innerHTML = `<div class="${mcCls}">${grab}<button class="mx mx-back" data-a="x" type="button" aria-label="${esc(t('back_aria'))}" title="${esc(t('back_aria'))}">${ic('back', 19)}</button>${html}</div>`;
   m.addEventListener('click', e => { if (e.target === m) closeModal(); });
   document.body.appendChild(m);
   if (typeof enhanceVoiceInputs === 'function') enhanceVoiceInputs(m);
@@ -2436,7 +2196,7 @@ VIEWS['الرئيسية'] = () => {
     </div>
 
     <div class="hero2">
-      <input id="hs" placeholder="${esc(t('search_home_ph'))}" autocomplete="off">
+      <input id="hs" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" data-lpignore="true" data-form-type="other" placeholder="${esc(t('search_home_ph'))}">
       <button class="btn coral" type="button" data-a="search">${ic('search', 18)} ${esc(t('search_btn'))}</button>
     </div>
 
@@ -2658,7 +2418,7 @@ VIEWS['مقدمو الخدمة'] = () => `
     </div>
   </div>
   <div class="hero2" style="margin-bottom:12px">
-    <input id="ps-q" value="${esc(qS)}" placeholder="${esc(t('pro_search_ph'))}" autocomplete="off">
+    <input id="ps-q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" data-lpignore="true" data-form-type="other" value="${esc(qS)}" placeholder="${esc(t('pro_search_ph'))}">
   </div>
   <div class="fq">
     ${chipBtn(catF < 0, 'pf', -1, t('all_specs_chip'))}
@@ -2842,7 +2602,7 @@ let _mvTab: 'all' | 'img' | 'link' | 'loc' | 'audio' = 'all';
 let _cpReply: any = null;
 let _cpEdit: any = null;
 let _cpPend: string[] = [];
-let _cpAu: any = null, _cpAuId = '', _cpRate = 1;
+let _cpAu: any = null, _cpAuId = '', _cpRate = 1, _cpAuWantPlay = false;
 let _rec: any = null;
 let _shareData: any = null;
 let _chSearchOpen = false, _chSearchQ = '', _chSearchIdx = 0;
@@ -2867,7 +2627,7 @@ function cpIsLongMsg(raw: any): boolean {
 }
 function cpCollapseExpandedMsg(wrap: HTMLElement | null) {
   if (!wrap || !wrap.classList.contains('is-open')) return;
-  const bb = wrap.closest('.bb[data-mid]') as HTMLElement | null;
+  const bb = wrap.closest('[data-mid]') as HTMLElement | null;
   const mid = bb?.dataset?.mid || '';
   if (mid) _expandedMids.delete(mid);
   const inEl = wrap.querySelector('.mtxt-in') as HTMLElement | null;
@@ -2896,11 +2656,29 @@ function measureCmHeight(cm: HTMLTextAreaElement, rawVal: string): { h: number; 
 }
 function syncComposerViewport() {
   const bx = $('#cbox') as HTMLElement | null;
-  if (!bx) return;
-  if (_cmExpanded && window.visualViewport) {
-    bx.style.setProperty('--cm-vv-h', Math.round(window.visualViewport.height) + 'px');
+  const vv = window.visualViewport;
+  if (bx) {
+    if (_cmExpanded && vv) {
+      bx.style.setProperty('--cm-vv-h', Math.round(vv.height) + 'px');
+    } else {
+      bx.style.removeProperty('--cm-vv-h');
+    }
+  }
+  const rootEl = document.documentElement;
+  if (cur === 'محادثة' && vv && window.innerWidth < 900) {
+    const kbdOpen = window.innerHeight - vv.height > 90;
+    rootEl.style.setProperty('--chat-vv-h', Math.round(vv.height) + 'px');
+    rootEl.style.setProperty('--chat-vv-top', Math.max(0, Math.round(vv.offsetTop)) + 'px');
+    const shellEl = $('#shell');
+    if (shellEl) shellEl.classList.toggle('kbd-open', kbdOpen);
+    if (kbdOpen && document.activeElement?.id === 'cm') {
+      const th = $('#thr') as HTMLElement | null;
+      if (th) requestAnimationFrame(() => { th.scrollTop = th.scrollHeight; });
+    }
   } else {
-    bx.style.removeProperty('--cm-vv-h');
+    rootEl.style.removeProperty('--chat-vv-h');
+    rootEl.style.removeProperty('--chat-vv-top');
+    $('#shell')?.classList.remove('kbd-open');
   }
 }
 function cpApplyExpandedUI() {
@@ -3138,10 +2916,7 @@ function cpDealCardHtml(deal: any, dealTrId = '', dealTrp?: { show: boolean; on:
       </div>
     </div>
     ${deal.note ? `<div class="dm-note">${ic('shieldCheck', 13)} <span${trAttr(2)}>${esc(dispNote)}</span></div>` : ''}
-    <div class="dm-foot">
-      ${dealTrId && dealTrp ? trBtnHtml(dealTrId, dealTrp, 'in-msg') : ''}
-      <button class="dm-copy" type="button" data-a="copyDeal" data-copy="${esc(rawText)}">${ic('copy', 12)} ${esc(t('dl_copy_btn'))}</button>
-    </div>
+    ${dealTrId && dealTrp ? `<div class="dm-foot">${trBtnHtml(dealTrId, dealTrp, 'in-msg')}</div>` : ''}
   </div>`;
 }
 function cpFormatMsgHtml(txt: string): string {
@@ -4007,7 +3782,7 @@ function bubHtml(m: any, idx = -1, chatObj?: any) {
     const capTrp = capParts.length ? trPrep(capId, capParts) : { show: false, on: false, disp: [''] };
     const cap = m[1] ? `<div class="bb mcap ${side}"><span class="tr-target" data-trid="${esc(capId)}" data-tridx="0" data-tr-fmt="msg">${cpFormatMsgHtml(capTrp.disp[0])}</span><div class="tr-msg-foot">${trBtnHtml(capId, capTrp, 'in-msg')}${time}</div></div>` : '';
     return `<div class="mg ${side}"${mAttr}>${rqHtml(d.replyTo && d.replyTo.text && capParts.length > 1 ? capTrp.disp[1] : undefined, capParts.length > 1 ? capId : '', 1)}
-      <div class="glow"><div class="gl gl${imgs.length}">${imgs.map(u => `<img src="${esc(u)}" alt="${esc(t('msg_img_alt'))}" data-a="zoom" loading="lazy">`).join('')}</div>
+      <div class="glow"><div class="gl gl${imgs.length}">${imgs.map(u => `<img src="${esc(u)}" alt="${esc(t('msg_img_alt'))}" data-a="zoom" loading="eager" decoding="async">`).join('')}</div>
       ${m[1] ? '' : `<small class="gt">${esc(m[2] || '')}${chk}</small>`}</div>
       ${cap}${cpReactChipsHtml(d)}</div>`;
   }
@@ -4016,10 +3791,10 @@ function bubHtml(m: any, idx = -1, chatObj?: any) {
   if (deal) {
     const dealTrId = `deal_${id || sig}`;
     const dealTrp = trPrep(dealTrId, [deal.title, deal.when, deal.note || '']);
-    return `<div class="bb bb-deal ${side}"${mAttr}>${rqHtml()}
+    return `<div class="mg mg-t ${side}"${mAttr}><div class="bb bb-deal ${side}">${rqHtml()}
       ${cpDealCardHtml(deal, dealTrId, dealTrp)}
-      ${time}${cpReactChipsHtml(d)}
-    </div>`;
+      ${time}
+    </div>${cpReactChipsHtml(d)}</div>`;
   }
 
   const urls = m[1] ? cpExtractUrls(m[1]) : [];
@@ -4039,11 +3814,11 @@ function bubHtml(m: any, idx = -1, chatObj?: any) {
         <button class="mtxt-more" type="button" data-a="msgMore" data-mid="${esc(id)}"><span class="mtxt-m-ic">${ic('down', 12)}</span><span class="mtxt-m-lbl">${esc(t(isOpen ? 'msg_read_less' : 'msg_read_more'))}</span></button>
       </div>`
     : `<span class="mtxt tr-target" data-trid="${esc(msgTrId)}" data-tridx="0" data-tr-fmt="msg">${cpFormatMsgHtml(msgTrp.disp[0])}</span>`;
-  return `<div class="bb ${side}${lpHtml ? ' has-lp' : ''}"${mAttr}>${rqDisp}
+  return `<div class="mg mg-t ${side}"${mAttr}><div class="bb ${side}${lpHtml ? ' has-lp' : ''}">${rqDisp}
   ${bodyHtml}
   ${lpHtml}
-  ${msgTrp.show ? `<div class="tr-msg-foot">${trBtnHtml(msgTrId, msgTrp, 'in-msg')}${time}</div>` : time}${cpReactChipsHtml(d)}
-</div>`;
+  ${msgTrp.show ? `<div class="tr-msg-foot">${trBtnHtml(msgTrId, msgTrp, 'in-msg')}${time}</div>` : time}
+</div>${cpReactChipsHtml(d)}</div>`;
 }
 
 /* تفتيت النانو المتدرج (Telegram Nano-Slice Disintegration) بسرعة متوازنة وواضحة للعين */
@@ -4490,7 +4265,20 @@ function cpRenderThread(c: any, removed: string[] = []) {
     if (!keepIds.has(id) && node.dataset.dissolving !== '1') node.remove();
   });
 
-  if (near && !removed.length) th.scrollTop = th.scrollHeight;
+  if (near && !removed.length) {
+    th.scrollTop = th.scrollHeight;
+    th.querySelectorAll('img').forEach((im: any) => {
+      if (!im.complete && !im._pinBound) {
+        im._pinBound = true;
+        im.addEventListener('load', () => {
+          const curTh = $('#thr');
+          if (curTh && curTh.scrollHeight - curTh.scrollTop - curTh.clientHeight < 260) {
+            curTh.scrollTop = curTh.scrollHeight;
+          }
+        }, { once: true });
+      }
+    });
+  }
   cpAuSync();
   cpHydrateLinkCards();
 }
@@ -4567,7 +4355,7 @@ function cpSyncTopHeader(c: any) {
         ts.className = 'top-smart-search';
         ts.innerHTML = `<button class="tss-bk" type="button" data-a="chsearch" aria-label="${esc(t('close_search'))}">${ic('back', 18)}</button>
           <span class="tss-ic" aria-hidden="true">${ic('search', 16)}</span>
-          <input id="ch-search-in" value="${esc(_chSearchQ)}" placeholder="${esc(t('chat_search_ph'))}" autocomplete="off">
+          <input id="ch-search-in" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" data-lpignore="true" data-form-type="other" value="${esc(_chSearchQ)}" placeholder="${esc(t('chat_search_ph'))}">
           <small id="ch-search-cnt" class="tss-cnt"></small>
           <button class="tss-clr" id="ch-search-clr" type="button" data-a="chSearchClr" aria-label="${esc(t('clear_search'))}" style="display:${_chSearchQ ? 'inline-flex' : 'none'}">${ic('x', 13)}</button>
           <div class="tss-nav">
@@ -4623,9 +4411,8 @@ function syncOtpMeter(row: HTMLElement | null) {
 }
 
 function cpLockScreenHtml(c: any) {
-  const tp = _otpReveal ? 'text' : 'password';
   const revCls = _otpReveal ? ' is-revealed' : '';
-  const boxes = Array.from({ length: 6 }, (_, i) => `<input class="otp-box${revCls}" type="${tp}" maxlength="1" data-idx="${i}" data-a="otpkey" autocomplete="off" inputmode="text" aria-label="${esc(t('otp_box_aria', { n: i + 1 }))}">`).join('');
+  const boxes = Array.from({ length: 6 }, (_, i) => `<input class="otp-box${revCls}" type="text" maxlength="1" data-idx="${i}" data-a="otpkey" autocomplete="one-time-code" data-lpignore="true" data-form-type="other" autocapitalize="off" spellcheck="false" inputmode="text" aria-label="${esc(t('otp_box_aria', { n: i + 1 }))}">`).join('');
   const pips = Array.from({ length: 6 }, () => `<i class="otp-pip" aria-hidden="true"></i>`).join('');
   const visTxt = _otpReveal ? t('lock_hide') : t('lock_show');
   return `<div class="lockscr">
@@ -4981,7 +4768,7 @@ VIEWS['اللغة'] = () => {
     </section>
     <div class="lang-search-wrap">
       ${ic('search', 18)}
-      <input id="lang-q" type="search" value="${esc(_langHubQ)}" placeholder="${esc(t('lang_search_ph'))}" autocomplete="off">
+      <input id="lang-q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" data-lpignore="true" data-form-type="other" value="${esc(_langHubQ)}" placeholder="${esc(t('lang_search_ph'))}">
     </div>
     <div class="lang-grid" id="lang-grid-host">
       ${renderLangCardsGrid(_langHubQ)}
@@ -5106,7 +4893,7 @@ function resHTML() {
     ((R.provs.length || xp.length) ? secH(t('s_provs_h')) + `<div class="list">${[...R.provs, ...xp].map(o => provCard(o.p, o.i)).join('')}</div>` : '') +
     ((R.reqs.length || xr.length) ? secH(t('s_reqs_h')) + `<div class="list">${[...R.reqs, ...xr].sort((a, b) => reqStatusRank(a) - reqStatusRank(b)).map(reqCard).join('')}</div>` : '');
 }
-VIEWS['بحث'] = () => `<div class="hero2"><input id="hs" value="${esc(SQ)}" placeholder="${esc(t('search_page_ph'))}" autocomplete="off"><button class="btn coral" type="button" data-a="search" aria-label="${esc(t('search_btn'))}">${ic('search', 18)}</button></div><div id="sres">${resHTML()}</div>`;
+VIEWS['بحث'] = () => `<div class="hero2"><input id="hs" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" data-lpignore="true" data-form-type="other" value="${esc(SQ)}" placeholder="${esc(t('search_page_ph'))}"><button class="btn coral" type="button" data-a="search" aria-label="${esc(t('search_btn'))}">${ic('search', 18)}</button></div><div id="sres">${resHTML()}</div>`;
 
 /* ====== الدردشة الحقيقية 100% على Firestore (بدون أي ردود وهمية) ====== */
 let _cUnsub: any = null, _mUnsubs: Record<string, any> = {};
@@ -5580,11 +5367,14 @@ async function sendMsg(o: any) {
     _cmExpanded = false;
     cpSetDraft(c.cid, '');
     if (inp) {
+      const wasFocused = document.activeElement === inp;
       inp.value = '';
       inp._typedByHand = false;
       cpApplyExpandedUI();
       if (typeof syncChatComposerUI === 'function') syncChatComposerUI();
-      inp.focus();
+      if (wasFocused || window.innerWidth >= 900) {
+        requestAnimationFrame(() => { try { inp.focus({ preventScroll: true }); } catch { inp.focus(); } });
+      }
     }
   }
   const reply = _cpReply;
@@ -5605,9 +5395,9 @@ async function sendMsg(o: any) {
   if (reply) data.replyTo = { id: reply.id, name: reply.name, text: reply.text };
   const single = imgUrls.length === 1 ? imgUrls[0] : '';
 
-  /* عرض فوري للرسالة المرسلة دائماً عند الإرسال أو اختيار الأسئلة السريعة */
+  /* عرض فوري للرسالة المرسلة بدون انتظار الشبكة مع ضمان ثبات ارتفاع الحاويات */
   const th = $('#thr');
-  const shouldOpt = !c.existsOnServer || !(c.m && c.m.length);
+  const shouldOpt = !c.existsOnServer || !(c.m && c.m.length) || !!audioUrl || !!imgUrls.length;
   if (th) {
     const hero = th.querySelector('.chero');
     if (hero) hero.remove();
@@ -5672,6 +5462,7 @@ async function sendMsg(o: any) {
     markChatSeen(c);
   } catch (e: any) {
     console.error('sendMsg error:', e);
+    $('#thr')?.querySelectorAll(':scope > [data-sig]:not([data-mid])').forEach((n: any) => n.remove());
     toast('معرفناش نبعت الرسالة (' + (e?.code || 'تأكد من الاتصال') + ')');
   }
 }
@@ -6218,9 +6009,9 @@ const A: any = {
       await db.collection('requests').doc(rid).update({ status: 'accepted', acceptedProviderId: oid, updatedAt: SVT() });
       const raw = RAWR.find((x: any) => x.id === rid);
       if (raw) { raw.status = 'accepted'; raw.acceptedProviderId = oid; rebuildReq(); }
-      toast('مبروك الاتفاق! تقدر تراسله دلوقتي، ولما تخلصوا أكدوا الانتهاء انتم الاتنين.');
+      toast('تم قبول العرض ✓ تقدر تبدأ التواصل دلوقتي.');
     } catch (e) {
-      toast('معرفناش نأكد قبول العرض (' + (e.code || 'خطأ') + ')');
+      toast('تعذّر قبول العرض (' + (e.code || 'خطأ') + ')');
     }
   },
 
@@ -6229,7 +6020,7 @@ const A: any = {
     const r = REQS.find(x => x.id === rid);
     if (!r || !db || !user) return;
     if (!isProviderLinkedToReq(r, user.uid)) return toast('مش محدد منفّذ للطلب ده.');
-    if (r.providerDone) return toast('أكدت إنهاء الشغلانة دي بالفعل ✓');
+    if (r.providerDone) return toast('تم تأكيد الانتهاء بالفعل ✓');
     if (b) b.disabled = true;
     try {
       await db.collection('requests').doc(r.id).update({ providerDone: true, updatedAt: SVT() });
@@ -6652,11 +6443,11 @@ const A: any = {
       const cnt = getWarnCount(warnTargetUid);
       toast(cnt >= 3
         ? t('warn_done_pub_toast', { p: warnPeopleTxt(cnt) })
-        : 'اتسجلت علامتك بأمان ✓ (تظهر للعلن لو أكّد عليها 3 أشخاص مختلفين)');
+        : 'تم تسجيل التقييم بأمان ✓');
     } catch (e: any) {
       toast(e && e.code === 'permission-denied'
-        ? 'لازم الطرفين يأكدوا انتهاء الشغلانة الأول (وتكون القواعد محدثة على Firebase) قبل الإبلاغ.'
-        : ('معرفناش نحفظ علامة التحذير (' + (e?.code || 'تأكد من الاتصال') + ')'));
+        ? 'يتطلب تأكيد الانتهاء من الطرفين أولاً.'
+        : ('تعذّر حفظ التقييم (' + (e?.code || 'خطأ') + ')'));
     } finally {
       if (btn) btn.disabled = false;
     }
@@ -7170,7 +6961,7 @@ const A: any = {
     finally { b.disabled = false; b.classList.remove('is-sending'); }
   },
   msgMore(b: any) {
-    const bb = b?.closest?.('.bb[data-mid]') as HTMLElement | null;
+    const bb = b?.closest?.('[data-mid]') as HTMLElement | null;
     const wrap = b?.closest?.('.mtxt-wrap') as HTMLElement | null;
     if (!wrap) return;
     const mid = bb?.dataset?.mid || b?.dataset?.mid || '';
@@ -7459,7 +7250,6 @@ function cpOpenCtx(id: string, m: any, anchor: any) {
   const subItems = isLoc ? '' : [
     `<button class="tg-subbtn" type="button" data-a="mreply" ${ex}>${ic('reply', 17)}<span>${esc(t('ctx_reply'))}</span></button>`,
     cpCanEditMsg(m) ? `<button class="tg-subbtn" type="button" data-a="medit" ${ex}>${ic('edit', 17)}<span>${esc(t('edit_btn'))}</span></button>` : '',
-    m[1] ? `<button class="tg-subbtn" type="button" data-a="mcopy" ${ex}>${ic('copy', 17)}<span>${esc(t('ctx_copy'))}</span></button>` : '',
     m[1] && !isVoice ? `<button class="tg-subbtn" type="button" data-a="mtranslate" ${ex}>${ic('translate', 17)}<span>${esc(t('ctx_translate'))}</span></button>` : '',
     `<button class="tg-subbtn" type="button" data-a="${isThisPinned ? 'mpinx' : 'mpin'}" ${ex}>${ic('pinMsg', 17)}<span>${esc(t(isThisPinned ? 'ctx_unpin' : 'ctx_pin'))}</span></button>`
   ].filter(Boolean).join('');
@@ -7690,7 +7480,7 @@ function cpPinSetup(targetCid = '', mode: 'lock' | 'change' = 'lock') {
   _pinSetupMode = mode;
   _otpReveal = false;
   const mkOtp = (id: string, label: string) => {
-    const bx = Array.from({ length: 6 }, (_, i) => `<input class="otp-box" type="password" maxlength="1" data-grp="${id}" data-idx="${i}" data-a="otpkey" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text" aria-label="${label} ${i + 1}">`).join('');
+    const bx = Array.from({ length: 6 }, (_, i) => `<input class="otp-box" type="text" maxlength="1" data-grp="${id}" data-idx="${i}" data-a="otpkey" autocomplete="one-time-code" data-lpignore="true" data-form-type="other" autocapitalize="off" spellcheck="false" inputmode="text" aria-label="${label} ${i + 1}">`).join('');
     return `<label class="otp-label">${label}</label><div class="otp-row" data-grp="${id}">${bx}</div>`;
   };
   openModal(`<h2 style="display:flex;align-items:center;gap:10px">${cpVaultEmblemSvg(34)} ${esc(t(mode === 'change' ? 'pin_setup_chg' : 'pin_setup_new_t'))}</h2>
@@ -7734,56 +7524,79 @@ async function cpStartRec() {
   }
   if (!navigator.mediaDevices || !(window as any).MediaRecorder) return toast('المتصفح ده مش بيدعم التسجيل الصوتي.');
   let stream: MediaStream;
-  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
-  catch (e) { return toast('محتاج تسمح باستخدام الميكروفون علشان تسجل رسالة صوتية.'); }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } as any
+    });
+  } catch {
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    catch (e) { return toast('محتاج تسمح باستخدام الميكروفون علشان تسجل رسالة صوتية.'); }
+  }
   const MR: any = (window as any).MediaRecorder;
   const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'].find(t => MR.isTypeSupported(t)) || '';
   let mr: any;
   try { mr = new MR(stream, mime ? { mimeType: mime, audioBitsPerSecond: 24000 } : { audioBitsPerSecond: 24000 }); }
   catch (e) { stream.getTracks().forEach(t => t.stop()); return toast('معرفناش نبدأ التسجيل.'); }
-  const r: any = { mr, stream, chunks: [], t0: Date.now(), paused: false, pausedAt: 0, pausedTotal: 0, peaks: [], live: [], mime: mr.mimeType || mime || 'audio/webm', send: false };
+  const r: any = { mr, stream, chunks: [], t0: Date.now(), paused: false, pausedAt: 0, pausedTotal: 0, peaks: [], live: [], mime: mr.mimeType || mime || 'audio/webm', send: false, lastTickAt: 0, raf: 0 };
   mr.ondataavailable = (e: any) => { if (e.data && e.data.size) r.chunks.push(e.data); };
   mr.onstop = () => cpRecFinish(r);
   try {
     const AC = (window as any).AudioContext || (window as any).webkitAudioContext;
     r.ctx = new AC();
+    if (r.ctx && typeof r.ctx.resume === 'function') await r.ctx.resume().catch(() => {});
     const src = r.ctx.createMediaStreamSource(stream);
     r.an = r.ctx.createAnalyser();
     r.an.fftSize = 256;
+    r.an.smoothingTimeConstant = 0.35;
     src.connect(r.an);
     r.buf = new Uint8Array(r.an.fftSize);
   } catch (e) {}
   _rec = r;
-  mr.start(250);
+  mr.start(60);
   const cw = $('#cwrap');
   if (cw) { cw.classList.add('recording'); cw.classList.remove('is-paused'); }
   const rt = $('#rec-t');
   if (rt) rt.textContent = '0:00';
   const rp = $('#rec-p');
   if (rp) { rp.classList.remove('paused'); rp.innerHTML = ic('pause', 16); }
-  document.querySelectorAll('#rec-w i').forEach((b: any) => { b.style.height = '12%'; });
-  r.tick = setInterval(() => cpRecTick(r), 90);
+  document.querySelectorAll('#rec-w i').forEach((b: any) => { b.style.height = '10%'; });
+  const loop = (ts: number) => {
+    if (_rec !== r) return;
+    if (!r.lastTickAt || ts - r.lastTickAt >= 35) {
+      r.lastTickAt = ts;
+      cpRecTick(r);
+    }
+    r.raf = requestAnimationFrame(loop);
+  };
+  r.raf = requestAnimationFrame(loop);
 }
 
 function cpRecTick(r: any) {
   if (!r || r.paused) return;
   const sec = Math.max(0, (Date.now() - r.t0 - (r.pausedTotal || 0)) / 1000);
-  let lvl = 0.12 + Math.random() * 0.1;
+  let lvl = 0.06;
   if (r.an) {
+    if (r.ctx && r.ctx.state === 'suspended') r.ctx.resume().catch(() => {});
     r.an.getByteTimeDomainData(r.buf);
-    let s = 0;
-    for (let i = 0; i < r.buf.length; i++) { const v = (r.buf[i] - 128) / 128; s += v * v; }
-    lvl = Math.min(1, Math.sqrt(s / r.buf.length) * 4);
+    let s = 0, pk = 0;
+    for (let i = 0; i < r.buf.length; i++) {
+      const v = Math.abs((r.buf[i] - 128) / 128);
+      s += v * v;
+      if (v > pk) pk = v;
+    }
+    const rms = Math.sqrt(s / r.buf.length);
+    const sig = rms * 0.65 + pk * 0.35;
+    lvl = sig < 0.012 ? 0.06 : Math.min(1, 0.06 + Math.pow((sig - 0.012) / 0.22, 0.72) * 0.94);
   }
   r.peaks.push(lvl);
   r.live.push(lvl);
   if (r.live.length > 44) r.live.shift();
-  const t = $('#rec-t');
-  if (t) t.textContent = fmtDur(sec);
+  const tEl = $('#rec-t');
+  if (tEl) tEl.textContent = fmtDur(sec);
   const bars = document.querySelectorAll('#rec-w i');
   bars.forEach((b: any, i: number) => {
     const v = r.live[r.live.length - bars.length + i];
-    b.style.height = Math.max(10, Math.round((v || 0) * 100)) + '%';
+    b.style.height = Math.max(8, Math.round((v || 0) * 100)) + '%';
   });
   if (sec >= 120) cpStopRec(true);
 }
@@ -7794,7 +7607,8 @@ function cpStopRec(send: boolean) {
   _rec = null;
   r.send = send;
   if (r.paused && r.pausedAt) { r.pausedTotal += Date.now() - r.pausedAt; r.paused = false; }
-  clearInterval(r.tick);
+  if (r.raf) { cancelAnimationFrame(r.raf); r.raf = 0; }
+  if (r.tick) clearInterval(r.tick);
   const cw = $('#cwrap');
   if (cw) cw.classList.remove('is-paused');
   try {
@@ -7806,6 +7620,10 @@ function cpStopRec(send: boolean) {
 function cpCancelRec() { if (_rec) cpStopRec(false); }
 
 function cpRecFinish(r: any) {
+  if (!r || r._done) return;
+  r._done = true;
+  if (r.raf) { cancelAnimationFrame(r.raf); r.raf = 0; }
+  if (r.tick) { clearInterval(r.tick); r.tick = 0; }
   try { r.stream.getTracks().forEach((t: any) => t.stop()); } catch (e) {}
   try { if (r.ctx) r.ctx.close(); } catch (e) {}
   const cw = $('#cwrap');
@@ -7901,7 +7719,6 @@ Object.assign(A, {
   otpEye() {
     _otpReveal = !_otpReveal;
     document.querySelectorAll('.otp-box').forEach((inp: any) => {
-      inp.type = _otpReveal ? 'text' : 'password';
       inp.classList.toggle('is-revealed', _otpReveal);
     });
     document.querySelectorAll('.otp-eye, .otp-reveal-pill').forEach((btn: any) => {
@@ -7930,12 +7747,6 @@ Object.assign(A, {
       if (b.dataset.veilHtml) b.innerHTML = b.dataset.veilHtml;
       b.title = t('reveal_show_tip');
     }
-  },
-  async copyDeal(b: any) {
-    const txt = b?.dataset?.copy || '';
-    if (!txt) return;
-    try { await navigator.clipboard.writeText(txt); toast('اتنسخت تفاصيل الاتفاق ✓'); }
-    catch { toast('انسخ الاتفاق من الشات.'); }
   },
   openSide() {
     $('#shell')?.classList.remove('closed');
@@ -8046,18 +7857,26 @@ Object.assign(A, {
     const src = m && m[5] && safeAudioUrl(m[5].audio);
     if (!src) return;
     if (_cpAu && _cpAuId === id) {
-      if (_cpAu.paused) _cpAu.play().catch(() => {}); else _cpAu.pause();
+      if (_cpAuWantPlay || !_cpAu.paused) {
+        _cpAuWantPlay = false;
+        _cpAu.pause();
+      } else {
+        _cpAuWantPlay = true;
+        if (_cpAu.ended || (_cpAu.duration && _cpAu.currentTime >= _cpAu.duration - 0.05)) _cpAu.currentTime = 0;
+        _cpAu.play().catch(() => { _cpAuWantPlay = false; toast('معرفناش نشغل التسجيل ده.'); cpAuSync(); });
+      }
       return cpAuSync();
     }
     if (_cpAu) { try { _cpAu.pause(); } catch (e) {} }
+    _cpAuWantPlay = true;
     _cpAu = new Audio(src);
     _cpAuId = id;
     _cpAu.playbackRate = _cpRate;
     _cpAu.ontimeupdate = cpAuSync;
-    _cpAu.onplay = cpAuSync;
-    _cpAu.onpause = cpAuSync;
-    _cpAu.onended = () => { if (_cpAu) _cpAu.currentTime = 0; cpAuSync(); };
-    _cpAu.play().catch(() => toast('معرفناش نشغل التسجيل ده.'));
+    _cpAu.onplay = () => { _cpAuWantPlay = true; cpAuSync(); };
+    _cpAu.onpause = () => { _cpAuWantPlay = false; cpAuSync(); };
+    _cpAu.onended = () => { _cpAuWantPlay = false; if (_cpAu) _cpAu.currentTime = 0; cpAuSync(); };
+    _cpAu.play().catch(() => { _cpAuWantPlay = false; toast('معرفناش نشغل التسجيل ده.'); cpAuSync(); });
     cpAuSync();
   },
   vseek(b: any) {
@@ -8185,11 +8004,6 @@ Object.assign(A, {
     _cpReply = { id: m[4], name: m[0] ? t('msg_you') : c.w, text: cpPreview(m).slice(0, 90) };
     cpRedrawComposer();
     const i = $('#cm'); if (i) i.focus();
-  },
-  mcopy(b: any) {
-    const m = cpFindMsg(b.dataset.mid);
-    cpCloseCtx(); closeModal();
-    if (m && m[1] && navigator.clipboard) navigator.clipboard.writeText(m[1]).catch(() => {});
   },
   creplyx() { _cpReply = null; cpRedrawComposer(); },
   rqgo(b: any) {
@@ -8569,50 +8383,98 @@ Object.assign(A, {
           <span class="cc-dial">${l.code === active ? '✓' : esc(l.code.toUpperCase())}</span>
         </button>`).join('')}
       </div>
-    `);
+    `, { sheet: true, cls: 'lang-sheet' });
   },
   pickCountry(b: any) {
     const ctx = (b?.dataset?.ctx === 'edit' ? 'edit' : 'ob') as 'ob' | 'edit';
     const curC = ctx === 'edit' ? _editCountry : _obCountry;
-    if (ctx === 'edit') {
-      closeModal();
-    }
-    const renderRows = (q: string) => {
-      const s = String(q || '').trim().toLowerCase();
-      const hits = GLOBAL_COUNTRIES.filter(c => {
-        if (!s) return true;
-        const locN = localizedCountryName(c).toLowerCase();
-        return locN.includes(s) || c.nameEn.toLowerCase().includes(s) || c.nameAr.includes(s) || c.cc.toLowerCase().includes(s) || c.dial.includes(s);
-      });
-      if (!hits.length) return `<div style="padding:18px;text-align:center;color:var(--muted);font-size:.86rem">${esc(t('s1_cc_empty'))}</div>`;
-      return hits.map(c => `<button class="cc-row ${c.cc === curC.cc ? 'on' : ''}" type="button" data-a="chooseCountry" data-ctx="${ctx}" data-cc="${esc(c.cc)}">
-        <span class="cc-row-l"><span class="cc-flag">${ccToFlag(c.cc)}</span><span class="cc-title">${esc(localizedCountryName(c))}</span></span>
-        <span class="cc-dial">${esc(c.dial)}</span>
+    $('#cc-page')?.remove();
+    const renderCards = (q: string) => {
+      const hits = searchWorldCountries(q, curLang());
+      const cntEl = $('#cc-cnt');
+      if (cntEl) cntEl.textContent = t('s1_cc_count', { n: hits.length });
+      if (!hits.length) return `<div class="cc-empty">${ic('globe', 30)}<span>${esc(t('s1_cc_empty'))}</span></div>`;
+      return hits.map(c => `<button class="cc-card ${c.cc === curC.cc ? 'on' : ''}" type="button" data-a="chooseCountry" data-ctx="${ctx}" data-cc="${esc(c.cc)}">
+        <span class="cc-card-cover">
+          <span class="cc-card-fbk">${ic('globe', 24)}<small>${esc(c.landTitle || localizedCountryName(c))}</small></span>
+          <img src="${esc(c.img)}" alt="${esc(c.landTitle || localizedCountryName(c))}" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+          <span class="cc-pill-cc">${ccToFlag(c.cc)} ${esc(c.cc)}</span>
+          <span class="cc-pill-dial ltr">${esc(c.dial)}</span>
+          ${c.cc === curC.cc ? `<span class="cc-pill-chk" aria-hidden="true">${ic('check', 13)}</span>` : ''}
+        </span>
+        <span class="cc-card-meta">
+          <strong class="cc-card-name">${esc(localizedCountryName(c))}</strong>
+          <small class="cc-card-land">${esc(c.landTitle || '')}</small>
+        </span>
       </button>`).join('');
     };
-    openModal(`
-      <h2>${esc(t('s1_cc_pick'))}</h2>
-      <div class="cc-search-wrap"><input id="cc-search-in" type="search" placeholder="${esc(t('s1_cc_search'))}" autocomplete="off"></div>
-      <div class="cc-modal-list" id="cc-modal-list">${renderRows('')}</div>
-    `);
-    const inp = $('#cc-search-in') as HTMLInputElement | null;
-    const list = $('#cc-modal-list');
-    if (inp && list) {
-      inp.addEventListener('input', () => { list.innerHTML = renderRows(inp.value); });
-      setTimeout(() => inp.focus(), 60);
+    const pg = document.createElement('div');
+    pg.className = 'cc-page';
+    pg.id = 'cc-page';
+    pg.setAttribute('role', 'dialog');
+    pg.setAttribute('aria-modal', 'true');
+    pg.setAttribute('aria-label', t('s1_cc_pick'));
+    pg.innerHTML = `
+      <header class="cc-page-top">
+        <button class="btn sq" id="cc-back" type="button" aria-label="${esc(t('back_aria'))}" title="${esc(t('back_aria'))}">${ic('back', 20)}</button>
+        <div class="cc-page-head">
+          <h2>${esc(t('s1_cc_pick'))}</h2>
+          <span class="cc-cnt" id="cc-cnt">${esc(t('s1_cc_count', { n: GLOBAL_COUNTRIES.length }))}</span>
+        </div>
+      </header>
+      <div class="cc-page-search">
+        <span class="cc-search-ic" aria-hidden="true">${ic('search', 17)}</span>
+        <input id="cc-search-in" type="search" inputmode="search" enterkeyhint="search" placeholder="${esc(t('s1_cc_search'))}" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other">
+        <button class="cc-search-clr" id="cc-search-clr" type="button" hidden aria-label="${esc(t('clear_search'))}">${ic('x', 13)}</button>
+      </div>
+      <div class="cc-page-body">
+        <div class="cc-grid" id="cc-grid">${renderCards('')}</div>
+      </div>`;
+    document.body.appendChild(pg);
+    const grid = $('#cc-grid');
+    if (grid) {
+      grid.addEventListener('error', (ev: any) => {
+        const img = ev?.target;
+        if (img && img.tagName === 'IMG') {
+          img.style.display = 'none';
+          img.closest('.cc-card')?.classList.add('img-err');
+        }
+      }, true);
+      grid.addEventListener('load', (ev: any) => {
+        const img = ev?.target;
+        if (img && img.tagName === 'IMG') img.closest('.cc-card')?.classList.add('img-ok');
+      }, true);
     }
+    const backBtn = $('#cc-back');
+    if (backBtn) backBtn.onclick = () => pg.remove();
+    const inp = $('#cc-search-in') as HTMLInputElement | null;
+    const clr = $('#cc-search-clr') as HTMLButtonElement | null;
+    if (inp && grid) {
+      const applyFilter = () => {
+        if (clr) clr.hidden = !inp.value;
+        grid.innerHTML = renderCards(inp.value);
+      };
+      inp.addEventListener('input', applyFilter);
+      if (clr) clr.onclick = () => { inp.value = ''; applyFilter(); inp.focus(); };
+      if (window.innerWidth >= 900) setTimeout(() => inp.focus(), 60);
+    }
+    if (typeof syncBackTrap === 'function') syncBackTrap();
   },
   chooseCountry(b: any) {
     const ctx = (b?.dataset?.ctx === 'edit' ? 'edit' : 'ob') as 'ob' | 'edit';
     const cc = String(b?.dataset?.cc || 'EG').toUpperCase();
-    const found = GLOBAL_COUNTRIES.find(c => c.cc === cc) || GLOBAL_COUNTRIES[0];
+    const found = getCountryByCc(cc);
+    $('#cc-page')?.remove();
     if (ctx === 'edit') {
       _editCountry = found;
-      closeModal();
-      A.edit();
+      if ($('#pep-cc-btn')) {
+        syncCountryPickBtn('edit');
+        ($('#pep') as HTMLInputElement | null)?.focus();
+      } else {
+        A.edit();
+      }
     } else {
       _obCountry = found;
-      closeModal();
       syncCountryPickBtn('ob');
       const ph = $('#ph') as HTMLInputElement | null;
       if (ph) ph.focus();
@@ -8704,7 +8566,7 @@ Object.assign(A, {
       <div class="cmd-hub">
         <div class="cmd-head">
           <span class="cmd-ic">${ic('lightning', 18)}</span>
-          <input id="cmd-q" placeholder="${esc(t('cmd_ph'))}" autocomplete="off" aria-label="${esc(t('cmd_ph'))}">
+          <input id="cmd-q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" data-lpignore="true" data-form-type="other" placeholder="${esc(t('cmd_ph'))}" aria-label="${esc(t('cmd_ph'))}">
           <kbd class="cmd-kbd">ESC</kbd>
         </div>
         <div class="cmd-list" id="cmd-list"></div>
@@ -8932,6 +8794,10 @@ function drawNav() {
         <button class="sp-btn" type="button" data-a="openEstimator">${ic('calc', 14)} ${esc(t('calc_short'))}</button>
         <button class="sp-btn sp-btn-cmd" type="button" data-a="cmdHub" title="${esc(t('cmd_ph'))}" aria-label="${esc(t('cmd_ph'))}">${ic('lightning', 14)}</button>
       </div>
+      <button class="sp-share" type="button" data-a="shareApp">
+        ${ic('share', 15)}
+        <span>${esc(t('share_app_row'))}</span>
+      </button>
     `;
   }
 }
@@ -9022,25 +8888,15 @@ function render(keepAnim = false) {
   const th = $('#thr');
   if (th) {
     th.scrollTop = th.scrollHeight;
-    /* إخفاء الشريط العلوي عند التمرير لأسفل وإظهاره عند التمرير لأعلى + زر النزول لآخر الرسائل */
+    /* زر النزول لآخر الرسائل مع بقاء الشريط العلوي ثابتاً فوق المحادثة بدون تغطية الرسائل */
     if (!th._scrollBound) {
       th._scrollBound = true;
-      let lastY = th.scrollTop;
       th.addEventListener("scroll", () => {
-        const topH = $("#shell .top");
-        const y = th.scrollTop;
-        if (topH) {
-          if (_chSearchOpen) topH.classList.remove("top-hide");
-          else if (y <= 16) topH.classList.remove("top-hide");
-          else if (y > lastY + 8 && y > 56) topH.classList.add("top-hide");
-          else if (y < lastY - 4) topH.classList.remove("top-hide");
-        }
         const downBtn = $('#thr-down');
         if (downBtn) {
-          const dist = th.scrollHeight - y - th.clientHeight;
+          const dist = th.scrollHeight - th.scrollTop - th.clientHeight;
           (downBtn as HTMLElement).style.display = dist > 220 ? 'flex' : 'none';
         }
-        lastY = y;
       }, { passive: true });
     }
   }
@@ -9167,6 +9023,7 @@ function goTo(n: string, fromBack = false) {
 
   drawNav();
   render();
+  syncComposerViewport();
   if (n !== 'محادثة') {
     window.scrollTo(0, 0);
     const mn = $('#shell .main');
@@ -9440,8 +9297,19 @@ function bindChatComposer(root: any = document) {
     syncChatComposerUI();
   });
 
+  cm.addEventListener('focus', () => {
+    syncComposerViewport();
+    setTimeout(() => {
+      syncComposerViewport();
+      const th = $('#thr') as HTMLElement | null;
+      if (th) th.scrollTop = th.scrollHeight;
+    }, 120);
+  });
+  cm.addEventListener('blur', () => { setTimeout(syncComposerViewport, 80); });
+
   cpApplyExpandedUI();
   syncChatComposerUI();
+  syncComposerViewport();
 }
 
 function syncMicVisibility(el) {
@@ -9742,7 +9610,7 @@ document.addEventListener('touchstart', (e: any) => {
   _lastTouchTs = Date.now();
   _lpFired = false;
   const bb = e.target?.closest?.('#thr [data-mid]');
-  if (bb && !e.target?.closest?.('button, a, .vw, .vrow, .vs, .tr-btn, [data-a="trInline"]')) {
+  if (bb && !e.target?.closest?.('button, a, .vp, .vfoot, .vcol, .vw, .vrow, .vs, .tr-btn, [data-a="trInline"], [data-a="vplay"], [data-a="vseek"], [data-a="vspeed"]')) {
     _lpTarget = bb;
     bb.classList.add('lp-press');
     _lpTimer = setTimeout(() => {
@@ -9764,7 +9632,8 @@ document.addEventListener('touchend', (e: any) => {
   if (_lpFired) { e.preventDefault(); _lpFired = false; _lpTarget = null; return; }
   const bb = _lpTarget;
   _lpTarget = null;
-  if (bb && bb.matches && bb.matches('#thr [data-mid]') && !bb.classList.contains('ml') && !e.target?.closest?.('button,a,img,.vw,.tr-btn,[data-a="trInline"]')) {
+  if (bb && bb.matches && bb.matches('#thr [data-mid]') && !bb.classList.contains('ml') && !e.target?.closest?.('button,a,img,.vp,.vfoot,.vcol,.vw,.vrow,.vs,.tr-btn,[data-a="trInline"],[data-a="vplay"],[data-a="vseek"],[data-a="vspeed"]')) {
+    try { const s = window.getSelection(); if (s) s.removeAllRanges(); } catch (er) {}
     const id = bb.dataset.mid, now = Date.now();
     if (_lastTap.id === id && now - _lastTap.ts < 320) { cpReact(id, '❤️', bb); _lastTap = { id: '', ts: 0 }; }
     else _lastTap = { id, ts: now };
@@ -9780,10 +9649,20 @@ document.addEventListener('contextmenu', (e: any) => {
 document.addEventListener('dblclick', (e: any) => {
   if (Date.now() - _lastTouchTs < 900) return;
   const bb = e.target?.closest?.('#thr [data-mid]');
-  if (!bb || bb.classList.contains('ml') || e.target?.closest?.('button,a,img,.vw,.tr-btn,[data-a="trInline"]')) return;
+  if (!bb || bb.classList.contains('ml') || e.target?.closest?.('button,a,img,.vp,.vfoot,.vcol,.vw,.vrow,.vs,.tr-btn,[data-a="trInline"],[data-a="vplay"],[data-a="vseek"],[data-a="vspeed"]')) return;
   try { const s = window.getSelection(); if (s) s.removeAllRanges(); } catch (er) {}
   cpCloseCtx();
   cpReact(bb.dataset.mid, '❤️', bb);
+});
+document.addEventListener('selectstart', (e: any) => {
+  const tgt = e?.target;
+  if (tgt && tgt.closest && tgt.closest('input, textarea, [contenteditable], [data-allow-copy]')) return;
+  e.preventDefault();
+});
+document.addEventListener('copy', (e: any) => {
+  const tgt = e?.target;
+  if (tgt && tgt.closest && tgt.closest('input, textarea, [contenteditable], [data-allow-copy]')) return;
+  e.preventDefault();
 });
 document.addEventListener('click', (e: any) => {
   const sg = $('#sg');
@@ -9791,7 +9670,7 @@ document.addEventListener('click', (e: any) => {
     sg.remove();
   }
   if (_chSearchOpen && cur === 'محادثة') {
-    if (!e.target?.closest?.('#ch-top-search, #ch-smart-panel, [data-a="chsearch"], .bb.msg-hit, .bb.msg-hit-cur')) {
+    if (!e.target?.closest?.('#ch-top-search, #ch-smart-panel, [data-a="chsearch"], .msg-hit, .msg-hit-cur')) {
       _chSearchOpen = false;
       _chSearchQ = '';
       _chSearchIdx = 0;
@@ -9818,6 +9697,8 @@ document.addEventListener('keydown', (e: any) => {
     return;
   }
   if (e.key === 'Escape') {
+    const ccPg = $('#cc-page');
+    if (ccPg) { ccPg.remove(); return; }
     if (_cmExpanded && cur === 'محادثة') {
       _cmExpanded = false;
       cpApplyExpandedUI(); syncChatComposerUI();
@@ -9912,7 +9793,7 @@ document.addEventListener('paste', (e: any) => {
 /* دعم زر الرجوع الأصلي في الموبايل (Hardware Back Button / السحب للرجوع) بدون الخروج المفاجئ من الموقع */
 let _bootDone = false, _backTrapArmed = false, _handlingPopState = false;
 function isBackClosableState(): boolean {
-  if ($('#pk') || $('#md')) return true;
+  if ($('#cc-page') || $('#pk') || $('#md')) return true;
   const scrEl = $('.screen.on');
   const scr = scrEl ? scrEl.id : 'intro';
   if (scr === 'login' || scr === 's1') return true;
@@ -9934,8 +9815,11 @@ window.addEventListener('popstate', () => {
   if (!_bootDone) return;
   _handlingPopState = true;
   try {
+    const ccPg = $('#cc-page');
     const pk = $('#pk');
-    if (pk) {
+    if (ccPg) {
+      ccPg.remove();
+    } else if (pk) {
       if (typeof stopVoice === 'function') stopVoice();
       pk.remove();
     } else if ($('#md')) {
