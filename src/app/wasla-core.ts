@@ -30,6 +30,7 @@ const FIREBASE_CONFIG = Object.freeze({
 });
 
 applyDocDirection();
+syncStaticDOM();
 const HAS_FB = typeof window.firebase !== 'undefined';
 let auth: any = null, db: any = null, storage: any = null;
 let user: any = null, profile: any = {};
@@ -501,8 +502,7 @@ function syncShellChrome() {
   if (tabsEl && tabsEl.dataset.ready === '1') syncTabsBar();
 }
 syncShellChrome();
-$('#perm-loc-ic').innerHTML = ic('nav', 20);
-$('#perm-push-ic').innerHTML = ic('bell', 20);
+if ($('#perm-loc-ic')) $('#perm-loc-ic').innerHTML = ic('nav', 20);
 
 /* ====== المحافظات والمدن المصرية والمسافات ====== */
 const GEO = Object.fromEntries(`القاهرة:مدينة نصر,مصر الجديدة,المعادي,حلوان,شبرا,الزيتون,عين شمس,المطرية,النزهة,التجمع الخامس,الشروق,بدر,الرحاب,مدينتي,المقطم,السيدة زينب,وسط البلد,المرج,15 مايو
@@ -598,9 +598,7 @@ const KW = [
 ];
 const cic = i => ic((CATS[i] || CATS[0])[1], 15);
 
-/* ====== فحص متصفحات السوشيال الداخلية + أذونات الموبايل الذكية (الموقع + المايكروفون + الإشعارات) ====== */
-let PUSH_ON = typeof Notification !== 'undefined' && Notification.permission === 'granted' && store.get('push') !== 'off';
-let PUSH_FALLBACK_OK = store.get('wasla_push_fbk') === '1';
+/* ====== فحص متصفحات السوشيال الداخلية + أذونات الموبايل الذكية (الموقع + المايكروفون) ====== */
 let MY: any = { on: false };
 let _lastLocCb: any = null;
 let _lastVoiceTarget: any = null;
@@ -701,7 +699,6 @@ function saveResolvedPos(lat: number, lng: number, acc: number, silent: boolean,
   store.set('wasla_pos', JSON.stringify(POS));
   store.set('wasla_loc_ts', String(now));
   syncPermCards();
-  if (!silent) toast('اتحدد موقعك تمام ✓');
   if (hasLiveAuth() && isIn() && db) {
     try {
       profile.lat = POS.lat;
@@ -734,7 +731,6 @@ function locateNow(cb?: any, silent = false) {
     showPermHelpModal('loc');
     return;
   }
-  if (!silent) toast('لحظة بنطلب موقعك من المتصفح...');
   const t0 = Date.now();
   navigator.geolocation.getCurrentPosition(
     p => saveResolvedPos(p.coords.latitude, p.coords.longitude, p.coords.accuracy || 50, silent, cb),
@@ -771,76 +767,25 @@ function checkWeeklyLocSync() {
   }
 }
 
-function isNotifGranted() {
-  if (typeof Notification === 'undefined') return true; // متصفح لا يدعم واجهة الإشعارات أصلاً (مثل Safari على iPhone)
-  return Notification.permission === 'granted' || PUSH_FALLBACK_OK;
-}
-
 function syncPermCards() {
   const lc = $('#perm-loc-card'), lt = $('#perm-loc-txt'), lb = $('#btn-ob-loc'), li = $('#perm-loc-ic');
   if (lc) {
     const ok = !!POS;
     lc.classList.toggle('ok', ok);
     if (ok) lc.classList.remove('bad');
-    li.innerHTML = ic(ok ? 'check' : 'nav', 20);
+    if (li) li.innerHTML = ic(ok ? 'check' : 'nav', 20);
     const accTxt = ok ? (POS.cityFallback ? t('ob_loc_city') : `±${POS.acc || 50}m`) : '';
-    lt.textContent = ok
+    if (lt) lt.textContent = ok
       ? t('ob_loc_ok', { acc: accTxt })
       : t('ob_loc_need');
-    lb.textContent = ok ? t('ob_loc_btn_ok') : t('ob_loc_btn_go');
-    lb.className = 'btn sm ' + (ok ? 'mint' : 'coral');
-  }
-  const pc = $('#perm-push-card'), pt = $('#perm-push-txt'), pb = $('#btn-ob-push'), pi = $('#perm-push-ic');
-  if (pc) {
-    const ok = isNotifGranted();
-    pc.classList.toggle('ok', ok);
-    if (ok) pc.classList.remove('bad');
-    pi.innerHTML = ic(ok ? 'check' : 'bell', 20);
-    pt.textContent = ok
-      ? (PUSH_FALLBACK_OK && typeof Notification !== 'undefined' && Notification.permission !== 'granted'
-          ? t('ob_push_in')
-          : t('ob_push_ok'))
-      : t('ob_push_need');
-    pb.textContent = ok ? t('ob_push_btn_ok') : t('ob_push_btn_go');
-    pb.className = 'btn sm ' + (ok ? 'mint' : 'coral');
+    if (lb) {
+      lb.textContent = ok ? t('ob_loc_btn_ok') : t('ob_loc_btn_go');
+      lb.className = 'btn sm ' + (ok ? 'mint' : 'white');
+    }
   }
 }
 
-$('#btn-ob-loc').onclick = () => locateNow(() => syncPermCards(), false);
-$('#btn-ob-push').onclick = async () => {
-  if (typeof Notification === 'undefined') {
-    PUSH_ON = true;
-    syncPermCards();
-    toast('التنبيهات مفعّلة تلقائياً على متصفحك ✓');
-    return;
-  }
-  const t0 = Date.now();
-  try {
-    const perm = await Notification.requestPermission();
-    PUSH_ON = perm === 'granted';
-    if (PUSH_ON) {
-      PUSH_FALLBACK_OK = false;
-      store.set('push', 'on');
-      syncPermCards();
-      toast('اتفعّلت الإشعارات بنجاح!');
-    } else if (Date.now() - t0 < 350 || isInAppBrowser()) {
-      // المتصفح الداخلي كتم نافذة الإشعارات أصلاً بدون سؤال المستخدم — نفعل التنبيهات الداخلية حتى لا يتعطل التسجيل
-      PUSH_FALLBACK_OK = true;
-      store.set('wasla_push_fbk', '1');
-      syncPermCards();
-      toast('المتصفح الحالي قافل إشعارات النظام، ففعّلنالك التنبيهات الفورية جوه الموقع ✓');
-    } else {
-      store.set('push', 'off');
-      syncPermCards();
-      toast('اضغط سماح (Allow) لما تظهرلك نافذة الإشعارات من المتصفح.');
-    }
-  } catch (e) {
-    PUSH_FALLBACK_OK = true;
-    store.set('wasla_push_fbk', '1');
-    syncPermCards();
-    toast('فعّلنالك التنبيهات الفورية داخل الموقع ✓');
-  }
-};
+if ($('#btn-ob-loc')) $('#btn-ob-loc').onclick = () => locateNow(() => syncPermCards(), false);
 
 /* ====== اختيار المحافظة والمدينة ====== */
 function updLocUI(k) {
@@ -986,6 +931,8 @@ function go(id) {
   if (typeof saveNavState === 'function') saveNavState(id);
   if (id === 'login') drawAccts();
   if (id === 's1') {
+    setS1Step(1);
+    syncCountryPickBtn('ob');
     prefillOnboardingFromGoogle();
     if (typeof enhanceVoiceInputs === 'function') enhanceVoiceInputs($('#s1'));
   }
@@ -1001,6 +948,10 @@ function go(id) {
 }
 
 function handleS1Back() {
+  if (_s1Step > 1) {
+    setS1Step(_s1Step - 1);
+    return;
+  }
   if (!user || isIn()) {
     go('app');
     return;
@@ -1089,60 +1040,367 @@ function markBad(ids, msg) {
     void el.offsetWidth;
     el.classList.add('bad');
   });
-  $('#e1').textContent = msg;
+  if ($('#e1')) $('#e1').textContent = msg;
 }
 $$('input').forEach(i => i.addEventListener('input', () => i.classList.remove('bad')));
 
-function normalizeEgyptPhone(raw: string): string | null {
-  let s = String(raw || '')
+interface IntlCountry {
+  cc: string;
+  dial: string;
+  nameEn: string;
+  nameAr: string;
+  sample: string;
+}
+
+const GLOBAL_COUNTRIES: IntlCountry[] = `EG|+20|Egypt|مصر|1012345678
+SA|+966|Saudi Arabia|السعودية|501234567
+AE|+971|United Arab Emirates|الإمارات|501234567
+KW|+965|Kuwait|الكويت|50123456
+QA|+974|Qatar|قطر|33123456
+BH|+973|Bahrain|البحرين|36123456
+OM|+968|Oman|عُمان|91234567
+JO|+962|Jordan|الأردن|791234567
+PS|+970|Palestine|فلسطين|591234567
+LB|+961|Lebanon|لبنان|3123456
+SY|+963|Syria|سوريا|931234567
+IQ|+964|Iraq|العراق|7701234567
+YE|+967|Yemen|اليمن|711234567
+SD|+249|Sudan|السودان|912345678
+LY|+218|Libya|ليبيا|911234567
+TN|+216|Tunisia|تونس|20123456
+DZ|+213|Algeria|الجزائر|550123456
+MA|+212|Morocco|المغرب|612345678
+MR|+222|Mauritania|موريتانيا|22123456
+DJ|+253|Djibouti|جيبوتي|77123456
+SO|+252|Somalia|الصومال|611234567
+KM|+269|Comoros|جزر القمر|3212345
+US|+1|United States|أمريكا|4155550123
+CA|+1|Canada|كندا|4165550123
+GB|+44|United Kingdom|بريطانيا|7700900123
+DE|+49|Germany|ألمانيا|15123456789
+FR|+33|France|فرنسا|612345678
+ES|+34|Spain|إسبانيا|612345678
+IT|+39|Italy|إيطاليا|3123456789
+NL|+31|Netherlands|هولندا|612345678
+BE|+32|Belgium|بلجيكا|470123456
+CH|+41|Switzerland|سويسرا|791234567
+AT|+43|Austria|النمسا|6641234567
+SE|+46|Sweden|السويد|701234567
+NO|+47|Norway|النرويج|41234567
+DK|+45|Denmark|الدنمارك|20123456
+FI|+358|Finland|فنلندا|401234567
+IE|+353|Ireland|أيرلندا|851234567
+PT|+351|Portugal|البرتغال|912345678
+PL|+48|Poland|بولندا|501234567
+CZ|+420|Czechia|التشيك|601123456
+GR|+30|Greece|اليونان|6912345678
+RO|+40|Romania|رومانيا|712345678
+HU|+36|Hungary|المجر|201234567
+BG|+359|Bulgaria|بلغاريا|871234567
+RS|+381|Serbia|صربيا|601234567
+HR|+385|Croatia|كرواتيا|911234567
+UA|+380|Ukraine|أوكرانيا|501234567
+TR|+90|Turkey|تركيا|5012345678
+RU|+7|Russia|روسيا|9123456789
+KZ|+7|Kazakhstan|كازاخستان|7011234567
+BY|+375|Belarus|بيلاروسيا|291234567
+AZ|+994|Azerbaijan|أذربيجان|501234567
+GE|+995|Georgia|جورجيا|555123456
+AM|+374|Armenia|أرمينيا|91123456
+UZ|+998|Uzbekistan|أوزبكستان|901234567
+CN|+86|China|الصين|13800138000
+HK|+852|Hong Kong|هونج كونج|51234567
+TW|+886|Taiwan|تايوان|912345678
+JP|+81|Japan|اليابان|9012345678
+KR|+82|South Korea|كوريا الجنوبية|1012345678
+IN|+91|India|الهند|9812345678
+PK|+92|Pakistan|باكستان|3001234567
+BD|+880|Bangladesh|بنغلاديش|1712345678
+LK|+94|Sri Lanka|سريلانكا|711234567
+NP|+977|Nepal|نيبال|9841234567
+ID|+62|Indonesia|إندونيسيا|81234567890
+MY|+60|Malaysia|ماليزيا|121234567
+SG|+65|Singapore|سنغافورة|81234567
+TH|+66|Thailand|تايلاند|812345678
+VN|+84|Vietnam|فيتنام|912345678
+PH|+63|Philippines|الفلبين|9171234567
+MM|+95|Myanmar|ميانمار|921234567
+KH|+855|Cambodia|كمبوديا|12123456
+AF|+93|Afghanistan|أفغانستان|701234567
+IR|+98|Iran|إيران|9123456789
+MV|+960|Maldives|المالديف|7712345
+AU|+61|Australia|أستراليا|412345678
+NZ|+64|New Zealand|نيوزيلندا|211234567
+BR|+55|Brazil|البرازيل|11912345678
+MX|+52|Mexico|المكسيك|5512345678
+AR|+54|Argentina|الأرجنتين|91123456789
+CO|+57|Colombia|كولومبيا|3001234567
+CL|+56|Chile|تشيلي|912345678
+PE|+51|Peru|بيرو|912345678
+VE|+58|Venezuela|فنزويلا|4121234567
+EC|+593|Ecuador|الإكوادور|991234567
+UY|+598|Uruguay|أوروغواي|94123456
+PY|+595|Paraguay|باراغواي|961123456
+BO|+591|Bolivia|بوليفيا|71234567
+CR|+506|Costa Rica|كوستاريكا|83123456
+PA|+507|Panama|بنما|61234567
+CU|+53|Cuba|كوبا|51234567
+DO|+1809|Dominican Rep.|الدومينيكان|2345678
+PR|+1787|Puerto Rico|بورتوريكو|2345678
+ZA|+27|South Africa|جنوب أفريقيا|711234567
+NG|+234|Nigeria|نيجيريا|8021234567
+KE|+254|Kenya|كينيا|712345678
+ET|+251|Ethiopia|إثيوبيا|911234567
+GH|+233|Ghana|غانا|241234567
+TZ|+255|Tanzania|تنزانيا|712345678
+UG|+256|Uganda|أوغندا|712345678
+SN|+221|Senegal|السنغال|701234567
+CI|+225|Ivory Coast|ساحل العاج|0123456789
+CM|+237|Cameroon|الكاميرون|671234567
+ZM|+260|Zambia|زامبيا|951234567
+ZW|+263|Zimbabwe|زيمبابوي|711234567
+RW|+250|Rwanda|رواندا|781234567
+TD|+235|Chad|تشاد|66123456
+NE|+227|Niger|النيجر|93123456
+ML|+223|Mali|مالي|65123456
+CY|+357|Cyprus|قبرص|96123456
+MT|+356|Malta|مالطا|99123456
+IS|+354|Iceland|أيسلندا|6111234
+LU|+352|Luxembourg|لوكسمبورغ|621123456
+SK|+421|Slovakia|سلوفاكيا|901123456
+SI|+386|Slovenia|سلوفينيا|31234567
+EE|+372|Estonia|إستونيا|51234567
+LV|+371|Latvia|لاتفيا|21234567
+LT|+370|Lithuania|ليتوانيا|61234567
+BA|+387|Bosnia & Herz.|البوسنة والهرسك|61123456
+AL|+355|Albania|ألبانيا|671234567
+MK|+389|North Macedonia|مقدونيا|70123456
+ME|+382|Montenegro|الجبل الأسود|67123456
+MD|+373|Moldova|مولدوفا|69123456`
+  .split('\n').map(l => {
+    const [cc, dial, nameEn, nameAr, sample] = l.split('|');
+    return { cc, dial, nameEn, nameAr, sample };
+  });
+
+function ccToFlag(cc: string): string {
+  const u = String(cc || 'EG').toUpperCase();
+  if (u.length !== 2) return '🌍';
+  return String.fromCodePoint(0x1F1E6 + u.charCodeAt(0) - 65, 0x1F1E6 + u.charCodeAt(1) - 65);
+}
+
+function localizedCountryName(c: IntlCountry): string {
+  const lc = curLang();
+  if (lc === 'ar') return c.nameAr || c.nameEn;
+  try {
+    const dn = (Intl as any).DisplayNames ? new (Intl as any).DisplayNames([lc === 'zh' ? 'zh-Hans' : lc], { type: 'region' }) : null;
+    const out = dn ? dn.of(c.cc) : '';
+    if (out && out !== c.cc) return out;
+  } catch {}
+  return c.nameEn;
+}
+
+function detectDefaultCountry(): IntlCountry {
+  try {
+    const tz = String((Intl.DateTimeFormat && Intl.DateTimeFormat().resolvedOptions().timeZone) || '').toLowerCase();
+    const tzMap: Record<string, string> = {
+      'africa/cairo': 'EG', 'asia/riyadh': 'SA', 'asia/dubai': 'AE', 'asia/kuwait': 'KW',
+      'asia/qatar': 'QA', 'asia/bahrain': 'BH', 'asia/muscat': 'OM', 'asia/amman': 'JO',
+      'asia/beirut': 'LB', 'asia/baghdad': 'IQ', 'africa/tunis': 'TN', 'africa/algiers': 'DZ',
+      'africa/casablanca': 'MA', 'africa/khartoum': 'SD', 'africa/tripoli': 'LY',
+      'europe/istanbul': 'TR', 'europe/berlin': 'DE', 'europe/paris': 'FR', 'europe/madrid': 'ES',
+      'europe/rome': 'IT', 'europe/london': 'GB', 'europe/moscow': 'RU', 'asia/shanghai': 'CN',
+      'america/new_york': 'US', 'america/los_angeles': 'US', 'america/chicago': 'US',
+      'america/toronto': 'CA', 'america/sao_paulo': 'BR', 'australia/sydney': 'AU'
+    };
+    const byTz = tzMap[tz];
+    if (byTz) {
+      const f = GLOBAL_COUNTRIES.find(c => c.cc === byTz);
+      if (f) return f;
+    }
+    const langTag = String((navigator.languages && navigator.languages[0]) || navigator.language || '');
+    const m = /[-_]([A-Za-z]{2})\b/.exec(langTag);
+    if (m) {
+      const cc = m[1].toUpperCase();
+      const f = GLOBAL_COUNTRIES.find(c => c.cc === cc);
+      if (f) return f;
+    }
+  } catch {}
+  return GLOBAL_COUNTRIES[0];
+}
+
+function countryFromPhone(phone: string, ccHint?: string, dialHint?: string): IntlCountry {
+  if (ccHint) {
+    const f = GLOBAL_COUNTRIES.find(c => c.cc === String(ccHint).toUpperCase());
+    if (f) return f;
+  }
+  const s = String(phone || '').trim();
+  if (s.startsWith('+')) {
+    const byLongDial = [...GLOBAL_COUNTRIES]
+      .sort((a, b) => b.dial.length - a.dial.length)
+      .find(c => s.startsWith(c.dial));
+    if (byLongDial) return byLongDial;
+  }
+  if (dialHint) {
+    const f = GLOBAL_COUNTRIES.find(c => c.dial === dialHint);
+    if (f) return f;
+  }
+  if (/^01[0125]\d{8}$/.test(s)) return GLOBAL_COUNTRIES[0];
+  return detectDefaultCountry();
+}
+
+let _obCountry: IntlCountry = detectDefaultCountry();
+let _editCountry: IntlCountry = GLOBAL_COUNTRIES[0];
+let _s1Step = 1;
+
+function syncCountryPickBtn(ctx: 'ob' | 'edit') {
+  const c = ctx === 'edit' ? _editCountry : _obCountry;
+  const flagEl = $(ctx === 'edit' ? '#pep-cc-flag' : '#ph-cc-flag');
+  const dialEl = $(ctx === 'edit' ? '#pep-cc-dial' : '#ph-cc-dial');
+  const nameEl = $(ctx === 'edit' ? '#pep-cc-name' : '#ph-cc-name');
+  const phEl = $(ctx === 'edit' ? '#pep' : '#ph') as HTMLInputElement | null;
+  if (flagEl) flagEl.textContent = ccToFlag(c.cc);
+  if (dialEl) dialEl.textContent = c.dial;
+  if (nameEl) nameEl.textContent = c.cc;
+  if (phEl) phEl.placeholder = c.sample || '1012345678';
+}
+
+function toAsciiDigits(raw: string): string {
+  return String(raw || '')
     .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
-    .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
-    .replace(/[\s\-().]/g, '');
-  if (s.startsWith('0020')) s = '0' + s.slice(4);
-  else if (s.startsWith('+20')) s = '0' + s.slice(3);
-  else if (s.startsWith('20') && s.length === 12) s = '0' + s.slice(2);
-  else if (/^1[0125]\d{8}$/.test(s)) s = '0' + s;
-  return /^01[0125]\d{8}$/.test(s) ? s : null;
+    .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+}
+
+function normalizeIntlPhone(raw: string, selectedDial?: string, selectedCc?: string): { e164: string; dial: string; cc: string } | null {
+  let s = toAsciiDigits(raw).replace(/[\s\-().]/g, '');
+  if (!s) return null;
+  if (s.startsWith('00')) s = '+' + s.slice(2);
+  let dial = selectedDial || _obCountry.dial || '+20';
+  let cc = selectedCc || _obCountry.cc || 'EG';
+
+  if (s.startsWith('+')) {
+    const digits = s.slice(1).replace(/\D/g, '');
+    if (digits.length < 7 || digits.length > 15) return null;
+    const matched = [...GLOBAL_COUNTRIES].sort((a, b) => b.dial.length - a.dial.length).find(c => ('+' + digits).startsWith(c.dial));
+    if (matched) {
+      dial = matched.dial;
+      cc = matched.cc;
+      const nat = digits.slice(dial.length - 1).replace(/^0+/, '');
+      if (cc === 'EG' && !/^1[0125]\d{8}$/.test(nat)) return null;
+      return { e164: dial + nat, dial, cc };
+    }
+    return { e164: '+' + digits, dial, cc };
+  }
+
+  let digits = s.replace(/\D/g, '');
+  if (!digits) return null;
+  const dialDigits = dial.replace(/\D/g, '');
+  if (dialDigits && digits.startsWith(dialDigits) && digits.length >= dialDigits.length + 6) {
+    digits = digits.slice(dialDigits.length);
+  }
+  const nat = digits.replace(/^0+/, '');
+  if (cc === 'EG' || dial === '+20') {
+    if (!/^1[0125]\d{8}$/.test(nat)) return null;
+    return { e164: '+20' + nat, dial: '+20', cc: 'EG' };
+  }
+  if (nat.length < 5 || nat.length > 14) return null;
+  const full = dial + nat;
+  const totalDigits = full.replace(/\D/g, '');
+  if (totalDigits.length < 7 || totalDigits.length > 15) return null;
+  return { e164: full, dial, cc };
+}
+
+function setS1Step(step: number) {
+  _s1Step = Math.max(1, Math.min(3, step | 0));
+  if ($('#e1')) $('#e1').textContent = '';
+  const stp = $('#s1-stp');
+  if (stp) stp.textContent = t('s1_step_lbl', { cur: _s1Step, tot: 3 });
+  for (let i = 1; i <= 3; i++) {
+    const pane = $('#s1-pane-' + i);
+    const pill = $('#s1-st-' + i);
+    if (pane) pane.classList.toggle('on', i === _s1Step);
+    if (pill) {
+      pill.classList.toggle('on', i === _s1Step);
+      pill.classList.toggle('done', i < _s1Step);
+    }
+  }
+  if (_s1Step === 2) syncCountryPickBtn('ob');
+  if (_s1Step === 3) syncPermCards();
+}
+
+function validateS1Step(step: number): boolean {
+  if (step === 1) {
+    const n = ['n1', 'n2', 'n3'].map(i => cleanInput(($('#' + i) && $('#' + i).value) || '', 60));
+    const empty = ['n1', 'n2', 'n3'].filter((id, k) => !n[k]);
+    if (empty.length) {
+      markBad(empty, t('s1_err_name'));
+      return false;
+    }
+    return true;
+  }
+  if (step === 2) {
+    const ph = normalizeIntlPhone(($('#ph') && $('#ph').value) || '', _obCountry.dial, _obCountry.cc);
+    if (!ph) {
+      markBad(['ph'], t('s1_err_phone'));
+      return false;
+    }
+    if (!LOC.ob.c) {
+      markBad(['lb1'], t('s1_err_loc'));
+      return false;
+    }
+    return true;
+  }
+  return true;
+}
+
+if ($('#s1-next-1')) $('#s1-next-1').onclick = () => { if (validateS1Step(1)) setS1Step(2); };
+if ($('#s1-prev-2')) $('#s1-prev-2').onclick = () => setS1Step(1);
+if ($('#s1-next-2')) $('#s1-next-2').onclick = () => { if (validateS1Step(2)) setS1Step(3); };
+if ($('#s1-prev-3')) $('#s1-prev-3').onclick = () => setS1Step(2);
+for (let i = 1; i <= 3; i++) {
+  const stPill = $('#s1-st-' + i);
+  if (stPill) stPill.onclick = () => { if (i < _s1Step) setS1Step(i); };
 }
 
 $('#next1').onclick = async () => {
   if (!user) return go('login');
+  if (!validateS1Step(1)) { setS1Step(1); validateS1Step(1); return; }
+  if (!validateS1Step(2)) { setS1Step(2); validateS1Step(2); return; }
   const n = ['n1', 'n2', 'n3'].map(i => cleanInput($('#' + i).value, 60));
-  const empty = ['n1', 'n2', 'n3'].filter((id, k) => !n[k]);
-  if (empty.length) return markBad(empty, 'يا ريت تكتب الاسم التلاتي كامل.');
-  const ph = normalizeEgyptPhone($('#ph').value);
-  if (!ph) return markBad(['ph'], 'اكتب رقم موبايل مصري مظبوط، زي: 01012345678');
-  if (!LOC.ob.c) return markBad(['lb1'], 'اختار المحافظة والمركز أو المدينة بتاعتك.');
-  if (!POS) return markBad(['perm-loc-card'], 'تحديد الموقع إجباري وقت التسجيل — اضغط «تحديد موقعي دلوقتي» واسمح بالموقع.');
-  if (!isNotifGranted()) return markBad(['perm-push-card'], 'تفعيل الإشعارات إجباري وقت التسجيل — اضغط «تفعيل الإشعارات دلوقتي» واسمح بيها.');
+  const ph = normalizeIntlPhone($('#ph').value, _obCountry.dial, _obCountry.cc)!;
 
   $('#e1').textContent = '';
   const btn = $('#next1');
   btn.disabled = true;
-  btn.textContent = 'بنحفظ حسابك...';
+  btn.textContent = t('s1_saving');
   try {
     const now = Date.now();
+    const resolvedXY = POS ? [POS.lat, POS.lng] : xyOf(LOC.ob.g, LOC.ob.c);
     profile = {
       first: n[0],
       second: n[1],
       third: n[2],
-      phone: ph,
+      phone: ph.e164,
+      dialCode: ph.dial,
+      countryCode: ph.cc,
       gov: LOC.ob.g,
       city: LOC.ob.c,
       area: cleanInput($('#a1').value, 200),
-      lat: POS.lat,
-      lng: POS.lng,
+      lat: Number(resolvedXY[0]),
+      lng: Number(resolvedXY[1]),
       locUpdatedAtMs: now
     };
+    if (!POS) {
+      POS = { lat: Number(resolvedXY[0]), lng: Number(resolvedXY[1]), acc: 2500, cityFallback: true };
+      store.set('wasla_pos', JSON.stringify(POS));
+    }
     store.set('wasla_loc_ts', String(now));
     await saveProfileToFirebase();
-    toast('نوّرت وصلة يا ' + n[0] + '!');
     go('app');
-  } catch (e) {
-    toast('معرفناش نحفظ بياناتك (' + (e.code || 'خطأ في الاتصال') + ')');
+  } catch (e: any) {
+    toast(tf('معرفناش نحفظ بياناتك') + ' (' + (e?.code || 'error') + ')');
   } finally {
     btn.disabled = false;
-    btn.textContent = 'سجّل وادخل على وصلة';
+    btn.textContent = t('s1_go');
   }
 };
 
@@ -2720,33 +2978,37 @@ function cpResolveLocalLink(url: string): any {
   try {
     const u = new URL(url);
     const sameApp = (u.origin === window.location.origin) || /wasla/i.test(u.hostname);
-    if (sameApp && u.hash) {
-      const rm = u.hash.match(/#req=([^&]+)/);
-      if (rm) {
-        const id = decodeURIComponent(rm[1]);
-        const r = REQS.find(x => String(x.id) === id);
+    if (sameApp) {
+      const qReq = u.searchParams.get('req') || '';
+      const qProv = u.searchParams.get('prov') || '';
+      const rm = !qReq && u.hash ? u.hash.match(/#req=([^&]+)/) : null;
+      const rid = qReq || (rm ? decodeURIComponent(rm[1]) : '');
+      if (rid) {
+        const r = REQS.find(x => String(x.id) === rid);
+        const banner = r ? resolveShareAssetAndSlug('req', r.c, `${r.sub || ''} ${r.t || ''}`).img : './assets/shares/feat-requests.png';
         return {
           kind: 'wasla-req',
-          reqId: id,
+          reqId: rid,
           site: `${t('brand_name')} · ${t('share_req_tag')}`,
           title: r ? r.t : t('share_req_sub_def'),
           desc: r ? `${tCat(r.c)}${r.loc ? ' · ' + tLocText(r.loc) : ''} · ${tBud(r.bud)}` : t('share_req_sub_def'),
-          img: r ? safeImgUrl(r.img || r.p || '') : '',
+          img: (r && safeImgUrl(r.img || (r.imgs && r.imgs[0]) || r.p || '')) || banner,
           icon: 'list',
-          internalHash: '#req=' + encodeURIComponent(id)
+          internalHash: '#req=' + encodeURIComponent(rid)
         };
       }
-      const pm = u.hash.match(/#prov=([^&]+)/);
-      if (pm) {
-        const uid = decodeURIComponent(pm[1]);
+      const pm = !qProv && u.hash ? u.hash.match(/#prov=([^&]+)/) : null;
+      const uid = qProv || (pm ? decodeURIComponent(pm[1]) : '');
+      if (uid) {
         const p = PROV.find(x => String(x.uid) === uid);
+        const banner = p ? resolveShareAssetAndSlug('prov', p.c, `${p.spec || ''} ${p.bio || ''}`).img : './assets/shares/feat-pro-profile.png';
         return {
           kind: 'wasla-prov',
           provUid: uid,
           site: `${t('brand_name')} · ${t('share_prov_tag')}`,
           title: p ? `${p.n} — ${p.spec || tCat(p.c)}` : t('share_prov_tag'),
           desc: p ? `${tLocText(p.loc)} · ${p.rc > 0 ? p.r.toFixed(1) + ' ★' : t('new_badge')}` : t('share_prov_sub_def'),
-          img: p ? safeImgUrl(p.photo || '') : '',
+          img: (p && safeImgUrl(p.photo || '')) || banner,
           icon: 'user',
           internalHash: '#prov=' + encodeURIComponent(uid)
         };
@@ -3096,6 +3358,8 @@ function applyLanguageLiveState(nextLang: LangCode) {
   if ($('#app')?.classList.contains('on')) {
     goTo(cur);
   } else if ($('#s1')?.classList.contains('on')) {
+    setS1Step(_s1Step);
+    syncCountryPickBtn('ob');
     syncPermCards();
   }
 }
@@ -3259,16 +3523,31 @@ async function switchLanguageWithMorph(nextLang: LangCode) {
   const prevDir = document.documentElement.dir === 'ltr' ? 'ltr' : 'rtl';
   const activeScr = document.querySelector('.screen.on') as HTMLElement | null;
   const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const vw = Math.max(320, window.innerWidth || 1024);
+  const vh = Math.max(400, window.innerHeight || 768);
+  const fastMobile = vw < 900 || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
 
   const veil = buildLangFogVeil();
+  if (reduced || fastMobile) veil.classList.add('is-fast');
   document.body.appendChild(veil);
+
+  if (reduced || fastMobile) {
+    await nextRaf();
+    veil.classList.add('is-solid');
+    await waitMs(reduced ? 90 : 165);
+    applyLanguageLiveState(nextLang);
+    await nextRaf();
+    veil.style.opacity = '0';
+    await waitMs(reduced ? 100 : 210);
+    veil.remove();
+    _langMorphBusy = false;
+    return;
+  }
 
   let cv: HTMLCanvasElement | null = null;
   let ctx: CanvasRenderingContext2D | null = null;
-  const vw = Math.max(320, window.innerWidth || 1024);
-  const vh = Math.max(400, window.innerHeight || 768);
 
-  if (activeScr && !reduced) {
+  if (activeScr) {
     activeScr.style.zIndex = '9992';
     activeScr.style.willChange = 'clip-path, opacity';
 
@@ -3287,15 +3566,14 @@ async function switchLanguageWithMorph(nextLang: LangCode) {
   await nextRaf();
   veil.classList.add('is-solid');
 
-  // المرحلة 1 (تبدأ ببطء ووضوح): تفتيت الموقع القديم وكشف طبقة الغبار الداكنة المزينة خلفه
-  if (activeScr && !reduced && ctx) {
+  // المرحلة 1: تفتيت سريع للواجهة القديمة على الديسكتوب
+  if (activeScr && ctx) {
     const uiPalette = ['#FAF4EC', '#1B1B1B', '#4BD4BE', '#FFE26A', '#FA6B63', '#9C89FF', '#55B9DB', '#FFFDF9'];
-    await runScreenDisintegrateWave(activeScr, ctx, vw, vh, prevDir === 'ltr', 1650, uiPalette, ['#4BD4BE', '#FFE26A'], 'startSlow', true);
+    await runScreenDisintegrateWave(activeScr, ctx, vw, vh, prevDir === 'ltr', 760, uiPalette, ['#4BD4BE', '#FFE26A'], 'startSlow', true);
   } else {
-    await waitMs(180);
+    await waitMs(150);
   }
 
-  // تبديل فوري للواجهة الجديدة خلف الغبار بدون أي انتظار طويل في المنتصف
   veil.style.zIndex = '9993';
   if (activeScr) {
     activeScr.style.zIndex = '';
@@ -3306,22 +3584,97 @@ async function switchLanguageWithMorph(nextLang: LangCode) {
 
   applyLanguageLiveState(nextLang);
   await nextRaf();
-  await waitMs(24);
+  await waitMs(18);
 
-  // المرحلة 2 (تتباطأ بجمال في النهاية): تفتيت طبقة الغبار للكشف التدريجي عن الموقع باللغة الجديدة
+  // المرحلة 2: كشف الواجهة الجديدة بنعومة وسرعة
   const nextDir = getLangMeta(nextLang).dir;
-  if (!reduced && ctx) {
+  if (ctx) {
     const veilPalette = ['#161B29', '#4BD4BE', '#55B9DB', '#FFE26A', '#9C89FF', '#FAF4EC', '#FFFFFF'];
-    await runScreenDisintegrateWave(veil, ctx, vw, vh, nextDir === 'ltr', 1720, veilPalette, ['#9C89FF', '#4BD4BE'], 'endSlow', false);
+    await runScreenDisintegrateWave(veil, ctx, vw, vh, nextDir === 'ltr', 820, veilPalette, ['#9C89FF', '#4BD4BE'], 'endSlow', false);
   } else {
     veil.style.opacity = '0';
-    await waitMs(180);
+    await waitMs(160);
   }
 
   veil.remove();
   if (cv) cv.remove();
   _langMorphBusy = false;
-  toast(`${getLangMeta(nextLang).nativeName} ✓`);
+}
+
+/* نظام اختيار أغلفة وروابط المشاركة الغنية الصديقة لمحركات البحث والسوشيال */
+const SHARE_GALLERY_ITEMS: Array<{ id: string; slug: string; img: string; cat?: number; sub?: string; labelKey?: string; viewKey?: string }> = [
+  { id: 'auto', slug: '', img: '', labelKey: 'share_theme_auto' },
+  { id: 'hero', slug: '', img: './assets/shares/home-hero.png', labelKey: 'brand_name' },
+  { id: 'pro', slug: 'pro', img: './assets/shares/feat-pro-profile.png', labelKey: 'share_prov_tag' },
+  { id: 'req', slug: 'request', img: './assets/shares/feat-requests.png', labelKey: 'share_req_tag' },
+  { id: 'plumbing', slug: 'plumbing', img: './assets/shares/craft-plumbing.png', cat: 1, sub: 'سباكة' },
+  { id: 'electrical', slug: 'electrical', img: './assets/shares/craft-electrical.png', cat: 1, sub: 'كهرباء' },
+  { id: 'ac', slug: 'ac', img: './assets/shares/craft-ac.png', cat: 1, sub: 'تكييف وتبريد' },
+  { id: 'carpentry', slug: 'carpentry', img: './assets/shares/craft-carpentry.png', cat: 1, sub: 'نجارة' },
+  { id: 'painting', slug: 'painting', img: './assets/shares/craft-painting.png', cat: 1, sub: 'نقاشة ودهانات' },
+  { id: 'auto_car', slug: 'auto', img: './assets/shares/craft-auto.png', cat: 1, sub: 'ميكانيكا وكهرباء سيارات' },
+  { id: 'cleaning', slug: 'cleaning', img: './assets/shares/craft-cleaning.png', cat: 4, sub: 'نظافة شقق ومنازل' },
+  { id: 'moving', slug: 'moving', img: './assets/shares/cat-moving.png', cat: 0 },
+  { id: 'maintenance', slug: 'maintenance', img: './assets/shares/cat-maintenance.png', cat: 1 },
+  { id: 'tutoring', slug: 'tutoring', img: './assets/shares/cat-tutoring.png', cat: 2 },
+  { id: 'market', slug: 'market', img: './assets/shares/cat-market.png', cat: 3 },
+  { id: 'services', slug: 'services', img: './assets/shares/cat-services.png', cat: 4 },
+  { id: 'wholesale', slug: 'wholesale', img: './assets/shares/cat-wholesale.png', cat: 5 },
+  { id: 'radar', slug: 'radar', img: './assets/shares/feat-radar.png', labelKey: 'radar_short' },
+  { id: 'quotes', slug: 'quotes', img: './assets/shares/feat-quotes.png', labelKey: 'mine_offers_hdr' },
+  { id: 'estimator', slug: 'estimator', img: './assets/shares/feat-estimator.png', labelKey: 'est_h2' },
+  { id: 'chat', slug: 'chat', img: './assets/shares/feat-chat.png', viewKey: 'الرسائل' },
+  { id: 'vault', slug: 'vault', img: './assets/shares/feat-vault.png', labelKey: 'cset_lock_t' },
+  { id: 'reviews', slug: 'reviews', img: './assets/shares/feat-reviews.png', labelKey: 'rev_sec_h' },
+  { id: 'deal', slug: 'deal', img: './assets/shares/feat-deal.png', labelKey: 'cset_deal_t' },
+  { id: 'languages', slug: 'languages', img: './assets/shares/feat-languages.png', viewKey: 'اللغة' },
+  { id: 'safety', slug: 'safety', img: './assets/shares/feat-safety.png', labelKey: 'trust_meter_h' },
+  { id: 'install', slug: 'install', img: './assets/shares/feat-install.png', labelKey: 'pwa_go' }
+];
+
+function baseAppUrl(): string {
+  try {
+    let p = location.pathname || '/';
+    p = p.replace(/\/index\.html$/i, '/').replace(/\/s\/[^/]+\/?$/i, '/');
+    if (!p.endsWith('/')) p += '/';
+    return location.origin + p;
+  } catch {
+    return 'https://saifheny.github.io/wasla.LM/';
+  }
+}
+
+function resolveShareAssetAndSlug(kind: 'prov' | 'req' | 'app', catIdx?: number, text = ''): { slug: string; img: string } {
+  const txt = String(text || '').toLowerCase();
+  if (/سباك|صحي|تسريب|حوض|سخان|plumb/.test(txt)) return { slug: 'plumbing', img: './assets/shares/craft-plumbing.png' };
+  if (/كهرب|لمب|سلك|لوحة|إضاء|electr/.test(txt)) return { slug: 'electrical', img: './assets/shares/craft-electrical.png' };
+  if (/تكييف|فريون|ثلاج|غسال|بوتاجاز|\bac\b|fridg|wash/.test(txt)) return { slug: 'ac', img: './assets/shares/craft-ac.png' };
+  if (/نجار|خشب|مطبخ|غرفة|دولاب|carpen/.test(txt)) return { slug: 'carpentry', img: './assets/shares/craft-carpentry.png' };
+  if (/نقاش|دهان|جبس|بوي|محار|paint/.test(txt)) return { slug: 'painting', img: './assets/shares/craft-painting.png' };
+  if (/ونش|سيار|عربي|ميكانيك|auto|car|tow/.test(txt)) return { slug: 'auto', img: './assets/shares/craft-auto.png' };
+  if (/نظاف|تنظيف|تعقيم|بخار|clean/.test(txt)) return { slug: 'cleaning', img: './assets/shares/craft-cleaning.png' };
+  const byCat: Array<{ slug: string; img: string }> = [
+    { slug: 'moving', img: './assets/shares/cat-moving.png' },
+    { slug: 'maintenance', img: './assets/shares/cat-maintenance.png' },
+    { slug: 'tutoring', img: './assets/shares/cat-tutoring.png' },
+    { slug: 'market', img: './assets/shares/cat-market.png' },
+    { slug: 'services', img: './assets/shares/cat-services.png' },
+    { slug: 'wholesale', img: './assets/shares/cat-wholesale.png' }
+  ];
+  if (typeof catIdx === 'number' && catIdx >= 0 && catIdx < byCat.length) return byCat[catIdx];
+  if (kind === 'prov') return { slug: 'pro', img: './assets/shares/feat-pro-profile.png' };
+  if (kind === 'req') return { slug: 'request', img: './assets/shares/feat-requests.png' };
+  return { slug: '', img: './assets/shares/home-hero.png' };
+}
+
+function shareThemeChipLabel(item: typeof SHARE_GALLERY_ITEMS[number]): string {
+  if (item.sub && typeof item.cat === 'number') return tSub(item.cat, item.sub);
+  if (typeof item.cat === 'number') return tCat(item.cat);
+  if (item.viewKey) return tView(item.viewKey);
+  if (item.labelKey) {
+    const v = t(item.labelKey);
+    if (v && v !== item.labelKey) return v;
+  }
+  return item.id;
 }
 
 /* نافذة المشاركة المتطورة المنبثقة من أسفل الشاشة */
@@ -3412,17 +3765,30 @@ function buildLocalizedShareBanner(d: any): string {
 
 function openShareSheet(d: any) {
   closeShareSheet();
-  _shareData = d;
+  _shareData = { ...d };
   const targets = CHATS
     .map((c, i) => ({ c, i }))
     .filter(x => !cpHidden(x.c) && !cpBlockedByMe(x.c) && !cpBlockedByOther(x.c) && !cpIsLocked(x.c))
     .slice(0, 8);
-  const encUrl = encodeURIComponent(d.url || '');
-  const encTxt = encodeURIComponent(d.shareText || d.title || '');
-  const shortUrl = String(d.url || '').replace(/^https?:\/\//, '');
-  const hasPhoto = !!safeImgUrl(d.photo);
-  const heroSrc = hasPhoto ? safeImgUrl(d.photo) : buildLocalizedShareBanner(d);
+  const encUrl = encodeURIComponent(_shareData.url || '');
+  const encTxt = encodeURIComponent(_shareData.shareText || _shareData.title || '');
+  const shortUrl = String(_shareData.url || '').replace(/^https?:\/\//, '');
+  const hasPhoto = !!safeImgUrl(_shareData.photo);
+  const autoSrc = hasPhoto ? safeImgUrl(_shareData.photo) : (_shareData.defaultBanner || buildLocalizedShareBanner(_shareData));
+  _shareData._autoSrc = autoSrc;
+  const heroSrc = _shareData.selectedBanner || autoSrc;
   const brand = t('brand_name');
+
+  const curSlug = String(_shareData.slug || '');
+  const chips = SHARE_GALLERY_ITEMS.filter(it => {
+    if (it.id === 'auto') return true;
+    if (_shareData.kind === 'app') return it.id !== 'pro' && it.id !== 'req';
+    return true;
+  }).slice(0, 14);
+  if (curSlug && !chips.some(c => c.slug === curSlug)) {
+    const extra = SHARE_GALLERY_ITEMS.find(c => c.slug === curSlug);
+    if (extra) chips.splice(1, 0, extra);
+  }
 
   const sh = document.createElement('div');
   sh.id = 'share-sheet';
@@ -3435,12 +3801,25 @@ function openShareSheet(d: any) {
         <b>${esc(t('share_h'))}</b>
         <button class="ss-close" type="button" data-a="shareClose" aria-label="${esc(t('close'))}">${ic('x', 16)}</button>
       </div>
-      <div class="ss-hero${hasPhoto ? ' has-photo' : ''}">
-        <img class="ss-hero-img" src="${esc(heroSrc)}" alt="${esc(d.title || brand)}">
+      <div class="ss-hero${hasPhoto && !_shareData.selectedBanner ? ' has-photo' : ''}" id="sh-hero-box">
+        <img class="ss-hero-img" id="sh-hero-img" src="${esc(heroSrc)}" alt="${esc(d.title || brand)}">
         <div class="ss-hero-bar">
           ${hasPhoto ? `<img class="ss-hero-logo" src="./assets/icon-192.png" alt="${esc(brand)}">` : ''}
           ${d.tag ? `<span class="tag st">${esc(d.tag)}</span>` : ''}
           ${d.loc ? `<span class="ss-hero-loc">${ic('pin', 11)} ${esc(d.loc)}</span>` : ''}
+        </div>
+      </div>
+      <div class="sh-themes-wrap">
+        <span class="sh-themes-lbl">${esc(t('share_theme_lbl'))}</span>
+        <div class="sh-themes-row" id="sh-themes-row">
+          ${chips.map(it => {
+            const thumb = it.img || autoSrc;
+            const isOn = it.id === 'auto' ? !_shareData.selectedBanner : (_shareData.selectedBanner === it.img);
+            return `<button class="sh-theme-chip${isOn ? ' on' : ''}" type="button" data-a="shareThemePick" data-id="${esc(it.id)}" data-slug="${esc(it.slug)}" data-img="${esc(it.img)}">
+              <img src="${esc(thumb)}" alt="" loading="lazy">
+              <span>${esc(shareThemeChipLabel(it))}</span>
+            </button>`;
+          }).join('')}
         </div>
       </div>
       <div class="ss-meta ss-meta-top">
@@ -3448,7 +3827,7 @@ function openShareSheet(d: any) {
         ${d.sub ? `<small>${esc(d.sub)}</small>` : ''}
       </div>
       <div class="ss-url">
-        <span class="ss-url-txt ltr" title="${esc(d.url || '')}">${esc(shortUrl)}</span>
+        <span class="ss-url-txt ltr" id="sh-url-txt" title="${esc(_shareData.url || '')}">${esc(shortUrl)}</span>
         <button class="ss-copy" id="sh-copy-btn" type="button" data-a="shareCopy">${ic('copy', 14)} ${esc(t('copy_btn'))}</button>
       </div>
       ${targets.length ? `
@@ -3463,9 +3842,9 @@ function openShareSheet(d: any) {
         </div>
       ` : ''}
       <div class="ss-grid">
-        <a class="ss-act" href="https://wa.me/?text=${encTxt}" target="_blank" rel="noopener noreferrer"><i style="background:#DCF8C6;color:#128C7E">${ic('wa', 21)}</i><span>${esc(t('wa_lbl'))}</span></a>
-        <a class="ss-act" href="https://t.me/share/url?url=${encUrl}&text=${encTxt}" target="_blank" rel="noopener noreferrer"><i style="background:#D8F0FC;color:#0088CC">${ic('tg', 21)}</i><span>${esc(t('tg_lbl'))}</span></a>
-        <a class="ss-act" href="https://www.facebook.com/sharer/sharer.php?u=${encUrl}" target="_blank" rel="noopener noreferrer"><i style="background:#E7F0FF;color:#1877F2">${ic('share', 20)}</i><span>${esc(t('fb_lbl'))}</span></a>
+        <a class="ss-act" id="sh-wa-a" href="https://wa.me/?text=${encTxt}" target="_blank" rel="noopener noreferrer"><i style="background:#DCF8C6;color:#128C7E">${ic('wa', 21)}</i><span>${esc(t('wa_lbl'))}</span></a>
+        <a class="ss-act" id="sh-tg-a" href="https://t.me/share/url?url=${encUrl}&text=${encTxt}" target="_blank" rel="noopener noreferrer"><i style="background:#D8F0FC;color:#0088CC">${ic('tg', 21)}</i><span>${esc(t('tg_lbl'))}</span></a>
+        <a class="ss-act" id="sh-fb-a" href="https://www.facebook.com/sharer/sharer.php?u=${encUrl}" target="_blank" rel="noopener noreferrer"><i style="background:#E7F0FF;color:#1877F2">${ic('share', 20)}</i><span>${esc(t('fb_lbl'))}</span></a>
         <button class="ss-act" type="button" data-a="shareCardPng"><i style="background:var(--sun);color:#1B1B1B">${ic('card', 20)}</i><span>${esc(t('story_lbl'))}</span></button>
         <button class="ss-act" type="button" data-a="shareNative"><i style="background:var(--lav);color:#1B1B1B">${ic('arrowup', 20)}</i><span>${esc(tView('المزيد'))}</span></button>
       </div>
@@ -3532,7 +3911,7 @@ function cpMsgSig(m: any, idx = -1, chatObj?: any): string {
   const rx = d.reactions ? Object.entries(d.reactions).sort().map(([k, v]) => `${k}:${v}`).join(',') : '';
   const imgs = Array.isArray(d.imgs) ? d.imgs.length : (m[3] ? 1 : 0);
   const loc = d.loc ? `${Number(d.loc.lat).toFixed(5)},${Number(d.loc.lng).toFixed(5)}` : '';
-  const seen = (chatObj && idx >= 0 && idx < (chatObj.otherSeenCount || 0)) ? 1 : 0;
+  const seen = isMsgSeenByOther(m, chatObj || CHATS[chat]) ? 1 : 0;
   const ed = d.editedAt ? 1 : 0;
   return `${m[0] ? 1 : 0}|${m[1] || ''}|${m[2] || ''}|${imgs}|${d.audio ? d.dur || 1 : ''}|${loc}|${d.replyTo ? d.replyTo.id : ''}|${rx}|${seen}|${ed}`;
 }
@@ -3555,7 +3934,7 @@ function bubHtml(m: any, idx = -1, chatObj?: any) {
   const sig = esc(cpMsgSig(m, idx, c));
   const mAttr = (id ? ` data-mid="${esc(id)}" data-a="msgmenu"` : '') + ` data-sig="${sig}"`;
   const side = mine ? 'bm' : 'bt';
-  const seen = mine && c && idx >= 0 && idx < (c.otherSeenCount || 0);
+  const seen = isMsgSeenByOther(m, c);
   const chk = mine ? `<span class="chk${seen ? ' seen' : ''}" title="${esc(t(seen ? 'msg_seen' : 'msg_sent'))}">${ic(seen ? 'checks' : 'check', 14)}</span>` : '';
   const ed = d.editedAt ? `<em class="ed-lbl">${esc(t('msg_edited'))}</em>` : '';
   const time = `<small class="mt">${ed}${esc(m[2] || '')}${chk}</small>`;
@@ -4727,20 +5106,74 @@ function chatSigOf(c) {
   const fromMe = user && c.lastSender === user.uid ? 1 : 0;
   return `0|${fromMe}|${c.lastTime || ''}|${String(c.lastText || '').slice(0, 24)}`;
 }
+function isChatThreadActivelyViewed(c: any): boolean {
+  if (!user || !c || !c.cid) return false;
+  if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return false;
+  if (!$('#app')?.classList.contains('on')) return false;
+  if (cur !== 'محادثة' || !CHATS[chat] || CHATS[chat].cid !== c.cid) return false;
+  return cpIsOpen(c);
+}
+
+function packSeenSig(seenTs: number, openNow: boolean, sig: string): string {
+  return `ts:${Math.max(0, Math.round(Number(seenTs) || 0))}|open:${openNow ? 1 : 0}|s:${sig || ''}`;
+}
+
+function parseSeenSig(raw: any): { seenTs: number; open: boolean } {
+  const s = String(raw || '');
+  const tm = /(?:^|\|)ts:(\d+)/.exec(s);
+  const om = /(?:^|\|)open:([01])/.exec(s);
+  return {
+    seenTs: tm ? Number(tm[1]) || 0 : 0,
+    open: !!(om && om[1] === '1')
+  };
+}
+
+function isMsgSeenByOther(m: any, c: any): boolean {
+  if (!m || !m[0] || !c) return false;
+  const d = m[5] || {};
+  if (d._pending || !m[4]) return false;
+  const msgMs = Number(d._serverMs || tMillis(d.createdAt)) || 0;
+  if (!msgMs) return false;
+  const otherSeenTs = Number(c.otherSeenTs) || 0;
+  return otherSeenTs > 0 && msgMs <= otherSeenTs;
+}
+
+function markChatInactive(c: any) {
+  if (!c || !c.cid || !db || !hasLiveAuth() || !c.existsOnServer) return;
+  if (!c._lastSentOpen) return;
+  c._lastSentOpen = false;
+  const curTs = Math.max(0, Number(c.serverSeenTs) || 0);
+  const sigStr = packSeenSig(curTs, false, chatSigOf(c));
+  db.collection('conversations').doc(c.cid).set({
+    seenSig: { [user.uid]: sigStr }
+  }, { merge: true }).catch(() => {});
+}
+
 function markChatSeen(c) {
   if (!c || !c.cid) return;
+  if (!isChatThreadActivelyViewed(c)) return;
   c.u = 0;
   const map = loadSeenChats();
   const prevCount = (map[c.cid] && Number(map[c.cid].count)) || 0;
-  const newCount = Math.max(c.m ? c.m.length : 0, prevCount, Number(c.serverSeenCount) || 0);
-  const sig = chatSigOf(c);
-  map[c.cid] = { count: newCount, sig, ts: Date.now() };
+  const confirmedMsgs = (c.m || []).filter((x: any) => !(x[5] && x[5]._pending) && Number(x[5]?._serverMs || tMillis(x[5]?.createdAt)) > 0);
+  const maxConfirmedTs = confirmedMsgs.reduce((mx: number, x: any) => Math.max(mx, Number(x[5]?._serverMs || tMillis(x[5]?.createdAt)) || 0), 0);
+  const seenTs = Math.max(Number(c.serverSeenTs) || 0, Number(c.maxServerMsgTs) || 0, maxConfirmedTs);
+  const newCount = Math.max(confirmedMsgs.length, prevCount, Number(c.serverSeenCount) || 0);
+  const rawSig = chatSigOf(c);
+  const packedSig = packSeenSig(seenTs, true, rawSig);
+  map[c.cid] = { count: newCount, seenTs, sig: rawSig, ts: Date.now() };
   c.serverSeenCount = newCount;
+  const grewTs = seenTs > (Number(c._lastSentSeenTs) || 0);
+  const grewCount = newCount > (Number(c._lastSentSeenCount) || 0);
+  c.serverSeenTs = seenTs;
   saveSeenChats(map);
-  if (db && hasLiveAuth() && c.existsOnServer) {
+  if (db && hasLiveAuth() && c.existsOnServer && (grewTs || grewCount || !c._lastSentOpen)) {
+    c._lastSentSeenTs = seenTs;
+    c._lastSentSeenCount = newCount;
+    c._lastSentOpen = true;
     db.collection('conversations').doc(c.cid).set({
       seenCount: { [user.uid]: newCount },
-      seenSig: { [user.uid]: sig }
+      seenSig: { [user.uid]: packedSig }
     }, { merge: true }).catch(() => {});
   }
   syncDot();
@@ -4749,17 +5182,17 @@ function markChatSeen(c) {
 }
 function computeUnreadForChat(c) {
   if (!c || !c.cid) return 0;
-  if (cur === 'محادثة' && CHATS[chat] && CHATS[chat].cid === c.cid) {
+  if (isChatThreadActivelyViewed(c)) {
     markChatSeen(c);
     return 0;
   }
   if (!c.m || !c.m.length) return 0;
   const last = c.m[c.m.length - 1];
-  /* لو آخر رسالة أنا اللي باعتها، يبقى أكيد شايف المحادثة كلها */
+  /* لو آخر رسالة أنا اللي باعتها، يبقى أكيد شايف المحادثة كلها محلياً بدون تسريب قراءة مسبقة للسيرفر */
   if (last[0] === 1) {
     const map = loadSeenChats();
     if (!map[c.cid] || (map[c.cid].count || 0) < c.m.length) {
-      map[c.cid] = { count: c.m.length, sig: chatSigOf(c), ts: Date.now() };
+      map[c.cid] = { count: c.m.length, seenTs: c.serverSeenTs || 0, sig: chatSigOf(c), ts: Date.now() };
       saveSeenChats(map);
     }
     return 0;
@@ -4784,26 +5217,31 @@ function subscribeMsgs(c) {
     _mUnsubs[c.cid] = db.collection('conversations').doc(c.cid).collection('messages')
       .orderBy('createdAt', 'asc').onSnapshot(sn => {
         let lastCreatedMs = c.updatedAtMs || 0;
+        let maxServerMsgTs = c.maxServerMsgTs || 0;
         const prevIds = (c.m || []).map((x: any) => x[4]).filter(Boolean);
         const cl = c.clearedAt || 0;
         const localHidden = cpHiddenMsgSet();
         const rows: any[] = [];
         sn.docs.forEach((d: any) => {
           const x = d.data();
-          const cms = tMillis(x.createdAt);
+          const hasPending = !!(d.metadata && d.metadata.hasPendingWrites);
+          const cms = hasPending ? 0 : tMillis(x.createdAt);
           if (cms > lastCreatedMs) lastCreatedMs = cms;
+          if (cms > maxServerMsgTs) maxServerMsgTs = cms;
           if (localHidden.has(d.id)) return;
           if (Array.isArray(x.hiddenFor) && x.hiddenFor.includes(user.uid)) return;
           if (cl && cms && cms <= cl) return;
-          rows.push([x.senderId === user.uid ? 1 : 0, x.text || '', x.time || '', x.img || (Array.isArray(x.imgs) && x.imgs[0]) || '', d.id, x]);
+          const meta = hasPending ? { ...x, _pending: 1, _serverMs: 0 } : { ...x, _serverMs: cms };
+          rows.push([x.senderId === user.uid ? 1 : 0, x.text || '', x.time || '', x.img || (Array.isArray(x.imgs) && x.imgs[0]) || '', d.id, meta]);
         });
         c.m = rows;
+        if (maxServerMsgTs > (c.maxServerMsgTs || 0)) c.maxServerMsgTs = maxServerMsgTs;
         const newIds = new Set(rows.map((r: any) => r[4]));
         const removed = prevIds.filter((id: string) => !newIds.has(id));
         if (lastCreatedMs) c.updatedAtMs = lastCreatedMs;
         if (cur === 'محادثة' && CHATS[chat] && CHATS[chat].cid === c.cid) {
           if (cpIsOpen(c)) {
-            markChatSeen(c);
+            if (isChatThreadActivelyViewed(c)) markChatSeen(c);
             cpRenderThread(c, removed);
           }
         } else {
@@ -4832,6 +5270,8 @@ function watchConvs() {
           const ph = (x.photos && x.photos[oid]) || '';
           const srvSeen = (x.seenCount && Number(x.seenCount[user.uid])) || 0;
           const otherSeen = (oid && x.seenCount && Number(x.seenCount[oid])) || 0;
+          const mySig = parseSeenSig(x.seenSig && x.seenSig[user.uid]);
+          const otherSig = parseSeenSig(oid && x.seenSig && x.seenSig[oid]);
           const updMs = tMillis(x.updatedAt) || Date.now();
           cachePerson(oid, { name: nm, photo: ph });
           let c = CHATS.find(it => it.cid === d.id);
@@ -4849,6 +5289,9 @@ function watchConvs() {
               updatedAtMs: updMs,
               serverSeenCount: srvSeen,
               otherSeenCount: otherSeen,
+              serverSeenTs: mySig.seenTs || 0,
+              otherSeenTs: otherSig.seenTs || 0,
+              otherChatOpen: !!otherSig.open,
               pinned: !!((cpLoad().pinned || []).includes(d.id)),
               pinnedMsg: x.pinnedMsg || null,
               existsOnServer: true
@@ -4863,6 +5306,9 @@ function watchConvs() {
             c.updatedAtMs = Math.max(c.updatedAtMs || 0, updMs);
             c.serverSeenCount = Math.max(c.serverSeenCount || 0, srvSeen);
             c.otherSeenCount = Math.max(c.otherSeenCount || 0, otherSeen);
+            c.serverSeenTs = Math.max(c.serverSeenTs || 0, mySig.seenTs || 0);
+            c.otherSeenTs = Math.max(c.otherSeenTs || 0, otherSig.seenTs || 0);
+            c.otherChatOpen = !!otherSig.open;
             c.pinned = !!((cpLoad().pinned || []).includes(d.id));
             c.pinnedMsg = x.pinnedMsg || null;
             c.existsOnServer = true;
@@ -4905,7 +5351,6 @@ function openChatWith(name, otherUid, otherPhoto = '') {
     i = 0;
   }
   chat = i;
-  if (cpIsOpen(CHATS[i])) markChatSeen(CHATS[i]);
   if (CHATS[i].existsOnServer) subscribeMsgs(CHATS[i]);
   goTo('محادثة');
 }
@@ -5098,7 +5543,6 @@ async function sendMsg(o: any) {
         c.lastText = cleanTxt.slice(0, 300);
         ref.set({ lastText: c.lastText }, { merge: true }).catch(() => {});
       }
-      toast('اتعدّلت الرسالة ✓');
     } catch (e: any) {
       m[1] = prevTxt;
       cpRenderThread(c);
@@ -5145,7 +5589,7 @@ async function sendMsg(o: any) {
     const hero = th.querySelector('.chero');
     if (hero) hero.remove();
     if (shouldOpt) {
-      th.insertAdjacentHTML('beforeend', bubHtml([1, cleanTxt, tm, single || imgUrls[0] || '', '', data]));
+      th.insertAdjacentHTML('beforeend', bubHtml([1, cleanTxt, tm, single || imgUrls[0] || '', '', { ...data, _pending: 1 }]));
       th.scrollTop = th.scrollHeight;
     }
   }
@@ -5404,12 +5848,10 @@ const A: any = {
     }
     const xy = xyOf(g, c) || [30.0444, 31.2357];
     closeModal();
-    POS = { lat: xy[0], lng: xy[1], acc: 500, cityFallback: true };
-    const now = Date.now();
     store.set('wasla_pos', JSON.stringify(POS));
+    const now = Date.now();
     store.set('wasla_loc_ts', String(now));
     syncPermCards();
-    toast('اتعتمد موقع مدينتك (' + c + ') بنجاح ✓');
     if (_lastLocCb) _lastLocCb(POS);
   },
   retryMic() {
@@ -6331,10 +6773,14 @@ const A: any = {
     if (!uid) return;
     const person = resolvePerson(uid);
     const p = person.prov;
-    const url = location.origin + location.pathname + '#prov=' + encodeURIComponent(uid);
+    const asset = resolveShareAssetAndSlug('prov', p ? p.c : undefined, p ? `${p.spec || ''} ${p.bio || ''}` : '');
+    const url = `${baseAppUrl()}s/${asset.slug || 'pro'}/?prov=${encodeURIComponent(uid)}`;
     const locDisp = person.loc ? tLocText(person.loc) : t('share_loc_def');
     openShareSheet({
       kind: 'prov',
+      queryParam: 'prov=' + encodeURIComponent(uid),
+      slug: asset.slug || 'pro',
+      defaultBanner: asset.img || './assets/shares/feat-pro-profile.png',
       tag: p ? tCat(p.c) : t('share_prov_tag'),
       title: person.name || t('user_fallback'),
       sub: p ? (p.spec || p.bio || t('share_prov_sub_def')) : t('share_user_sub_def'),
@@ -6350,10 +6796,13 @@ const A: any = {
   },
 
   shareApp() {
-    const url = location.origin + location.pathname;
+    const url = baseAppUrl();
     const myLocRaw = profile.city ? profile.city + (profile.gov ? ' · ' + profile.gov : '') : '';
     openShareSheet({
       kind: 'app',
+      queryParam: '',
+      slug: '',
+      defaultBanner: './assets/shares/home-hero.png',
       tag: t('share_app_tag'),
       title: t('share_app_title'),
       sub: t('share_app_sub'),
@@ -6362,6 +6811,41 @@ const A: any = {
       photo: '',
       shareText: t('share_app_text', { u: url })
     });
+  },
+
+  shareThemePick(b: any) {
+    if (!_shareData || !b) return;
+    const img = String(b.dataset?.img || '');
+    const slug = String(b.dataset?.slug || '');
+    _shareData.selectedBanner = img;
+    const imgEl = $('#sh-hero-img') as HTMLImageElement | null;
+    const boxEl = $('#sh-hero-box');
+    const nextSrc = img || _shareData._autoSrc || './assets/shares/home-hero.png';
+    if (imgEl) imgEl.src = nextSrc;
+    if (boxEl) boxEl.classList.toggle('has-photo', !img && !!safeImgUrl(_shareData.photo));
+    $$('#sh-themes-row .sh-theme-chip').forEach((el: any) => el.classList.toggle('on', el === b));
+
+    const effSlug = slug || String(_shareData.slug || '');
+    const q = _shareData.queryParam ? '?' + _shareData.queryParam : '';
+    const nextUrl = effSlug ? `${baseAppUrl()}s/${effSlug}/${q}` : `${baseAppUrl()}${q}`;
+    const prevUrl = _shareData.url || '';
+    _shareData.url = nextUrl;
+    if (prevUrl && _shareData.shareText) {
+      _shareData.shareText = String(_shareData.shareText).split(prevUrl).join(nextUrl);
+    }
+    const urlTxtEl = $('#sh-url-txt');
+    if (urlTxtEl) {
+      urlTxtEl.textContent = nextUrl.replace(/^https?:\/\//, '');
+      urlTxtEl.title = nextUrl;
+    }
+    const encUrl = encodeURIComponent(nextUrl);
+    const encTxt = encodeURIComponent(_shareData.shareText || _shareData.title || '');
+    const waA = $('#sh-wa-a') as HTMLAnchorElement | null;
+    const tgA = $('#sh-tg-a') as HTMLAnchorElement | null;
+    const fbA = $('#sh-fb-a') as HTMLAnchorElement | null;
+    if (waA) waA.href = `https://wa.me/?text=${encTxt}`;
+    if (tgA) tgA.href = `https://t.me/share/url?url=${encUrl}&text=${encTxt}`;
+    if (fbA) fbA.href = `https://www.facebook.com/sharer/sharer.php?u=${encUrl}`;
   },
 
   shareClose() { closeShareSheet(); },
@@ -6376,7 +6860,6 @@ const A: any = {
         btn.innerHTML = `${ic('check', 14)} ${esc(t('copied_btn'))}`;
         setTimeout(() => { btn.classList.remove('copied'); btn.innerHTML = `${ic('copy', 14)} ${esc(t('copy_btn'))}`; }, 1800);
       }
-      toast('اتنسخ الرابط المختصر ✓');
     } catch { toast(_shareData.url); }
   },
 
@@ -6411,7 +6894,6 @@ const A: any = {
       }, { merge: true });
       await ref.collection('messages').add({ senderId: user.uid, text: txt.slice(0, 1500), img: '', time: tm, createdAt: SVT() });
       closeShareSheet();
-      toast(`اتبعت إلى ${c.w} ✓`);
     } catch {
       toast('معرفناش نبعت للمحادثة دي دلوقتي.');
     }
@@ -6434,8 +6916,8 @@ const A: any = {
     });
     const [iconIm, rawBanner, fallbackBanner] = await Promise.all([
       loadImg('./assets/icon-192.png'),
-      loadImg(safeImgUrl(d.photo) || genBannerUrl),
-      loadImg(genBannerUrl)
+      loadImg(d.selectedBanner || safeImgUrl(d.photo) || d.defaultBanner || genBannerUrl),
+      loadImg(d.defaultBanner || genBannerUrl)
     ]);
     const heroIm = rawBanner || fallbackBanner;
     const W = 1080, H = 1920;
@@ -6619,7 +7101,6 @@ const A: any = {
     const idx = +b.dataset.i;
     if (!CHATS[idx]) return;
     chat = idx;
-    markChatSeen(CHATS[idx]);
     if (CHATS[idx].existsOnServer) subscribeMsgs(CHATS[idx]);
     goTo('محادثة');
   },
@@ -6724,16 +7205,19 @@ const A: any = {
 
   saveReq(b) {
     toggleSaveId(b.dataset.i);
-    toast(SAVED_IDS.has(b.dataset.i) ? 'اتحفظ الطلب في المحفوظات ✓' : 'اتشال من المحفوظات');
     render(true);
   },
   shareReq(b) {
     const r = REQS.find(x => x.id === b.dataset.i);
     if (!r) return;
-    const url = location.origin + location.pathname + '#req=' + encodeURIComponent(r.id);
+    const asset = resolveShareAssetAndSlug('req', r.c, `${r.sub || ''} ${r.t || ''}`);
+    const url = `${baseAppUrl()}s/${asset.slug || 'request'}/?req=${encodeURIComponent(r.id)}`;
     const locDisp = r.loc ? tLocText(r.loc) : t('share_loc_def');
     openShareSheet({
       kind: 'req',
+      queryParam: 'req=' + encodeURIComponent(r.id),
+      slug: asset.slug || 'request',
+      defaultBanner: asset.img || './assets/shares/feat-requests.png',
       tag: r.sub ? `${tCat(r.c)} · ${tSub(r.c, r.sub)}` : tCat(r.c),
       title: r.t,
       sub: r.bud && r.bud !== 'مفتوحة' ? t('share_bud_fmt', { b: tBud(r.bud) }) : (r.d || t('share_req_sub_def')),
@@ -6762,7 +7246,6 @@ const A: any = {
       await saveProfileToFirebase().catch(() => {});
       if (MY.on && db) db.doc('providers/' + user.uid).update({ photoURL: url, updatedAt: SVT() }).catch(() => {});
       refreshMe();
-      toast('اتحدّثت صورتك الشخصية!');
     });
   },
   async rmphoto() {
@@ -6780,6 +7263,10 @@ const A: any = {
 
   edit() {
     LOC.pe = { g: profile.gov || '', c: profile.city || '' };
+    _editCountry = countryFromPhone(profile.phone || '', profile.countryCode, profile.dialCode);
+    const localDisplayPh = String(profile.phone || '').startsWith(_editCountry.dial)
+      ? String(profile.phone).slice(_editCountry.dial.length)
+      : String(profile.phone || '');
     openModal(`
       <h2>${esc(t('edit_modal_h2'))}</h2>
       <div class="names">
@@ -6787,7 +7274,16 @@ const A: any = {
         <div class="field"><label for="pe2">${esc(t('second_nm'))}</label><input id="pe2" value="${esc(profile.second || '')}"></div>
         <div class="field"><label for="pe3">${esc(t('last_nm'))}</label><input id="pe3" value="${esc(profile.third || '')}"></div>
       </div>
-      <div class="field"><label for="pep">${esc(t('acc_phone'))}</label><input id="pep" class="ltr" type="tel" value="${esc(profile.phone || '')}" placeholder="01012345678"></div>
+      <div class="field"><label for="pep">${esc(t('acc_phone'))}</label>
+        <div class="phone-intl-row">
+          <button class="ph-cc-btn" id="pep-cc-btn" type="button" data-a="pickCountry" data-ctx="edit">
+            <span class="ph-cc-flag" id="pep-cc-flag">${ccToFlag(_editCountry.cc)}</span>
+            <b class="ph-cc-dial ltr" id="pep-cc-dial">${esc(_editCountry.dial)}</b>
+            <span class="ph-cc-name" id="pep-cc-name">${esc(_editCountry.cc)}</span>
+          </button>
+          <input id="pep" class="ltr ph-intl-input" type="tel" inputmode="tel" value="${esc(localDisplayPh)}" placeholder="${esc(_editCountry.sample || '1012345678')}">
+        </div>
+      </div>
       <div class="field"><label>${esc(t('acc_loc'))}</label>${locBtn('pe')}</div>
       ${mbtns('saveedit', esc(t('save_changes')))}
     `);
@@ -6803,20 +7299,21 @@ const A: any = {
     if (!a || !c) {
       if (!a && $('#pe1')) $('#pe1').classList.add('bad');
       if (!c && $('#pe3')) $('#pe3').classList.add('bad');
-      return toast('اكتب الاسم الأول واللقب على الأقل.');
+      return toast(t('s1_err_name'));
     }
-    const normPh = normalizeEgyptPhone(($('#pep') && $('#pep').value) || '');
+    const normPh = normalizeIntlPhone(($('#pep') && $('#pep').value) || '', _editCountry.dial, _editCountry.cc);
     if (!normPh) {
       if ($('#pep')) $('#pep').classList.add('bad');
-      return toast('اكتب رقم موبايل مصري مظبوط، زي: 01012345678');
+      return toast(t('s1_err_phone'));
     }
     profile.first = a; profile.second = b; profile.third = c;
-    profile.phone = normPh;
+    profile.phone = normPh.e164;
+    profile.dialCode = normPh.dial;
+    profile.countryCode = normPh.cc;
     if (LOC.pe.c) { profile.gov = LOC.pe.g; profile.city = LOC.pe.c; }
     closeModal();
-    await saveProfileToFirebase().catch(() => toast('معرفناش نحفظ التعديل.'));
+    await saveProfileToFirebase().catch(() => toast(tf('معرفناش نحفظ التعديل.')));
     refreshMe();
-    toast('اتحفظت بياناتك تمام!');
   },
 
   out() {
@@ -7143,18 +7640,31 @@ async function cpHash(pin: string, salt: string) {
 let _pinTargetCid = '';
 let _pinSetupMode: 'lock' | 'change' = 'lock';
 
+function sanitizeOtpChars(raw: string): string {
+  return String(raw || '')
+    .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+    .replace(/[^A-Za-z0-9]/g, '');
+}
+
+function isValidAlnumPin(pin: string): boolean {
+  return /^[A-Za-z0-9]{6}$/.test(pin) && /[A-Za-z]/.test(pin) && /[0-9]/.test(pin);
+}
+
 function cpPinSetup(targetCid = '', mode: 'lock' | 'change' = 'lock') {
   _pinTargetCid = targetCid;
   _pinSetupMode = mode;
   _otpReveal = false;
   const mkOtp = (id: string, label: string) => {
-    const bx = Array.from({ length: 6 }, (_, i) => `<input class="otp-box" type="password" maxlength="1" data-grp="${id}" data-idx="${i}" data-a="otpkey" autocomplete="off" inputmode="text" aria-label="${label} ${i + 1}">`).join('');
+    const bx = Array.from({ length: 6 }, (_, i) => `<input class="otp-box" type="password" maxlength="1" data-grp="${id}" data-idx="${i}" data-a="otpkey" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text" aria-label="${label} ${i + 1}">`).join('');
     return `<label class="otp-label">${label}</label><div class="otp-row" data-grp="${id}">${bx}</div>`;
   };
   openModal(`<h2 style="display:flex;align-items:center;gap:10px">${cpVaultEmblemSvg(34)} ${esc(t(mode === 'change' ? 'pin_setup_chg' : 'pin_setup_new_t'))}</h2>
     ${mkOtp('cpin-a', t('pin_inp_new'))}
     ${mkOtp('cpin-b', t('pin_inp_conf'))}
-    <div style="display:flex;justify-content:center;margin:10px 0 4px">
+    <small class="cpin-rule-hint">${esc(t('pin_rule_hint'))}</small>
+    <small id="cpin-setup-err" class="cpin-err" style="display:block;text-align:center;min-height:18px;margin-top:4px"></small>
+    <div style="display:flex;justify-content:center;margin:8px 0 4px">
       <button class="otp-reveal-pill" type="button" data-a="otpEye" title="${esc(tf('إظهار'))}" aria-label="${esc(tf('إظهار'))}" aria-pressed="false">
         <span class="orp-ic">${ic('eye', 15)}</span>
         <span class="orp-lbl">${esc(tf('إظهار'))}</span>
@@ -7170,6 +7680,7 @@ function cpPinSetup(targetCid = '', mode: 'lock' | 'change' = 'lock') {
 
 function cpLockNow(c: any, silent = false) {
   if (!c || !c.cid) return;
+  markChatInactive(c);
   const st = cpLoad();
   st.locked = Array.from(new Set([...(st.locked || []), c.cid]));
   cpSave(st);
@@ -7177,7 +7688,6 @@ function cpLockNow(c: any, silent = false) {
   _otpReveal = false;
   cpRedrawTop();
   render();
-  if (!silent) toast('اتقفلت الدردشة 🔒');
 }
 
 /* ===== تسجيل الصوت ===== */
@@ -7559,7 +8069,6 @@ Object.assign(A, {
     c.pinnedMsg = pinObj;
     await cpConvSet(c, { pinnedMsg: pinObj, pinnedBy: (user && user.uid) || '' });
     cpRefreshFloatBars();
-    toast('اتثبتت الرسالة 📌');
   },
   async mpinx() {
     const c = CHATS[chat];
@@ -7570,7 +8079,6 @@ Object.assign(A, {
     c.pinnedMsg = null;
     await cpConvSet(c, { pinnedMsg: firebase.firestore.FieldValue.delete(), pinnedBy: '' });
     cpRefreshFloatBars();
-    toast('اتشال تثبيت الرسالة');
   },
   pingo(b: any) { A.rqgo(b); },
   chsearch() {
@@ -7647,7 +8155,7 @@ Object.assign(A, {
   mcopy(b: any) {
     const m = cpFindMsg(b.dataset.mid);
     cpCloseCtx(); closeModal();
-    if (m && m[1] && navigator.clipboard) navigator.clipboard.writeText(m[1]).then(() => toast('اتنسخ النص ✓')).catch(() => {});
+    if (m && m[1] && navigator.clipboard) navigator.clipboard.writeText(m[1]).catch(() => {});
   },
   creplyx() { _cpReply = null; cpRedrawComposer(); },
   rqgo(b: any) {
@@ -7740,11 +8248,11 @@ Object.assign(A, {
     if (!c) return;
     if (!cpIsLocked(c)) { if (!cpLoad().pin) cpPinSetup(c.cid, 'lock'); else cpLockNow(c); return; }
     if (_cpUnlocked.has(c.cid)) {
+      markChatInactive(c);
       _cpUnlocked.delete(c.cid);
       _otpReveal = false;
       cpSyncTopHeader(c);
       render();
-      toast('اتقفلت الدردشة 🔒');
     } else {
       const i = $('#otp-row .otp-box') as HTMLInputElement | null;
       if (i) i.focus();
@@ -7759,16 +8267,27 @@ Object.assign(A, {
       st.locked = (st.locked || []).filter((x: string) => x !== c.cid);
       cpSave(st);
       cpRedrawTop();
-      toast('اتشال قفل الدردشة ✓');
+      if (isChatThreadActivelyViewed(c)) markChatSeen(c);
     } else {
       if (!cpLoad().pin) cpPinSetup(c.cid, 'lock'); else cpLockNow(c);
     }
   },
   async cpinset() {
-    const a = Array.from(document.querySelectorAll('[data-grp="cpin-a"]')).map((e: any) => e.value || '').join('');
-    const b = Array.from(document.querySelectorAll('[data-grp="cpin-b"]')).map((e: any) => e.value || '').join('');
-    if (a.length !== 6) return toast('الرمز لازم يكون 6 خانات بالظبط.');
-    if (a !== b) return toast('الرمزين مش متطابقين.');
+    const boxesA = Array.from(document.querySelectorAll('[data-grp="cpin-a"]')) as HTMLInputElement[];
+    const boxesB = Array.from(document.querySelectorAll('[data-grp="cpin-b"]')) as HTMLInputElement[];
+    const a = sanitizeOtpChars(boxesA.map(e => e.value || '').join(''));
+    const b = sanitizeOtpChars(boxesB.map(e => e.value || '').join(''));
+    const errEl = $('#cpin-setup-err');
+    const failPin = (msg: string, grp: 'a' | 'b') => {
+      if (errEl) errEl.textContent = msg;
+      else toast(msg);
+      const rowEl = document.querySelector(`.otp-row[data-grp="cpin-${grp}"]`) as HTMLElement | null;
+      if (rowEl) { rowEl.classList.remove('err-shake'); void rowEl.offsetWidth; rowEl.classList.add('err-shake'); }
+    };
+    if (a.length !== 6) return failPin(t('pin_err_len'), 'a');
+    if (!isValidAlnumPin(a)) return failPin(t('pin_err_alnum'), 'a');
+    if (a !== b) return failPin(t('pin_err_mismatch'), 'b');
+    if (errEl) errEl.textContent = '';
     const salt = Array.from(crypto.getRandomValues(new Uint8Array(12))).map(x => x.toString(16).padStart(2, '0')).join('');
     const st = cpLoad();
     st.salt = salt;
@@ -7782,9 +8301,8 @@ Object.assign(A, {
     closeModal();
     const targetChat = targetCid ? CHATS.find((x: any) => x.cid === targetCid) : (cur === 'محادثة' ? CHATS[chat] : null);
     if (mode !== 'change' && targetChat) {
-      cpLockNow(targetChat);
+      cpLockNow(targetChat, true);
     } else {
-      toast('اتحفظ رمز القفل بنجاح ✓');
       render(true);
     }
   },
@@ -7792,7 +8310,7 @@ Object.assign(A, {
     const c = CHATS[chat];
     const rowEl = $('#otp-row') as HTMLElement | null;
     const boxes = document.querySelectorAll('#otp-row .otp-box');
-    const pinVal = Array.from(boxes).map((e: any) => e.value || '').join('');
+    const pinVal = sanitizeOtpChars(Array.from(boxes).map((e: any) => e.value || '').join(''));
     const err = $('#cpin-err');
     if (!c || !boxes.length) return;
     if (pinVal.length < 6) {
@@ -7811,7 +8329,7 @@ Object.assign(A, {
       _cpUnlocked.add(c.cid);
       cpSyncTopHeader(c);
       render();
-      markChatSeen(c);
+      if (isChatThreadActivelyViewed(c)) markChatSeen(c);
     } else {
       _pinFails++;
       if (_pinFails >= 5) { _pinUntil = Date.now() + 30000; _pinFails = 0; }
@@ -7886,7 +8404,6 @@ Object.assign(A, {
     st.pinned = Array.from(list);
     cpSave(st);
     c.pinned = on;
-    toast(on ? 'اتثبتت المحادثة فوق 📌' : 'اتشال التثبيت');
   },
   pinChange() {
     closeModal();
@@ -7991,7 +8508,6 @@ Object.assign(A, {
       await db.collection('providers').doc(user.uid).update({ available: nextOk, updatedAt: SVT() });
       MY.ok = nextOk;
       persistSessionCache();
-      toast(nextOk ? 'حالتك الآن: متاح للشغل 🟢' : 'حالتك الآن: مشغول مؤقتاً 🟠');
       render(true);
     } catch (e: any) {
       toast('معرفناش نحدّث الحالة (' + (e?.code || 'خطأ') + ')');
@@ -8005,7 +8521,68 @@ Object.assign(A, {
   pickLang(b: any) {
     const code = String(b?.dataset?.lang || '');
     if (!isValidLang(code)) return;
+    closeModal();
     switchLanguageWithMorph(code);
+  },
+  pickLangPopup() {
+    const active = curLang();
+    openModal(`
+      <h2>${ic('globe', 20)} ${esc(t('lang_modal_h2'))}</h2>
+      <p style="font-size:.82rem;color:var(--muted)">${esc(t('lang_modal_sub'))}</p>
+      <div class="cc-modal-list" style="margin-top:6px">
+        ${LANGS.map(l => `<button class="cc-row ${l.code === active ? 'on' : ''}" type="button" data-a="pickLang" data-lang="${esc(l.code)}">
+          <span class="cc-row-l"><span class="cc-dial">${esc(l.badge)}</span><span class="cc-title">${esc(l.nativeName)} <small style="font-weight:600;color:var(--muted)">· ${esc(l.regionLabel)}</small></span></span>
+          <span class="cc-dial">${l.code === active ? '✓' : esc(l.code.toUpperCase())}</span>
+        </button>`).join('')}
+      </div>
+    `);
+  },
+  pickCountry(b: any) {
+    const ctx = (b?.dataset?.ctx === 'edit' ? 'edit' : 'ob') as 'ob' | 'edit';
+    const curC = ctx === 'edit' ? _editCountry : _obCountry;
+    if (ctx === 'edit') {
+      closeModal();
+    }
+    const renderRows = (q: string) => {
+      const s = String(q || '').trim().toLowerCase();
+      const hits = GLOBAL_COUNTRIES.filter(c => {
+        if (!s) return true;
+        const locN = localizedCountryName(c).toLowerCase();
+        return locN.includes(s) || c.nameEn.toLowerCase().includes(s) || c.nameAr.includes(s) || c.cc.toLowerCase().includes(s) || c.dial.includes(s);
+      });
+      if (!hits.length) return `<div style="padding:18px;text-align:center;color:var(--muted);font-size:.86rem">${esc(t('s1_cc_empty'))}</div>`;
+      return hits.map(c => `<button class="cc-row ${c.cc === curC.cc ? 'on' : ''}" type="button" data-a="chooseCountry" data-ctx="${ctx}" data-cc="${esc(c.cc)}">
+        <span class="cc-row-l"><span class="cc-flag">${ccToFlag(c.cc)}</span><span class="cc-title">${esc(localizedCountryName(c))}</span></span>
+        <span class="cc-dial">${esc(c.dial)}</span>
+      </button>`).join('');
+    };
+    openModal(`
+      <h2>${esc(t('s1_cc_pick'))}</h2>
+      <div class="cc-search-wrap"><input id="cc-search-in" type="search" placeholder="${esc(t('s1_cc_search'))}" autocomplete="off"></div>
+      <div class="cc-modal-list" id="cc-modal-list">${renderRows('')}</div>
+    `);
+    const inp = $('#cc-search-in') as HTMLInputElement | null;
+    const list = $('#cc-modal-list');
+    if (inp && list) {
+      inp.addEventListener('input', () => { list.innerHTML = renderRows(inp.value); });
+      setTimeout(() => inp.focus(), 60);
+    }
+  },
+  chooseCountry(b: any) {
+    const ctx = (b?.dataset?.ctx === 'edit' ? 'edit' : 'ob') as 'ob' | 'edit';
+    const cc = String(b?.dataset?.cc || 'EG').toUpperCase();
+    const found = GLOBAL_COUNTRIES.find(c => c.cc === cc) || GLOBAL_COUNTRIES[0];
+    if (ctx === 'edit') {
+      _editCountry = found;
+      closeModal();
+      A.edit();
+    } else {
+      _obCountry = found;
+      closeModal();
+      syncCountryPickBtn('ob');
+      const ph = $('#ph') as HTMLInputElement | null;
+      if (ph) ph.focus();
+    }
   },
   openRadar() {
     const openReqs = byNearReqs(REQS.filter(r => r.rawStatus !== 'cancelled' && r.rawStatus !== 'completed')).slice(0, 6);
@@ -8135,7 +8712,6 @@ Object.assign(A, {
       const rt = $('#rt') as HTMLInputElement | null;
       if (rb && val) rb.value = val;
       if (rt && title && !rt.value) rt.value = title;
-      toast(tf(`اتحدد متوسط الميزانية ${val} ج.م ✓`));
     }, 100);
   },
   nearestJump() {
@@ -8462,6 +9038,7 @@ function goTo(n: string, fromBack = false) {
   if (typeof stopVoice === 'function') stopVoice();
   cpCancelRec();
   if (n !== 'محادثة') {
+    if (cur === 'محادثة' && CHATS[chat]) markChatInactive(CHATS[chat]);
     _cpUnlocked.clear();
     _cpReply = null;
     _cpEdit = null;
@@ -8520,7 +9097,7 @@ function goTo(n: string, fromBack = false) {
     _chSearchQ = '';
     _chSearchIdx = 0;
     _otpReveal = false;
-    if (cpIsOpen(c)) markChatSeen(c);
+    if (isChatThreadActivelyViewed(c)) markChatSeen(c);
     cpSyncTopHeader(c);
   } else if (n === 'ملف مقدم الخدمة') {
     clearTtlLink();
@@ -8594,34 +9171,99 @@ function initApp() {
   goTo(cur);
 }
 
-/* فتح رابط طلب مباشر (#req=...) أو صفحة شخصية لأي مستخدم (#prov=...) مع تنظيف الهاش حتى لا يعلق التحديث */
+/* فتح رابط طلب مباشر (?req=/#req=) أو صفحة شخصية (?prov=/#prov=) بدون أي ظهور للشاشة الترحيبية */
 let _deepOpened = false;
+let _deepFetchedId = '';
+function getDeepTarget(): { kind: 'req' | 'prov'; id: string } | null {
+  try {
+    const sp = new URLSearchParams(location.search || '');
+    const qProv = sp.get('prov');
+    if (qProv) return { kind: 'prov', id: qProv };
+    const qReq = sp.get('req');
+    if (qReq) return { kind: 'req', id: qReq };
+  } catch {}
+  if (location.hash.startsWith('#prov=')) {
+    const uid = decodeURIComponent(location.hash.slice(6).split('&')[0] || '');
+    if (uid) return { kind: 'prov', id: uid };
+  }
+  if (location.hash.startsWith('#req=')) {
+    const rid = decodeURIComponent(location.hash.slice(5).split('&')[0] || '');
+    if (rid) return { kind: 'req', id: rid };
+  }
+  return null;
+}
+
 function clearConsumedHash() {
   try {
-    if (location.hash.startsWith('#req=') || location.hash.startsWith('#prov=')) {
-      history.replaceState(null, '', location.pathname + location.search);
+    const sp = new URLSearchParams(location.search || '');
+    const hadQ = sp.has('req') || sp.has('prov');
+    const hadH = location.hash.startsWith('#req=') || location.hash.startsWith('#prov=');
+    if (hadQ || hadH) {
+      sp.delete('req');
+      sp.delete('prov');
+      const qs = sp.toString();
+      const nextUrl = location.pathname + (qs ? '?' + qs : '') + (hadH ? '' : location.hash);
+      history.replaceState(null, '', nextUrl);
     }
   } catch (e) {}
 }
+
+function fetchDeepUserFallback(uid: string) {
+  if (!db || !uid || PERSON_CACHE[uid]) return;
+  db.doc('users/' + uid).get().then((doc: any) => {
+    if (doc.exists) {
+      const u = doc.data() || {};
+      const nm = [u.first, u.second, u.third].filter(Boolean).join(' ').trim() || u.name || 'مستخدم';
+      cachePerson(uid, {
+        name: nm,
+        photo: u.photo || u.photoURL || '',
+        preset: u.avatar || '',
+        loc: u.city ? (u.city + (u.gov ? ' · ' + u.gov : '')) : ''
+      });
+      if (cur === 'ملف مقدم الخدمة' && curProvUid === uid) softRender();
+    }
+  }).catch(() => {});
+}
+
 function checkDeepLink() {
   if (_deepOpened) return;
-  if (location.hash.startsWith('#req=')) {
-    const rid = decodeURIComponent(location.hash.slice(5));
+  const target = getDeepTarget();
+  if (!target) return;
+  if (target.kind === 'req') {
+    const rid = target.id;
     const r = REQS.find(x => x.id === rid);
     if (r) {
       _deepOpened = true;
       clearConsumedHash();
       if (!$('#app').classList.contains('on')) go('app');
-      setTimeout(() => A.reqDet({ dataset: { i: rid } }), 150);
+      setTimeout(() => A.reqDet({ dataset: { i: rid } }), 90);
+      return;
     }
-  } else if (location.hash.startsWith('#prov=')) {
-    const uid = decodeURIComponent(location.hash.slice(6));
-    if (uid && (liveProvsReady || liveReqsReady || PROV.some(x => x.uid === uid) || REQS.some(x => x.ownerId === uid))) {
-      _deepOpened = true;
-      clearConsumedHash();
-      if (!$('#app').classList.contains('on')) go('app');
-      setTimeout(() => openProviderPage(uid), 120);
+    if (db && _deepFetchedId !== 'req:' + rid) {
+      _deepFetchedId = 'req:' + rid;
+      db.doc('requests/' + rid).get().then((doc: any) => {
+        if (doc.exists) {
+          const d = doc.data() || {};
+          if (d.status !== 'deleted') {
+            if (!RAWR.find((x: any) => x.id === doc.id)) {
+              RAWR.push({ id: doc.id, ...d });
+              rebuildReq();
+            }
+            _deepOpened = true;
+            clearConsumedHash();
+            if (!$('#app').classList.contains('on')) go('app');
+            setTimeout(() => A.reqDet({ dataset: { i: rid } }), 60);
+          }
+        }
+      }).catch(() => {});
     }
+  } else if (target.kind === 'prov') {
+    const uid = target.id;
+    _deepOpened = true;
+    clearConsumedHash();
+    if (!$('#app').classList.contains('on')) go('app');
+    openProviderPage(uid);
+    if (!PROV.some(x => x.uid === uid)) fetchDeepUserFallback(uid);
   }
 }
 
@@ -8746,7 +9388,6 @@ function bindChatComposer(root: any = document) {
       e.preventDefault();
       e.stopPropagation();
       stopVoice();
-      toast('وقفنا التسجيل الصوتي — راجع النص أو دوس إرسال ✓');
     });
   }
 
@@ -8814,7 +9455,6 @@ function toggleVoice(el) {
   _lastVoiceTarget = el;
   if (_voiceActive && _voiceEl === el) {
     stopVoice();
-    toast('وقفنا الكتابة بالصوت ✓');
     return;
   }
   if (_voiceActive) stopVoice();
@@ -9182,8 +9822,16 @@ document.addEventListener('keydown', (e: any) => {
       } else if (e.key === 'Enter') {
         e.preventDefault();
         const g = $('#cpin-go'); if (g) g.click();
-      } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && otpEl.value) {
-        otpEl.value = '';
+      } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const cleanCh = sanitizeOtpChars(e.key);
+        if (!cleanCh) {
+          e.preventDefault();
+          const setupErr = $('#cpin-setup-err');
+          if (setupErr) setupErr.textContent = t('pin_err_alnum');
+          row.classList.remove('err-shake'); void row.offsetWidth; row.classList.add('err-shake');
+          return;
+        }
+        if (otpEl.value) otpEl.value = '';
       }
     }
     return;
@@ -9210,7 +9858,7 @@ document.addEventListener('keydown', (e: any) => {
 document.addEventListener('paste', (e: any) => {
   const inp = e.target && e.target.classList && e.target.classList.contains('otp-box') ? (e.target as HTMLInputElement) : null;
   if (!inp) return;
-  const txt = String(e.clipboardData?.getData('text') || '').trim();
+  const txt = sanitizeOtpChars(String(e.clipboardData?.getData('text') || '').trim());
   if (!txt) return;
   e.preventDefault();
   const row = inp.closest('.otp-row') as HTMLElement | null;
@@ -9270,6 +9918,22 @@ window.addEventListener('popstate', () => {
     syncBackTrap();
   }
 });
+document.addEventListener('visibilitychange', () => {
+  if (cur === 'محادثة' && CHATS[chat]) {
+    if (document.visibilityState === 'visible') {
+      if (isChatThreadActivelyViewed(CHATS[chat])) {
+        markChatSeen(CHATS[chat]);
+        cpRenderThread(CHATS[chat]);
+      }
+    } else {
+      markChatInactive(CHATS[chat]);
+    }
+  }
+});
+window.addEventListener('pagehide', () => {
+  if (cur === 'محادثة' && CHATS[chat]) markChatInactive(CHATS[chat]);
+});
+
 document.addEventListener('input', (e: any) => {
   if (e.target && e.target.classList && e.target.classList.contains('otp-box')) {
     const inp = e.target as HTMLInputElement;
@@ -9277,7 +9941,17 @@ document.addEventListener('input', (e: any) => {
     if (!row) return;
     const all = Array.from(row.querySelectorAll('.otp-box')) as HTMLInputElement[];
     const idx = all.indexOf(inp);
-    const v = String(inp.value || '');
+    const rawV = String(inp.value || '');
+    const v = sanitizeOtpChars(rawV);
+    if (rawV && !v) {
+      inp.value = '';
+      const setupErr = $('#cpin-setup-err');
+      if (setupErr) setupErr.textContent = t('pin_err_alnum');
+      row.classList.remove('err-shake'); void row.offsetWidth; row.classList.add('err-shake');
+      syncOtpMeter(row);
+      return;
+    }
+    if (v !== rawV) inp.value = v.slice(0, 1);
     if (v.length > 1) {
       const chars = Array.from(v);
       for (let k = 0; k < chars.length && idx + k < all.length; k++) all[idx + k].value = chars[k];
@@ -9291,6 +9965,8 @@ document.addEventListener('input', (e: any) => {
         if (nextBox) nextBox.focus();
       }
     }
+    const setupErr = $('#cpin-setup-err');
+    if (setupErr && v) setupErr.textContent = '';
     syncOtpMeter(row);
     if (row.id === 'otp-row' && all.length === 6 && all.every(x => (x.value || '').length === 1)) {
       setTimeout(() => { A.cunlock(); }, 20);
@@ -9574,16 +10250,32 @@ let _restoringScroll = false;
 /* استرجاع نفس الجلسة والصفحة وموضع التمرير فوراً عند عمل تحديث (Refresh / Pull-to-Refresh) بدون أي رجوع للبداية */
 startLive();
 (function restorePlaceOnRefresh() {
-  const hasDeepHash = location.hash.startsWith('#req=') || location.hash.startsWith('#prov=');
+  const deepTarget = getDeepTarget();
+  const hasDeep = !!deepTarget;
   const saved = loadNavState();
-  const targetScreen = (saved && saved.screen && saved.screen !== 'intro')
+  const targetScreen = hasDeep
+    ? 'app'
+    : (saved && saved.screen && saved.screen !== 'intro')
     ? saved.screen
-    : (hasDeepHash || isIn() || store.get(VISITED_APP_K) === '1') ? 'app' : 'intro';
+    : (isIn() || store.get(VISITED_APP_K) === '1') ? 'app' : 'intro';
 
-  if (targetScreen === 'intro') return;
+  if (targetScreen === 'intro') {
+    go('intro');
+    return;
+  }
 
-  if (saved) {
-    if (!hasDeepHash && saved.cur && VIEWS[saved.cur]) cur = saved.cur;
+  if (deepTarget) {
+    if (deepTarget.kind === 'prov') {
+      cur = 'ملف مقدم الخدمة';
+      backView = 'الرئيسية';
+      curProvUid = deepTarget.id;
+      watchProvWorks(deepTarget.id);
+    } else {
+      cur = 'الرئيسية';
+      backView = 'الرئيسية';
+    }
+  } else if (saved) {
+    if (saved.cur && VIEWS[saved.cur]) cur = saved.cur;
     if (saved.backView && VIEWS[saved.backView]) backView = saved.backView;
     if (saved.curProvUid) curProvUid = saved.curProvUid;
     if (saved.mineTab) mineTab = saved.mineTab;
@@ -9604,13 +10296,14 @@ startLive();
     }
   }
 
-  const savedY = (!hasDeepHash && targetScreen === 'app') ? readSavedScrollPos(cur) : 0;
+  const savedY = (!hasDeep && targetScreen === 'app') ? readSavedScrollPos(cur) : 0;
   if (savedY > 0) _restoringScroll = true;
 
   if (targetScreen === 'app' && cur === 'ملف مقدم الخدمة' && curProvUid) {
     watchProvWorks(curProvUid);
   }
   go(targetScreen);
+  if (hasDeep) checkDeepLink();
 
   if (savedY > 0) {
     let userTouched = false;
@@ -9692,7 +10385,7 @@ if (auth) {
     } else {
       if ($('#s1').classList.contains('on')) {
         prefillOnboardingFromGoogle();
-      } else if ($('#intro').classList.contains('on') && (location.hash.startsWith('#req=') || location.hash.startsWith('#prov='))) {
+      } else if ($('#intro').classList.contains('on') && getDeepTarget()) {
         go('app');
       } else if ($('#app').classList.contains('on')) {
         refreshMe();

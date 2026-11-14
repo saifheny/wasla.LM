@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TITLE, headTags, noscriptBlock, robotsTxt, sitemapXml } from './seo.mjs';
+import { TITLE, SHARE_ROUTES, headTags, noscriptBlock, robotsTxt, shareLandingHtml, sitemapXml } from './seo.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -131,6 +131,14 @@ if (inlineScripts.some(t => !/type="application\/ld\+json"/i.test(t))) {
 fs.writeFileSync(path.join(ROOT, 'index.html'), html, 'utf8');
 fs.writeFileSync(path.join(ROOT, 'robots.txt'), robotsTxt(), 'utf8');
 fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), sitemapXml(), 'utf8');
+
+const SHARE_ROOT = path.join(ROOT, 's');
+fs.rmSync(SHARE_ROOT, { recursive: true, force: true });
+for (const route of SHARE_ROUTES) {
+  const dir = path.join(SHARE_ROOT, route[0]);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'index.html'), shareLandingHtml(route), 'utf8');
+}
 
 console.log('Build succeeded!');
 console.log('  CSS SRI:', cssSri);

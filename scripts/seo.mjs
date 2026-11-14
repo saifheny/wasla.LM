@@ -3,7 +3,35 @@
  * الرابط الأساسي مضبوط على رابط الموقع الحي الفعلي على GitHub Pages.
  */
 export const SITE_URL = 'https://saifheny.github.io/wasla.LM/';
-export const SHARE_IMAGE_PATH = 'assets/share-banner-v21.png';
+export const SHARE_IMAGE_PATH = 'assets/shares/home-hero.png';
+
+export const SHARE_ROUTES = [
+  ['pro', 'بطاقة مقدم خدمة موثق على وصلة', 'استعرض التخصص، التقييمات الحقيقية الموثقة، معرض الأعمال وتواصل مباشرة بدون وسطاء.', 'assets/shares/feat-pro-profile.png'],
+  ['request', 'طلب خدمة قريب منك على وصلة', 'شاهد تفاصيل الطلب والموقع والميزانية وقدّم عرضك الآن مباشرة لصاحب الطلب.', 'assets/shares/feat-requests.png'],
+  ['moving', 'نقل عفش وشحن بضائع بأمان · وصلة', 'ونش رفع عفش، تغليف احترافي، ونقل وشحن بين جميع المحافظات بأقرب مقدمي الخدمة.', 'assets/shares/cat-moving.png'],
+  ['maintenance', 'صيانة منزلية وأمهر الصنايعية قريبين منك · وصلة', 'سباكة، كهرباء، نجارة، تكييف، نقاشة وألوميتال مع تقييمات صفقات حقيقية.', 'assets/shares/cat-maintenance.png'],
+  ['plumbing', 'فني سباكة وتأسيس صحي قريب منك · وصلة', 'كشف تسربات، تركيب خلاطات وسخانات وتأسيس المطابخ والحمامات بضمان الصيانة.', 'assets/shares/craft-plumbing.png'],
+  ['electrical', 'كهربائي منازل وتأسيس متكامل · وصلة', 'فحص أمان، لوحات تحكم، إضاءة حديثة وحل فوري لأعطال الكهرباء في منطقتك.', 'assets/shares/craft-electrical.png'],
+  ['ac', 'صيانة وشحن تكييفات وأجهزة منزلية · وصلة', 'تنظيف كيميائي، شحن فريون، تركيب وفحص تكييفات وثلاجات وغسالات.', 'assets/shares/craft-ac.png'],
+  ['carpentry', 'نجار أثاث ومطابخ وتفصيل · وصلة', 'تصنيع وإصلاح غرف النوم والأبواب والمطابخ بأعلى دقة في منطقتك.', 'assets/shares/craft-carpentry.png'],
+  ['painting', 'نقاشة ودهانات وديكورات جبس · وصلة', 'تجهيز الشقق بأحدث خامات الدهان والجبس بورد والتسليم في الميعاد.', 'assets/shares/craft-painting.png'],
+  ['auto', 'ونش إنقاذ وميكانيكا وكهرباء سيارات · وصلة', 'إنقاذ فوري على الطريق وفحص كمبيوتر وصيانة متنقلة طوال الأسبوع.', 'assets/shares/craft-auto.png'],
+  ['cleaning', 'نظافة شاملة وتعقيم شقق ومكاتب · وصلة', 'تنظيف ما بعد التشطيب وغسيل بالبخار بفرق مجهزة في منطقتك.', 'assets/shares/craft-cleaning.png'],
+  ['tutoring', 'دروس خصوصية وكورسات لغات وبرمجة · وصلة', 'أفضل المدرسين والمدربين للتأسيس والثانوية واللغات والمهارات التقنية.', 'assets/shares/cat-tutoring.png'],
+  ['market', 'بيع وشرا ومستعمل موثوق في منطقتك · وصلة', 'موبايلات، أجهزة، عفش وسيارات بين أيدٍ موثوقة وتفاوض مباشر في مدينتك.', 'assets/shares/cat-market.png'],
+  ['services', 'شركات وفرق خدمات متكاملة · وصلة', 'تشطيب وديكور، تمريض منزلي، تصوير وتخليص أوراق بأعلى احترافية.', 'assets/shares/cat-services.png'],
+  ['wholesale', 'تجارة وتوريد جملة مباشرة · وصلة', 'مواد بناء ومستلزمات محلات وتوريد تجاري بأسعار المصنع وتوصيل للموقع.', 'assets/shares/cat-wholesale.png'],
+  ['radar', 'رادار الأقرب إليك بالكيلومتر · وصلة', 'شاهد أقرب الطلبات والفنيين المتاحين حول موقعك لحظة بلحظة.', 'assets/shares/feat-radar.png'],
+  ['quotes', 'قارن عروض الأسعار واختر الأنسب · وصلة', 'قارن التقييم والخبرة والسعر بين عدة عروض في طلب واحد بشفافية تامة.', 'assets/shares/feat-quotes.png'],
+  ['estimator', 'حاسبة الميزانية ومتوسط الأسعار · وصلة', 'تقدير عملي لتكلفة المصنعية والخامات قبل نشر طلبك على وصلة.', 'assets/shares/feat-estimator.png'],
+  ['chat', 'تواصل مباشر بالصوت والصور والموقع · وصلة', 'دردشة فورية مع مشاركة الموقع بدقة الخريطة ورسائل صوتية واضحة.', 'assets/shares/feat-chat.png'],
+  ['vault', 'خزنة قفل الدردشة برمز متطور · وصلة', 'خصوصية كاملة بمستوى تشفير محلي ورمز أمان مركب لحماية محادثاتك.', 'assets/shares/feat-vault.png'],
+  ['reviews', 'تقييمات حقيقية بعد إتمام الخدمة · وصلة', 'كل تقييم على وصلة مرتبط بطلب مكتمل فعلياً بين الطرفين.', 'assets/shares/feat-reviews.png'],
+  ['deal', 'بطاقة اتفاق موثقة بالسعر والميعاد · وصلة', 'وثّق تفاصيل الشغل وموعد التنفيذ بتأكيد مزدوج من العميل ومقدم الخدمة.', 'assets/shares/feat-deal.png'],
+  ['languages', 'وصلة بـ 8 لغات عالمية في كل مصر', 'تصفح وتواصل بالعربية والإنجليزية والصينية والألمانية والروسية والفرنسية والتركية والإسبانية.', 'assets/shares/feat-languages.png'],
+  ['safety', 'مقياس الثقة وحماية التعاملات · وصلة', 'معاملات موثقة وسجل إنجاز شفاف يحمي حقوق الطرفين في كل طلب.', 'assets/shares/feat-safety.png'],
+  ['install', 'ثبّت تطبيق وصلة واستمتع بسرعة فائقة', 'وصول مباشر لخدماتك وطلباتك على الموبايل والكمبيوتر في ثانية.', 'assets/shares/feat-install.png']
+];
 
 export const TITLE = 'وصلة | اطلب أي خدمة أو صنايعي قريب منك في مصر';
 
@@ -177,8 +205,62 @@ Sitemap: ${abs('sitemap.xml')}
 `;
 }
 
+export function shareLandingHtml([slug, ogTitle, ogDesc, imgPath]) {
+  const ogImg = abs(imgPath);
+  const pageUrl = abs(`s/${slug}/`);
+  return `<!DOCTYPE html>
+<html lang="ar-EG" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https:; object-src 'none'; base-uri 'self'">
+<title>${escAttr(ogTitle)}</title>
+<meta name="description" content="${escAttr(ogDesc)}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="وصلة · Wasla">
+<meta property="og:locale" content="ar_EG">
+<meta property="og:url" content="${escAttr(pageUrl)}">
+<meta property="og:title" content="${escAttr(ogTitle)}">
+<meta property="og:description" content="${escAttr(ogDesc)}">
+<meta property="og:image" content="${escAttr(ogImg)}">
+<meta property="og:image:secure_url" content="${escAttr(ogImg)}">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${escAttr(ogTitle)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${escAttr(ogTitle)}">
+<meta name="twitter:description" content="${escAttr(ogDesc)}">
+<meta name="twitter:image" content="${escAttr(ogImg)}">
+<link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png">
+<meta http-equiv="refresh" content="0;url=../../">
+<script src="../../assets/share-redirect.js"></script>
+</head>
+<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#FAF4EC;color:#1B1B1B;font-family:system-ui,sans-serif;text-align:center;padding:24px">
+  <div style="max-width:460px;background:#FFFDF9;border:2px solid #1B1B1B;border-radius:20px;padding:24px;box-shadow:4px 4px 0 #1B1B1B">
+    <h1 style="margin:0 0 10px;font-size:1.25rem">${escAttr(ogTitle)}</h1>
+    <p style="margin:0 0 18px;color:#655E56;line-height:1.6">${escAttr(ogDesc)}</p>
+    <a href="../../" style="display:inline-block;padding:12px 24px;background:#4BD4BE;color:#1B1B1B;font-weight:800;text-decoration:none;border-radius:12px;border:2px solid #1B1B1B">افتح الآن في وصلة</a>
+  </div>
+</body>
+</html>
+`;
+}
+
 export function sitemapXml() {
   const today = new Date().toISOString().slice(0, 10);
+  const shareImgNodes = [
+    SHARE_IMAGE_PATH,
+    'assets/icon-512.png',
+    ...SHARE_ROUTES.map(r => r[3])
+  ].map(p => `    <image:image><image:loc>${abs(p)}</image:loc></image:image>`).join('\n');
+  const subUrls = SHARE_ROUTES.map(([slug, , , imgPath]) => `  <url>
+    <loc>${abs(`s/${slug}/`)}</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image><image:loc>${abs(imgPath)}</image:loc></image:image>
+  </url>`).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
@@ -186,9 +268,9 @@ export function sitemapXml() {
     <lastmod>${today}</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
-    <image:image><image:loc>${abs(SHARE_IMAGE_PATH)}</image:loc></image:image>
-    <image:image><image:loc>${abs('assets/icon-512.png')}</image:loc></image:image>
+${shareImgNodes}
   </url>
+${subUrls}
 </urlset>
 `;
 }

@@ -153,10 +153,37 @@ export function isValidLang(v: any): v is LangCode {
   return LANGS.some(l => l.code === v);
 }
 
+export function detectDeviceLang(): LangCode {
+  try {
+    const rawList: string[] = [];
+    if (typeof navigator !== 'undefined') {
+      if (Array.isArray(navigator.languages)) rawList.push(...navigator.languages);
+      if (navigator.language) rawList.push(navigator.language);
+    }
+    for (const loc of rawList) {
+      const s = String(loc || '').trim().toLowerCase();
+      if (!s) continue;
+      const base = s.split(/[-_]/)[0];
+      if (isValidLang(base)) return base;
+    }
+    const tz = typeof Intl !== 'undefined' ? (Intl.DateTimeFormat().resolvedOptions().timeZone || '').toLowerCase() : '';
+    if (/(cairo|riyadh|dubai|kuwait|qatar|bahrain|muscat|amman|beirut|baghdad|casablanca|tunis|algiers|tripoli|khartoum|damascus)/.test(tz)) return 'ar';
+    if (/istanbul/.test(tz)) return 'tr';
+    if (/(berlin|vienna|zurich)/.test(tz)) return 'de';
+    if (/paris/.test(tz)) return 'fr';
+    if (/(moscow|minsk|samara|yekaterinburg|novosibirsk)/.test(tz)) return 'ru';
+    if (/(shanghai|chongqing|hong_kong|taipei|beijing|macau)/.test(tz)) return 'zh';
+    if (/(madrid|mexico_city|bogota|buenos_aires|lima|santiago)/.test(tz)) return 'es';
+    if (rawList.length) return 'en';
+  } catch {}
+  return 'ar';
+}
+
 let _curLang: LangCode = (() => {
   try {
-    const saved = SecureStore.get(LANG_KEY) || localStorage.getItem(LANG_KEY) || 'ar';
-    return isValidLang(saved) ? saved : 'ar';
+    const saved = SecureStore.get(LANG_KEY) || localStorage.getItem(LANG_KEY);
+    if (saved && isValidLang(saved)) return saved;
+    return detectDeviceLang();
   } catch {
     return 'ar';
   }
@@ -1051,6 +1078,8 @@ const DICT: Record<string, Record<LangCode, string>> = {
   share_h: { ar: 'مشاركة', en: 'Share', zh: '分享', de: 'Teilen', ru: 'Поделиться', fr: 'Partager', tr: 'Paylaş', es: 'Compartir' },
   copy_btn: { ar: 'نسخ', en: 'Copy', zh: '复制', de: 'Kopieren', ru: 'Копировать', fr: 'Copier', tr: 'Kopyala', es: 'Copiar' },
   share_in_app: { ar: 'ابعت مباشرة جوه وصلة', en: 'Send inside Wasla', zh: '在 Wasla 内直接发送', de: 'Direkt in Wasla senden', ru: 'Отправить в Wasla', fr: 'Envoyer dans Wasla', tr: 'Wasla içinde gönder', es: 'Enviar dentro de Wasla' },
+  share_theme_lbl: { ar: 'اختر صورة الغلاف:', en: 'Cover Graphic:', zh: '选择分享封面：', de: 'Titelbild wählen:', ru: 'Обложка ссылки:', fr: 'Visuel de partage :', tr: 'Paylaşım Görseli:', es: 'Portada para compartir:' },
+  share_theme_auto: { ar: 'تلقائي', en: 'Auto', zh: '自动匹配', de: 'Auto', ru: 'Авто', fr: 'Auto', tr: 'Otomatik', es: 'Auto' },
 
   /* PWA banner & Post Request Form */
   pwa_t: { ar: 'ثبّت تطبيق وصلة', en: 'Install Wasla App', zh: '安装 Wasla 应用', de: 'Wasla installieren', ru: 'Установить Wasla', fr: 'Installer Wasla', tr: 'Wasla Uygulamasını Yükle', es: 'Instalar Wasla' },
@@ -1139,6 +1168,7 @@ const DICT: Record<string, Record<LangCode, string>> = {
   post_when_lbl: { ar: 'محتاج التنفيذ إمتى؟', en: 'When do you need it done?', zh: '期望上门时间？', de: 'Wann soll es erledigt werden?', ru: 'Когда нужно выполнить?', fr: 'Pour quand en avez-vous besoin ?', tr: 'Ne zaman yapılmasını istersin?', es: '¿Para cuándo lo necesitas?' },
   gps_ok: { ar: 'موقعك الدقيق متحدد ✓', en: 'Exact GPS location set ✓', zh: '已精准获取当前位置 ✓', de: 'Genauer GPS-Standort aktiv ✓', ru: 'Точная геопозиция задана ✓', fr: 'Position GPS exacte définie ✓', tr: 'Tam konum belirlendi ✓', es: 'Ubicación GPS fijada ✓' },
   gps_use: { ar: 'استخدم موقعي الحالي بدقة', en: 'Use My Exact Current Location', zh: '使用我的精准实时定位', de: 'Meinen genauen Standort nutzen', ru: 'Использовать точную геолокацию', fr: 'Utiliser ma position actuelle', tr: 'Şu Anki Konumumu Kullan', es: 'Usar mi ubicación exacta' },
+  post_use_gps: { ar: 'أو استخدم موقعي الحالي بالـ GPS', en: 'Or use my current GPS location', zh: '或使用我的实时 GPS 定位', de: 'Oder meinen aktuellen GPS-Standort nutzen', ru: 'Или использовать текущую геопозицию GPS', fr: 'Ou utiliser ma position GPS actuelle', tr: 'Veya şu anki GPS konumumu kullan', es: 'O usar mi ubicación GPS actual' },
 
   /* Offer & Provider Modals */
   offer_h2: { ar: 'قدّم عرض سعر على الطلب', en: 'Send Your Price Quote', zh: '提交需求报价', de: 'Preisangebot senden', ru: 'Отправить предложение', fr: 'Envoyer un devis', tr: 'Talebe Fiyat Teklifi Ver', es: 'Enviar cotización' },
@@ -1242,14 +1272,10 @@ const DICT: Record<string, Record<LangCode, string>> = {
   pro_bio_ph: { ar: 'مثلاً: بقدّم كافة أعمال الصيانة والتأسيس، متاح يومياً من 9 ص لـ 10 م...', en: 'e.g. Full installation & repair service, available daily 9 AM – 10 PM...', zh: '例如：承接各类安装与维修，每日 9:00-22:00 在线...', de: 'z. B. Zuverlässige Reparatur & Montage, 9–22 Uhr...', ru: 'Напр.: ремонт и монтаж, ежедневно 9:00–22:00...', fr: 'Ex : Installation et dépannage, 9h–22h...', tr: 'Örn: Bakım ve onarım, her gün 09:00–22:00...', es: 'Ej: Instalaciones y reparaciones, 9:00 a 22:00...' },
   ob_loc_ok: { ar: 'اتحدد موقعك بنجاح ({acc}) وهيتحدث تلقائي كل أسبوع.', en: 'Location saved ({acc}) and auto-refreshes weekly.', zh: '位置已确定（{acc}），每周自动更新。', de: 'Standort gespeichert ({acc}).', ru: 'Геопозиция сохранена ({acc}).', fr: 'Position enregistrée ({acc}).', tr: 'Konumunuz kaydedildi ({acc}).', es: 'Ubicación guardada ({acc}).' },
   ob_loc_city: { ar: 'حسب مدينتك المختارة', en: 'by selected city', zh: '按所选城市', de: 'per gewählter Stadt', ru: 'по выбранному городу', fr: 'selon la ville choisie', tr: 'seçilen şehre göre', es: 'según ciudad elegida' },
-  ob_loc_need: { ar: 'اضغط الزر علشان المتصفح يظهرلك نافذة الموافقة على الموقع ونجبلك أقرب خدمات حواليك.', en: 'Tap to allow browser location so we find nearby services.', zh: '点击授权位置权限以获取附近服务。', de: 'Tippen Sie, um Standortfreigabe zu erteilen.', ru: 'Разрешите геолокацию для поиска рядом.', fr: 'Autorisez la localisation pour trouver à proximité.', tr: 'Yakındaki hizmetler için konum izni verin.', es: 'Permite la ubicación para ver servicios cercanos.' },
+  ob_loc_need: { ar: 'اختياري: فعّل الـ GPS لترتيب أقرب الخدمات ليك بدقة، أو كمّل تسجيلك مباشرة بمدينتك.', en: 'Optional: Enable GPS for exact nearby sorting, or finish right away with your city.', zh: '可选：开启 GPS 精准排序附近服务，也可直接跳过并完成注册。', de: 'Optional: GPS für genaue Umkreissuche aktivieren oder direkt abschließen.', ru: 'По желанию: включите GPS для точного поиска рядом или сразу завершите вход.', fr: 'Optionnel : activez le GPS pour trier au plus près ou terminez directement.', tr: 'İsteğe bağlı: Yakın sıralama için GPS’i aç ya da seçtiğin şehirle hemen bitir.', es: 'Opcional: activa el GPS para ver servicios cercanos o finaliza directamente.' },
   ob_loc_btn_ok: { ar: 'تم تحديد الموقع ✓ (تحديث)', en: 'Location Set ✓ (Update)', zh: '位置已设置 ✓（更新）', de: 'Standort aktiv ✓', ru: 'Геопозиция задана ✓', fr: 'Position définie ✓', tr: 'Konum ayarlandı ✓', es: 'Ubicación lista ✓' },
-  ob_loc_btn_go: { ar: 'تحديد موقعي دلوقتي', en: 'Locate Me Now', zh: '立即定位', de: 'Standort abrufen', ru: 'Определить место', fr: 'Me localiser', tr: 'Konumumu belirle', es: 'Detectar ubicación' },
-  ob_push_in: { ar: 'التنبيهات الفورية شغّالة جوه الموقع أول بأول ✓', en: 'Live in-app alerts are active ✓', zh: '站内实时通知已开启 ✓', de: 'In-App-Benachrichtigungen aktiv ✓', ru: 'Уведомления в приложении включены ✓', fr: 'Alertes en direct actives ✓', tr: 'Uygulama içi bildirimler açık ✓', es: 'Alertas en vivo activas ✓' },
-  ob_push_ok: { ar: 'الإشعارات شغّالة تمام وهتوصلك أول بأول.', en: 'Notifications are enabled and live.', zh: '通知已开启，消息实时送达。', de: 'Benachrichtigungen aktiviert.', ru: 'Уведомления включены.', fr: 'Notifications activées.', tr: 'Bildirimler açık.', es: 'Notificaciones activadas.' },
-  ob_push_need: { ar: 'لازم تفعل الإشعارات علشان يوصلك تنبيه أول ما يجيلك عرض أو رسالة.', en: 'Enable notifications for instant offer & message alerts.', zh: '请开启通知以第一时间接收报价与消息。', de: 'Benachrichtigungen für neue Angebote aktivieren.', ru: 'Включите уведомления для откликов и сообщений.', fr: 'Activez les notifications pour offres et messages.', tr: 'Teklif ve mesajlar için bildirimleri açın.', es: 'Activa notificaciones para ofertas y mensajes.' },
-  ob_push_btn_ok: { ar: 'الإشعارات مفعّلة ✓', en: 'Notifications On ✓', zh: '通知已开启 ✓', de: 'Benachrichtigungen an ✓', ru: 'Уведомления включены ✓', fr: 'Notifications activées ✓', tr: 'Bildirimler açık ✓', es: 'Notificaciones activadas ✓' },
-  ob_push_btn_go: { ar: 'تفعيل الإشعارات دلوقتي', en: 'Enable Notifications Now', zh: '立即开启通知', de: 'Jetzt aktivieren', ru: 'Включить уведомления', fr: 'Activer les notifications', tr: 'Bildirimleri şimdi aç', es: 'Activar notificaciones' },
+  ob_loc_btn_go: { ar: 'تفعيل الـ GPS الآن (اختياري)', en: 'Enable GPS Now (Optional)', zh: '立即开启 GPS（可选）', de: 'GPS jetzt aktivieren (Optional)', ru: 'Включить GPS (по желанию)', fr: 'Activer le GPS (Optionnel)', tr: 'GPS’i Aç (İsteğe Bağlı)', es: 'Activar GPS (Opcional)' },
+  ob_loc_skip_note: { ar: 'تقدر تضغط تأكيد وإتمام التسجيل مباشرة بدون تفعيل الـ GPS.', en: 'You can complete registration directly without enabling GPS.', zh: '您也可以不开启 GPS 直接点击确认完成注册。', de: 'Du kannst die Registrierung auch direkt ohne GPS abschließen.', ru: 'Можно завершить регистрацию сразу без включения GPS.', fr: 'Vous pouvez terminer l’inscription sans activer le GPS.', tr: 'GPS açmadan doğrudan kaydı tamamlayabilirsin.', es: 'Puedes completar el registro sin activar el GPS.' },
 
   /* Location Picker & Governorate/City Selector */
   loc_all_centers: { ar: 'كل المراكز', en: 'All Districts', zh: '全部区县', de: 'Alle Bezirke', ru: 'Все районы', fr: 'Tous les districts', tr: 'Tüm İlçeler', es: 'Todos los distritos' },
@@ -1263,22 +1289,47 @@ const DICT: Record<string, Record<LangCode, string>> = {
   loc_search_ph: { ar: 'ابحث باسم المحافظة أو المدينة...', en: 'Search governorate or city...', zh: '搜索省份或城市名称...', de: 'Provinz oder Stadt suchen...', ru: 'Поиск провинции или города...', fr: 'Rechercher gouvernorat ou ville...', tr: 'İl veya şehir adıyla ara...', es: 'Buscar provincia o ciudad...' },
   back_aria: { ar: 'رجوع', en: 'Back', zh: '返回', de: 'Zurück', ru: 'Назад', fr: 'Retour', tr: 'Geri', es: 'Atrás' },
 
-  /* S1 Onboarding Form Labels & Modals */
+  /* S1 Onboarding Multi-Step Wizard & Global Phone */
   s1_n1_ph: { ar: 'مثلاً: محمد', en: 'e.g. Mohamed', zh: '例如：穆罕默德', de: 'z. B. Mohamed', ru: 'Напр.: Мохамед', fr: 'Ex : Mohamed', tr: 'Örn: Muhammed', es: 'Ej: Mohamed' },
   s1_n2_ph: { ar: 'أحمد', en: 'Ahmed', zh: '艾哈迈德', de: 'Ahmed', ru: 'Ахмед', fr: 'Ahmed', tr: 'Ahmet', es: 'Ahmed' },
   s1_n3_ph: { ar: 'حسن', en: 'Hassan', zh: '哈桑', de: 'Hassan', ru: 'Хасан', fr: 'Hassan', tr: 'Hasan', es: 'Hassan' },
-  s1_ph_lbl: { ar: 'رقم الموبايل المصري', en: 'Egyptian Mobile Number', zh: '埃及手机号码', de: 'Ägyptische Handynummer', ru: 'Египетский номер телефона', fr: 'Numéro mobile égyptien', tr: 'Mısır Cep Numarası', es: 'Número móvil egipcio' },
+  s1_ph_lbl: { ar: 'رقم الموبايل (يدعم كل دول العالم)', en: 'Mobile Number (Any Country)', zh: '手机号码（支持全球所有国家）', de: 'Mobilnummer (Weltweit)', ru: 'Мобильный номер (любая страна)', fr: 'Numéro mobile (International)', tr: 'Cep Telefonu (Tüm Ülkeler)', es: 'Número móvil (Cualquier país)' },
+  s1_ph_ph: { ar: '1012345678', en: '1012345678', zh: '13800138000', de: '15123456789', ru: '9161234567', fr: '612345678', tr: '5321234567', es: '612345678' },
+  s1_cc_pick: { ar: 'اختر الدولة وكود الاتصال الدولي', en: 'Choose Country & Dial Code', zh: '选择国家与国际区号', de: 'Land & Vorwahl wählen', ru: 'Выберите страну и код', fr: 'Choisir le pays et l’indicatif', tr: 'Ülke ve Telefon Kodu Seç', es: 'Elige país y código telefónico' },
+  s1_cc_search: { ar: 'ابحث باسم الدولة أو الكود (مثلاً مصر، +20، ألمانيا، US)...', en: 'Search country or code (e.g. Egypt, +20, US, Germany)...', zh: '搜索国家或区号（如埃及、+20、中国、US）…', de: 'Land oder Vorwahl suchen (z. B. Ägypten, +20, DE)…', ru: 'Поиск страны или кода (+20, Египет, RU, DE)…', fr: 'Rechercher un pays ou indicatif (+20, Égypte, FR)…', tr: 'Ülke veya kod ara (örn. Mısır, +20, TR, DE)…', es: 'Buscar país o código (+20, Egipto, ES, US)…' },
+  s1_cc_empty: { ar: 'مفيش دولة مطابقة للبحث ده.', en: 'No matching country found.', zh: '未找到匹配的国家。', de: 'Kein passendes Land gefunden.', ru: 'Страна не найдена.', fr: 'Aucun pays correspondant.', tr: 'Eşleşen ülke bulunamadı.', es: 'No se encontró ningún país.' },
   s1_loc_lbl: { ar: 'المحافظة والمركز / المدينة', en: 'Governorate & City / District', zh: '省份与城市 / 区县', de: 'Provinz & Stadt / Bezirk', ru: 'Провинция и город / район', fr: 'Gouvernorat et ville', tr: 'İl ve İlçe / Şehir', es: 'Provincia y ciudad' },
   s1_area_lbl: { ar: 'المنطقة أو الشارع أو القرية (اختياري)', en: 'Neighborhood, Street or Village (optional)', zh: '街区、街道或村庄（可选）', de: 'Viertel, Straße oder Dorf (optional)', ru: 'Район, улица или деревня (необяз.)', fr: 'Quartier, rue ou village (optionnel)', tr: 'Mahalle, Sokak veya Köy (isteğe bağlı)', es: 'Barrio, calle o pueblo (opcional)' },
   s1_area_ph: { ar: 'مثلاً: شارع الجلاء / الحي التالت', en: 'e.g. El Galaa St / 3rd District', zh: '例如：解放街 / 第三社区', de: 'z. B. El-Galaa-Str. / 3. Bezirk', ru: 'Напр.: ул. Эль-Галаа / 3-й район', fr: 'Ex : Rue El Galaa / 3e quartier', tr: 'Örn: El Galaa Cd. / 3. Mahalle', es: 'Ej: Calle El Galaa / Distrito 3' },
-  s1_perms_lbl: { ar: 'تفعيل الموقع والإشعارات (إجباري لإتمام التسجيل)', en: 'Enable Location & Notifications (Required)', zh: '开启定位与通知权限（完成注册必填）', de: 'Standort & Benachrichtigungen (erforderlich)', ru: 'Геолокация и уведомления (обязательно)', fr: 'Localisation et notifications (obligatoire)', tr: 'Konum ve Bildirimler (Kayıt için zorunlu)', es: 'Ubicación y notificaciones (obligatorio)' },
-  s1_loc_b: { ar: 'تحديد الموقع الجغرافي', en: 'GPS Location Access', zh: '地理位置定位', de: 'Standortbestimmung', ru: 'Геолокация', fr: 'Position géographique', tr: 'Coğrafi Konum', es: 'Ubicación geográfica' },
-  s1_push_b: { ar: 'تفعيل الإشعارات', en: 'Push Notifications', zh: '开启消息通知', de: 'Benachrichtigungen', ru: 'Уведомления', fr: 'Notifications', tr: 'Bildirimleri Aç', es: 'Notificaciones' },
+  s1_perms_lbl: { ar: 'تحديد موقع GPS (اختياري)', en: 'GPS Location (Optional)', zh: 'GPS 定位（可选）', de: 'GPS-Standort (Optional)', ru: 'Геолокация GPS (по желанию)', fr: 'Position GPS (Optionnel)', tr: 'GPS Konumu (İsteğe Bağlı)', es: 'Ubicación GPS (Opcional)' },
+  s1_loc_b: { ar: 'تحديد الموقع بالـ GPS', en: 'GPS Location Access', zh: '地理位置定位', de: 'GPS-Standort', ru: 'Геопозиция GPS', fr: 'Position GPS', tr: 'GPS Konum İzni', es: 'Acceso GPS' },
+  s1_st1_name: { ar: 'الاسم', en: 'Name', zh: '姓名', de: 'Name', ru: 'Имя', fr: 'Nom', tr: 'İsim', es: 'Nombre' },
+  s1_st2_info: { ar: 'الموبايل والمكان', en: 'Phone & Area', zh: '手机与地区', de: 'Telefon & Ort', ru: 'Телефон и город', fr: 'Mobile & lieu', tr: 'Telefon ve Konum', es: 'Móvil y zona' },
+  s1_st3_gps: { ar: 'GPS والتأكيد', en: 'GPS & Finish', zh: '定位与完成', de: 'GPS & Fertig', ru: 'GPS и вход', fr: 'GPS & valider', tr: 'GPS ve Onay', es: 'GPS y confirmar' },
+  s1_step_lbl: { ar: 'الخطوة {i} من {n}', en: 'Step {i} of {n}', zh: '第 {i} / {n} 步', de: 'Schritt {i} von {n}', ru: 'Шаг {i} из {n}', fr: 'Étape {i} sur {n}', tr: 'Adım {i} / {n}', es: 'Paso {i} de {n}' },
+  s1_st1_h2: { ar: 'عرّفنا باسمك الثلاثي', en: 'Tell us your name', zh: '请填写您的姓名', de: 'Wie heißen Sie?', ru: 'Как вас зовут?', fr: 'Votre nom complet', tr: 'Adınız ve Soyadınız', es: 'Tu nombre completo' },
+  s1_st1_sub: { ar: 'الاسم الثلاثي بيظهر في تعاملاتك الموثقة عشان ثقة أكبر للجميع.', en: 'Your full name helps build trust across local requests and quotes.', zh: '填写真实姓名有助于在需求与报价中建立更高的信任。', de: 'Ihr Name schafft Vertrauen bei lokalen Anfragen und Angeboten.', ru: 'Полное имя повышает доверие в заказах и откликах.', fr: 'Votre nom complet renforce la confiance avec les pros et clients.', tr: 'Adınız tekliflerde ve taleplerde güven oluşturmaya yardımcı olur.', es: 'Tu nombre completo genera confianza en tus pedidos y ofertas.' },
+  s1_st2_h2: { ar: 'رقم الموبايل الدولي ومكانك', en: 'Global Phone & Location', zh: '国际手机号与所在地区', de: 'Telefonnummer & Wohnort', ru: 'Телефон и местоположение', fr: 'Téléphone et localisation', tr: 'Uluslararası Telefon ve Konum', es: 'Teléfono mundial y ubicación' },
+  s1_st2_sub: { ar: 'أضف رقم موبايلك بأي كود دولة في العالم وحدد محافظتك ومدينتك.', en: 'Enter any international phone number worldwide and pick your region & city.', zh: '支持全球任意国家手机号，并选择您的省份与城市。', de: 'Beliebige internationale Nummer eingeben und Region & Stadt wählen.', ru: 'Введите номер любой страны мира и выберите регион и город.', fr: 'Saisissez un numéro de n’importe quel pays et choisissez votre ville.', tr: 'Dünyanın herhangi bir ülkesinden numaranızı girip bölgenizi seçin.', es: 'Ingresa tu móvil de cualquier país y elige tu provincia y ciudad.' },
+  s1_st3_h2: { ar: 'تفعيل الـ GPS وإتمام التسجيل', en: 'Optional GPS & Confirm', zh: '可选 GPS 定位并完成注册', de: 'Optionales GPS & Abschluss', ru: 'GPS (по желанию) и завершение', fr: 'GPS optionnel et confirmation', tr: 'İsteğe Bağlı GPS ve Onay', es: 'GPS opcional y confirmar' },
+  s1_st3_sub: { ar: 'مشاركة موقع الـ GPS اختيارية بالكامل — تساعد على إظهار الأقرب إليك فوراً.', en: 'GPS is 100% optional — enable for instant distance sorting or confirm right away.', zh: '开启 GPS 完全自愿，可帮助精确排序最近的服务，也可直接完成注册。', de: 'GPS ist völlig optional – aktivieren oder direkt die Registrierung abschließen.', ru: 'GPS полностью добровольный — можно сразу подтвердить регистрацию.', fr: 'Le GPS est 100 % facultatif — activez-le ou validez immédiatement.', tr: 'GPS tamamen isteğe bağlıdır; açabilir veya doğrudan kaydı tamamlayabilirsin.', es: 'El GPS es 100 % opcional — actívalo o confirma tu registro de una vez.' },
+  s1_next_btn: { ar: 'التالي', en: 'Next', zh: '下一步', de: 'Weiter', ru: 'Далее', fr: 'Suivant', tr: 'İleri', es: 'Siguiente' },
+  s1_prev_btn: { ar: 'السابق', en: 'Back', zh: '上一步', de: 'Zurück', ru: 'Назад', fr: 'Précédent', tr: 'Geri', es: 'Atrás' },
+  s1_err_name: { ar: 'يا ريت تكتب الاسم التلاتي كامل.', en: 'Please enter all three name parts.', zh: '请完整填写三部分姓名。', de: 'Bitte alle drei Namensteile angeben.', ru: 'Укажите все три части имени.', fr: 'Veuillez remplir les trois champs du nom.', tr: 'Lütfen ad, ikinci ad ve soyadınızı girin.', es: 'Por favor escribe tu nombre completo.' },
+  s1_err_phone: { ar: 'اكتب رقم موبايل صحيح (من 6 إلى 15 رقم).', en: 'Enter a valid mobile number (6–15 digits).', zh: '请输入有效的手机号码（6 至 15 位数字）。', de: 'Gültige Handynummer (6–15 Ziffern) eingeben.', ru: 'Введите корректный номер (6–15 цифр).', fr: 'Numéro mobile valide requis (6 à 15 chiffres).', tr: 'Geçerli bir telefon numarası girin (6–15 rakam).', es: 'Ingresa un número válido (6 a 15 dígitos).' },
+  s1_err_loc: { ar: 'اختار المحافظة والمركز أو المدينة بتاعتك.', en: 'Please choose your region & city.', zh: '请选择您所在的省份与城市。', de: 'Bitte wählen Sie Region und Stadt.', ru: 'Выберите регион и город.', fr: 'Choisissez votre gouvernorat et ville.', tr: 'Lütfen il ve şehrinizi seçin.', es: 'Elige tu provincia y ciudad.' },
+  s1_saving: { ar: 'بنحفظ حسابك...', en: 'Saving account...', zh: '正在保存账号…', de: 'Konto wird gespeichert…', ru: 'Сохраняем профиль…', fr: 'Enregistrement…', tr: 'Hesap kaydediliyor…', es: 'Guardando cuenta…' },
   s1_back_h2: { ar: 'تحب تعمل إيه دلوقتي؟', en: 'What would you like to do?', zh: '您现在想做什么？', de: 'Was möchten Sie tun?', ru: 'Что вы хотите сделать?', fr: 'Que souhaitez-vous faire ?', tr: 'Şimdi ne yapmak istersin?', es: '¿Qué te gustaría hacer?' },
   s1_back_p: { ar: 'بيانات حسابك لسه ما اتكملتش — تقدر تتصفح وصلة كزائر دلوقتي وترجع تكمّل بياناتك وقت ما تحب، أو تختار حساب جوجل تاني:', en: 'Your profile isn’t complete yet — you can browse Wasla as a guest now and finish later, or switch Google accounts:', zh: '您的账户资料尚未完成 — 您可以先以访客身份浏览，稍后再补充，或切换其他 Google 账号：', de: 'Ihr Profil ist noch unvollständig – jetzt als Gast stöbern oder ein anderes Google-Konto wählen:', ru: 'Профиль ещё не заполнен — вы можете продолжить как гость или выбрать другой аккаунт Google:', fr: 'Votre profil n’est pas encore terminé — naviguez en invité ou changez de compte Google :', tr: 'Hesap bilgilerin henüz tamamlanmadı — şimdi misafir olarak gezebilir veya başka bir Google hesabı seçebilirsin:', es: 'Tu perfil aún no está completo: explora como invitado ahora o cambia de cuenta de Google:' },
   s1_browse_guest: { ar: 'اتصفح الموقع دلوقتي', en: 'Browse as Guest Now', zh: '先以访客浏览网站', de: 'Jetzt als Gast stöbern', ru: 'Смотреть сайт сейчас', fr: 'Parcourir le site maintenant', tr: 'Şimdi Siteyi Gez', es: 'Explorar el sitio ahora' },
   s1_switch_acct: { ar: 'اختار حساب جوجل تاني', en: 'Choose Another Google Account', zh: '切换其他 Google 账号', de: 'Anderes Google-Konto wählen', ru: 'Выбрать другой аккаунт Google', fr: 'Choisir un autre compte Google', tr: 'Başka Google Hesabı Seç', es: 'Elegir otra cuenta de Google' },
   s1_cont_reg: { ar: 'كمّل تسجيل الحساب', en: 'Continue Registration', zh: '继续完成注册', de: 'Registrierung fortsetzen', ru: 'Продолжить регистрацию', fr: 'Continuer l’inscription', tr: 'Kayda Devam Et', es: 'Continuar registro' },
+  intro_lang_btn: { ar: 'اللغة', en: 'Language', zh: '语言', de: 'Sprache', ru: 'Язык', fr: 'Langue', tr: 'Dil', es: 'Idioma' },
+  pin_rule_hint: { ar: '6 خانات: لازم يجمع بين حروف إنجليزية (A-Z) وأرقام (0-9)، مثلاً A4k9M2', en: '6 chars: must combine English letters (A–Z) & numbers (0–9), e.g. A4k9M2', zh: '需 6 位字符：必须同时包含英文字母与数字（如 A4k9M2）', de: '6 Zeichen: Muss englische Buchstaben (A–Z) & Ziffern (0–9) mischen', ru: '6 символов: обязательны латинские буквы (A–Z) и цифры (0–9)', fr: '6 caractères : doit mélanger lettres anglaises (A–Z) et chiffres', tr: '6 hane: İngilizce harf (A–Z) ve rakam (0–9) karışımı olmalı (örn. A4k9M2)', es: '6 caracteres: debe combinar letras inglesas (A–Z) y números' },
+  pin_err_len: { ar: 'الرمز لازم يكون 6 خانات بالظبط.', en: 'Passcode must be exactly 6 characters.', zh: '密码必须正好为 6 位。', de: 'Code muss genau 6 Zeichen lang sein.', ru: 'Код должен состоять ровно из 6 символов.', fr: 'Le code doit contenir exactement 6 caractères.', tr: 'Kod tam olarak 6 haneli olmalıdır.', es: 'El código debe tener exactamente 6 caracteres.' },
+  pin_err_alnum: { ar: 'الرمز لازم يجمع بين حروف إنجليزية وأرقام معاً (مينفعش أرقام فقط أو حروف فقط).', en: 'Passcode must mix BOTH English letters and numbers.', zh: '密码必须同时包含英文字母和数字（不能全是字母或全是数字）。', de: 'Der Code muss sowohl englische Buchstaben als auch Zahlen enthalten.', ru: 'Код должен сочетать латинские буквы И цифры.', fr: 'Le code doit contenir à la fois des lettres anglaises et des chiffres.', tr: 'Kod hem İngilizce harf hem rakam içermelidir.', es: 'El código debe mezclar letras inglesas y números.' },
+  pin_err_mismatch: { ar: 'الرمزين مش متطابقين.', en: 'Passcodes do not match.', zh: '两次输入的密码不一致。', de: 'Die Codes stimmen nicht überein.', ru: 'Коды не совпадают.', fr: 'Les codes ne correspondent pas.', tr: 'Kodlar eşleşmiyor.', es: 'Los códigos no coinciden.' },
+  pin_saved_ok: { ar: 'اتحفظ رمز القفل بنجاح ✓', en: 'Chat passcode saved ✓', zh: '锁定密码已保存 ✓', de: 'Chat-Code gespeichert ✓', ru: 'Код защиты сохранён ✓', fr: 'Code enregistré ✓', tr: 'Sohbet şifresi kaydedildi ✓', es: 'Código guardado ✓' },
 
   /* Chat Attachment & Context Actions */
   att_title: { ar: 'إرسال', en: 'Share & Attach', zh: '发送与附件', de: 'Senden & Anhängen', ru: 'Отправить', fr: 'Envoyer et joindre', tr: 'Gönder ve Ekle', es: 'Enviar y adjuntar' },
@@ -2222,6 +2273,8 @@ export function syncStaticDOM(code: LangCode = _curLang): void {
   document.title = code === 'ar'
     ? 'وصلة — الصنعة والخدمة في منطقتك'
     : `Wasla — ${t('hero_sub', undefined, code).split('·').pop()?.trim() || 'Local Services'}`;
+  setText('#intro-lang-lbl', getLangMeta(code).nativeName);
+  setText('#s1-lang-lbl', getLangMeta(code).nativeName);
 
   const h1 = document.querySelector('#intro h1');
   if (h1) h1.innerHTML = `${t('intro_title_pre', undefined, code)}<span>${t('brand_name', undefined, code)}</span>`;
@@ -2252,11 +2305,17 @@ export function syncStaticDOM(code: LangCode = _curLang): void {
   setText('#google .atx small', t('login_add_s', undefined, code));
   setText('#login .fine', t('login_fine', undefined, code));
 
-  // S1 Onboarding
+  // S1 Onboarding Multi-Step Wizard
   setText('#s1 .atitle', t('s1_title', undefined, code));
-  setText('#s1 .stp', t('step_2_2', undefined, code));
-  setText('#s1 h2', t('s1_h2', undefined, code));
-  setText('#s1 .sub', t('s1_sub', undefined, code));
+  setText('#s1-st-lbl-1', t('s1_st1_name', undefined, code));
+  setText('#s1-st-lbl-2', t('s1_st2_info', undefined, code));
+  setText('#s1-st-lbl-3', t('s1_st3_gps', undefined, code));
+  setText('#s1-h2-1', t('s1_st1_h2', undefined, code));
+  setText('#s1-sub-1', t('s1_st1_sub', undefined, code));
+  setText('#s1-h2-2', t('s1_st2_h2', undefined, code));
+  setText('#s1-sub-2', t('s1_st2_sub', undefined, code));
+  setText('#s1-h2-3', t('s1_st3_h2', undefined, code));
+  setText('#s1-sub-3', t('s1_st3_sub', undefined, code));
   setText('#s1 label[for="n1"]', t('first_nm', undefined, code));
   setPh('#n1', t('s1_n1_ph', undefined, code));
   setText('#s1 label[for="n2"]', t('second_nm', undefined, code));
@@ -2264,14 +2323,17 @@ export function syncStaticDOM(code: LangCode = _curLang): void {
   setText('#s1 label[for="n3"]', t('last_nm', undefined, code));
   setPh('#n3', t('s1_n3_ph', undefined, code));
   setText('#s1 label[for="ph"]', t('s1_ph_lbl', undefined, code));
+  setPh('#ph', t('s1_ph_ph', undefined, code));
   const lb1Prev = document.querySelector('#lb1')?.previousElementSibling;
   if (lb1Prev && lb1Prev.tagName === 'LABEL') lb1Prev.textContent = t('s1_loc_lbl', undefined, code);
   setText('#s1 label[for="a1"]', t('s1_area_lbl', undefined, code));
   setPh('#a1', t('s1_area_ph', undefined, code));
-  const permsPrev = document.querySelector('#s1 .perms-grid')?.previousElementSibling;
-  if (permsPrev && permsPrev.tagName === 'LABEL') permsPrev.textContent = t('s1_perms_lbl', undefined, code);
   setText('#perm-loc-card .perm-head b', t('s1_loc_b', undefined, code));
-  setText('#perm-push-card .perm-head b', t('s1_push_b', undefined, code));
+  setText('#perm-loc-skip-note', t('ob_loc_skip_note', undefined, code));
+  setText('#s1-next-1 .s1-btn-t', t('s1_next_btn', undefined, code));
+  setText('#s1-prev-2 .s1-btn-t', t('s1_prev_btn', undefined, code));
+  setText('#s1-next-2 .s1-btn-t', t('s1_next_btn', undefined, code));
+  setText('#s1-prev-3 .s1-btn-t', t('s1_prev_btn', undefined, code));
   setText('#next1', t('s1_go', undefined, code));
 
   // Back buttons aria-label

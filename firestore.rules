@@ -56,6 +56,8 @@ service cloud.firestore {
         : resData.participants[0];
       return reqData.get('seenCount', {}).get(otherUid, -1)
           == resData.get('seenCount', {}).get(otherUid, -1)
+        && reqData.get('seenSig', {}).get(otherUid, '__none__')
+          == resData.get('seenSig', {}).get(otherUid, '__none__')
         && reqData.get('names', {}).get(otherUid, '__none__')
           == resData.get('names', {}).get(otherUid, '__none__')
         && reqData.get('photos', {}).get(otherUid, '__none__')
@@ -70,7 +72,9 @@ service cloud.firestore {
         && optStr(request.resource.data, 'first', 60)
         && optStr(request.resource.data, 'second', 60)
         && optStr(request.resource.data, 'third', 60)
-        && optStr(request.resource.data, 'phone', 25)
+        && optStr(request.resource.data, 'phone', 30)
+        && optStr(request.resource.data, 'dialCode', 12)
+        && optStr(request.resource.data, 'countryCode', 8)
         && optStr(request.resource.data, 'area', 200);
       allow delete: if isAdmin();
     }
