@@ -185,7 +185,7 @@ const ICO = {
   pinMsg: '<path d="M8.5 4.5h7l-.9 5.2 2.9 2.9v1.3H6.5v-1.3l2.9-2.9-.9-5.2ZM12 13.9v6.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
   down: '<path d="m6.2 9.2 5.8 5.8 5.8-5.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
   eye: '<path d="M2.6 12c2.2-4.2 5.6-6.2 9.4-6.2s7.2 2 9.4 6.2c-2.2 4.2-5.6 6.2-9.4 6.2s-7.2-2-9.4-6.2Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.8" fill="none" stroke="currentColor" stroke-width="1.7"/>',
-  wa: '<path d="M4.2 18.6a8.8 8.8 0 1 1 3.4 1.9l-3.9 1.1 1-3.9Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9.4 8.8c.4-.5.9-.6 1.4-.1l.8 1c.4.4.3 1-.2 1.4s-.3.8.3 1.5 1.1.8 1.5.4.9-.5 1.4-.1l1 .8c.5.4.4 1-.1 1.4-1.1.7-3 .2-5-1.8s-2.5-3.9-1.8-5Z" fill="currentColor"/>',
+  wa: '<path d="M12 3.25a8.7 8.7 0 0 0-7.46 13.18L3.4 20.6l4.28-1.1A8.7 8.7 0 1 0 12 3.25Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8.5 7.9c-.35-.4-.72-.38-1.02-.02-.55.65-.78 1.3-.58 2.03.45 1.66 2.83 4.38 5.17 5.2.8.28 1.48.08 2.14-.43.45-.35.5-.82.08-1.13l-1.18-.87c-.38-.28-.75-.2-1.08.13l-.52.53c-1.03-.47-1.78-1.17-2.29-2.13l.48-.54c.3-.35.34-.7.09-1.08L8.5 7.9Z" fill="currentColor"/>',
   tg: '<path d="m20.8 4.4-17.6 6.8 5.4 2 2 5.6 3-3 4.4 3.3 2.8-14.7ZM8.6 13.2 17.8 7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>',
   card: '<rect x="4.5" y="3.2" width="15" height="17.6" rx="2.8" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9.6" cy="9.2" r="2" fill="none" stroke="currentColor" stroke-width="1.65"/><path d="m6.5 17 3.6-3.6a1.3 1.3 0 0 1 1.9 0l2 2 1.4-1.4a1.3 1.3 0 0 1 1.9 0l1.2 1.2" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>',
   shieldCheck: '<path d="M12 3.2 19.6 6v5.4c0 5-3.3 8.5-7.6 9.8-4.3-1.3-7.6-4.8-7.6-9.8V6L12 3.2Z" fill="currentColor" fill-opacity=".10" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m8.8 12.1 2.2 2.2 4.4-4.5" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -260,6 +260,47 @@ function trBtnHtml(id: string, prep: { show: boolean; on: boolean }, extraCls = 
   if (!prep.show) return '';
   const tip = t(prep.on ? 'tr_orig_tip' : 'tr_btn_tip');
   return `<button type="button" class="tr-btn${prep.on ? ' on' : ''}${extraCls ? ' ' + extraCls : ''}" data-a="trInline" data-trid="${esc(id)}" aria-label="${esc(tip)}">${ic('translate', 14)}<span>${esc(tip)}</span></button>`;
+}
+
+const _personNameTranslations = new Map<string, { lang: string; text: string }>();
+function personNameHtml(name: string, inline = false): string {
+  const raw = String(name || '').trim();
+  const attrs = `data-a="translatePersonName" data-n="${esc(raw)}" title="${esc(t('tr_btn_tip'))}" aria-label="${esc(t('tr_btn_tip'))}"`;
+  const control = inline
+    ? `<span class="wm-name-translate" ${attrs}>${ic('translate', 13)}</span>`
+    : `<button class="wm-name-translate" type="button" ${attrs}>${ic('translate', 13)}</button>`;
+  return `<span class="wm-name-translate-wrap"><span class="wm-person-name" dir="auto">${esc(raw)}</span>${control}</span>`;
+}
+
+async function translatePersonName(btn: HTMLElement): Promise<void> {
+  const raw = btn.dataset.n || '';
+  const wrap = btn.closest('.wm-name-translate-wrap') as HTMLElement | null;
+  const label = wrap?.querySelector('.wm-person-name') as HTMLElement | null;
+  if (!raw || !wrap || !label || btn.dataset.busy === '1') return;
+  if (wrap.dataset.translated === '1' && wrap.dataset.lang === curLang()) {
+    label.textContent = raw;
+    wrap.dataset.translated = '0';
+    return;
+  }
+  const cacheKey = `${curLang()}:${raw}`;
+  const cached = _personNameTranslations.get(cacheKey);
+  btn.dataset.busy = '1';
+  btn.classList.add('is-busy');
+  try {
+    const result = cached
+      ? { text: cached.text, ok: true }
+      : await translateTextSmart(raw, curLang(), { force: true });
+    if (!result.ok || !result.text) throw new Error('name-translation-failed');
+    _personNameTranslations.set(cacheKey, { lang: curLang(), text: result.text });
+    label.textContent = result.text;
+    wrap.dataset.translated = '1';
+    wrap.dataset.lang = curLang();
+  } catch {
+    toast(t('tr_fail'));
+  } finally {
+    delete btn.dataset.busy;
+    btn.classList.remove('is-busy');
+  }
 }
 
 function trApplySwap(id: string, texts: string[], on: boolean): void {
@@ -705,7 +746,7 @@ function whatsAppBtn(phone: any, name = ''): string {
   const digits = whatsAppDigits(phone);
   if (!digits) return '';
   const text = encodeURIComponent(`أهلاً ${name || ''}، جاي أكلمك من منصة وصلة بخصوص مشروع.`);
-  return `<a class="btn sm wm-whatsapp-btn" href="https://wa.me/${digits}?text=${text}" target="_blank" rel="noopener noreferrer" aria-label="التواصل عبر واتساب">${ic('wa', 14)} واتساب</a>`;
+  return `<a class="btn sm wm-whatsapp-btn" href="https://wa.me/${digits}?text=${text}" target="_blank" rel="noopener noreferrer" aria-label="${esc(t('wa_lbl'))}">${ic('wa', 15)} ${esc(t('wa_lbl'))}</a>`;
 }
 function reqStatusRank(r: any): number {
   const st = (r && (r.rawStatus || r.status)) || 'new';
@@ -2280,7 +2321,7 @@ function reqCard(r) {
     <div class="wm-post-head">
       ${whoHtml(r)}
       <div class="wm-post-head-actions">
-        <button class="icon-act${saved ? ' saved' : ''}" type="button" data-a="saveReq" data-i="${esc(r.id)}" aria-label="${saved ? 'إزالة من المحفوظات' : 'حفظ المنشور'}">${ic('bookmark', 16, saved)}</button>
+        <button class="icon-act${saved ? ' saved' : ''}" type="button" data-a="saveReq" data-i="${esc(r.id)}" aria-label="${esc(tView(saved ? 'إزالة من المحفوظات' : 'حفظ المنشور'))}">${ic('bookmark', 16, saved)}</button>
         <button class="icon-act" type="button" data-a="shareReq" data-i="${esc(r.id)}" aria-label="${esc(t('share_h'))}">${ic('share', 16)}</button>
       </div>
     </div>
@@ -2295,7 +2336,8 @@ function reqCard(r) {
       ${dt}
       ${wTag}
     </div>
-    ${r.d ? `<p class="desc tr-target" data-trid="${esc(trId)}" data-tridx="1">${esc(trp.disp[1])}</p>${trp.show || String(r.d).length > 85 ? `<div class="wm-post-text-tools">${trBtnHtml(trId, trp)}${String(r.d).length > 85 ? `<button class="wm-post-readmore" type="button" data-a="reqDet" data-i="${esc(r.id)}">${esc(t('post_full_btn'))}</button>` : ''}</div>` : ''}` : ''}
+    ${r.d ? `<p class="desc tr-target" data-trid="${esc(trId)}" data-tridx="1">${esc(trp.disp[1])}</p>` : ''}
+    ${trp.show || (r.d && String(r.d).length > 85) ? `<div class="wm-post-text-tools">${trp.show ? trBtnHtml(trId, trp) : ''}${r.d && String(r.d).length > 85 ? `<button class="wm-post-readmore" type="button" data-a="reqDet" data-i="${esc(r.id)}">${esc(t('post_full_btn'))}</button>` : ''}</div>` : ''}
     ${rImgs(r)}
      <div class="meta wm-request-meta">
       <span>${ic('money', 15)} ${esc(t('budget_lbl'))} <b>${esc(tBud(r.bud))}</b></span>
@@ -2442,7 +2484,7 @@ VIEWS['الرئيسية'] = () => {
         </section>
 
         <section>
-          ${secH('منشورات وطلبات قريبة', `<button class="lnk" type="button" data-a="allPosts">عرض الكل ${ic('chev', 12)}</button>`)}
+          ${secH(tView('منشورات وطلبات قريبة'), `<button class="lnk" type="button" data-a="allPosts">${esc(tView('عرض الكل'))} ${ic('chev', 12)}</button>`)}
           ${!liveReqsReady
             ? `<div class="list">${reqSkels(4)}</div>`
             : shownReqs.length
@@ -2462,8 +2504,8 @@ VIEWS['الرئيسية'] = () => {
       <aside class="wm-col-side-b wm-tablet-up">
         <div class="wm-panel">
           <div class="wm-panel-head">
-            <h3>${ic('seal', 17)} مقدمو خدمة متميزون</h3>
-            <button class="lnk" type="button" data-a="tab" data-n="مقدمو الخدمة">الكل</button>
+            <h3>${ic('seal', 17)} ${esc(tView('مقدمو خدمة متميزون'))}</h3>
+            <button class="lnk" type="button" data-a="tab" data-n="مقدمو الخدمة">${esc(tView('الكل'))}</button>
           </div>
           ${!liveProvsReady
             ? reqSkels(2)
@@ -2476,12 +2518,12 @@ VIEWS['الرئيسية'] = () => {
                     <small class="wm-nums">${esc(p.spec || tCat(p.c))}${p.rc > 0 ? ` · ${p.r.toFixed(1)}★ (${p.rc})` : ''}${dist(p) < 900 ? ` · ${esc(kmTxt(dist(p)))}` : ''}</small>
                   </div>
                   <div class="meta" style="flex-wrap:nowrap;gap:4px">
-                    <button class="btn sm white" type="button" data-a="prof" data-uid="${esc(p.uid)}" aria-label="الملف">ملف</button>
-                    <button class="btn sm mint" type="button" data-a="chat" data-n="${esc(p.n)}" data-uid="${esc(p.uid)}" aria-label="تواصل">راسل</button>
+                    <button class="btn sm white" type="button" data-a="prof" data-uid="${esc(p.uid)}" aria-label="${esc(tView('الملف الشخصي'))}">${esc(tView('الملف'))}</button>
+                    <button class="btn sm mint" type="button" data-a="chat" data-n="${esc(p.n)}" data-uid="${esc(p.uid)}" aria-label="${esc(tView('تواصل'))}">${esc(tView('راسل'))}</button>
                   </div>
                 </div>
               `).join('')
-            : `<small style="color:var(--wm-muted)">لا يوجد مقدمو خدمة مسجّلون بعد في منطقتك.</small>`}
+            : `<small style="color:var(--wm-muted)">${esc(tView('لا يوجد مقدمو خدمة مسجّلون بعد في منطقتك.'))}</small>`}
         </div>
       </aside>
     </div>
@@ -2519,15 +2561,15 @@ VIEWS['منشورات القسم'] = () => {
   const list = [...REQS]
     .filter(r => r.rawStatus !== 'cancelled' && (catIdx < 0 || r.c === catIdx))
     .sort((a, b) => (dist(a) - dist(b)) || (reqStatusRank(a) - reqStatusRank(b)) || ((b.ts || 0) - (a.ts || 0)));
-  const title = catIdx >= 0 ? `منشورات ${tCat(catIdx)}` : 'كل المنشورات والطلبات';
+  const title = catIdx >= 0 ? `${tView('منشورات')} ${tCat(catIdx)}` : tView('كل المنشورات والطلبات');
   return `
     <div class="wm-posts-page">
-      ${subHeadHtml(title, { kicker: 'الأقرب ليك أولاً', sub: 'طلبات حقيقية من الناس القريبة منك.' })}
+      ${subHeadHtml(title, { kicker: tView('الأقرب ليك أولاً'), sub: tView('طلبات حقيقية من الناس القريبة منك.') })}
       ${!liveReqsReady
         ? `<div class="list">${reqSkels(4)}</div>`
         : list.length
         ? `<div class="list wm-post-feed">${list.slice(0, nearReqLim).map(reqCard).join('')}</div>`
-        : `<div class="empty2 wm-post-empty">${bear(72, 'mint')}<h3>مفيش منشورات في القسم ده دلوقتي</h3><p>ارجع بعد شوية أو اختار قسم تاني.</p></div>`}
+        : `<div class="empty2 wm-post-empty">${bear(72, 'mint')}<h3>${esc(tView('مفيش منشورات في القسم ده دلوقتي'))}</h3><p>${esc(tView('ارجع بعد شوية أو اختار قسم تاني.'))}</p></div>`}
     </div>`;
 };
 
@@ -2541,7 +2583,7 @@ VIEWS['تفاصيل المنشور'] = () => {
   const canTrack = r.mine || (user && isProviderLinkedToReq(r, user.uid)) || r.rawStatus === 'accepted' || r.rawStatus === 'completed';
   return `
     <div class="wm-post-detail-page">
-      ${subHeadHtml('تفاصيل المنشور', { extra: `<div class="wm-post-head-actions"><button class="icon-act${SAVED_IDS.has(r.id) ? ' saved' : ''}" type="button" data-a="saveReq" data-i="${esc(r.id)}" aria-label="حفظ">${ic('bookmark', 17, SAVED_IDS.has(r.id))}</button><button class="icon-act" type="button" data-a="shareReq" data-i="${esc(r.id)}" aria-label="${esc(t('share_h'))}">${ic('share', 17)}</button></div>` })}
+      ${subHeadHtml(tView('تفاصيل المنشور'), { extra: `<div class="wm-post-head-actions"><button class="icon-act${SAVED_IDS.has(r.id) ? ' saved' : ''}" type="button" data-a="saveReq" data-i="${esc(r.id)}" aria-label="${esc(tView(SAVED_IDS.has(r.id) ? 'إزالة من المحفوظات' : 'حفظ المنشور'))}">${ic('bookmark', 17, SAVED_IDS.has(r.id))}</button><button class="icon-act" type="button" data-a="shareReq" data-i="${esc(r.id)}" aria-label="${esc(t('share_h'))}">${ic('share', 17)}</button></div>` })}
       <article class="wm-post-detail-card">
         ${whoHtml(r)}
         <div class="meta">
@@ -2550,8 +2592,9 @@ VIEWS['تفاصيل المنشور'] = () => {
           <span class="tag ${stCls}">${esc(tStatus(r.rawStatus))}</span>
           <span class="tag sky">${ic('pin', 12)} ${esc(distTxt(dist(r)))}</span>
         </div>
-        <h1>${esc(trp.disp[0])}</h1>
-        ${r.d ? `<p class="wm-post-detail-desc tr-target" data-trid="${esc(trId)}" data-tridx="1">${esc(trp.disp[1])}</p>${trBtnHtml(trId, trp)}` : ''}
+        <h1 class="tr-target" data-trid="${esc(trId)}" data-tridx="0">${esc(trp.disp[0])}</h1>
+        ${r.d ? `<p class="wm-post-detail-desc tr-target" data-trid="${esc(trId)}" data-tridx="1">${esc(trp.disp[1])}</p>` : ''}
+        ${trp.show ? trBtnHtml(trId, trp) : ''}
         ${rImgs(r)}
         <div class="wm-post-detail-facts">
           <span>${ic('pin', 15)} ${esc(tLocText(r.loc))}</span>
@@ -2560,9 +2603,9 @@ VIEWS['تفاصيل المنشور'] = () => {
         </div>
         <div class="wm-post-detail-actions">
           ${visitorOfferBtnHtml(r, true)}
-          ${canTrack ? `<button class="btn sm teal" type="button" data-a="trackReq" data-i="${esc(r.id)}">${ic('nav', 14)} تتبع مباشر</button>` : ''}
-          ${r.ownerId ? `<button class="btn sm white" type="button" data-a="prof" data-uid="${esc(r.ownerId)}" data-n="${esc(r.by)}" data-ph="${esc(r.ownerPhoto || '')}" data-pr="${esc(r.ownerPreset || '')}">${ic('user', 14)} الملف الشخصي</button>` : ''}
-          ${r.ownerId && r.rawStatus !== 'completed' ? `<button class="btn sm white" type="button" data-a="chat" data-n="${esc(r.by)}" data-uid="${esc(r.ownerId)}">${ic('messageBubble', 15)} رسالة</button>` : ''}
+          ${canTrack ? `<button class="btn sm teal" type="button" data-a="trackReq" data-i="${esc(r.id)}">${ic('nav', 14)} ${esc(tView('تتبع مباشر'))}</button>` : ''}
+          ${r.ownerId ? `<button class="btn sm white" type="button" data-a="prof" data-uid="${esc(r.ownerId)}" data-n="${esc(r.by)}" data-ph="${esc(r.ownerPhoto || '')}" data-pr="${esc(r.ownerPreset || '')}">${ic('user', 14)} ${esc(tView('الملف الشخصي'))}</button>` : ''}
+          ${r.ownerId && r.rawStatus !== 'completed' ? `<button class="btn sm white" type="button" data-a="chat" data-n="${esc(r.by)}" data-uid="${esc(r.ownerId)}">${ic('messageBubble', 15)} ${esc(tView('رسالة'))}</button>` : ''}
           ${owner?.phone ? whatsAppBtn(owner.phone, r.by) : ''}
         </div>
       </article>
@@ -2632,7 +2675,8 @@ VIEWS['طلباتي'] = () => {
               <small style="margin-inline-start:auto">${esc(tAgo(r.ts))}</small>
             </div>
             <h4><button class="wm-card-title tr-target" type="button" data-trid="${esc(myReqTrId)}" data-tridx="0" data-a="reqDet" data-i="${esc(r.id)}">${esc(trp.disp[0])}</button></h4>
-            ${r.d ? `<p class="desc tr-target" data-trid="${esc(myReqTrId)}" data-tridx="1">${esc(trp.disp[1])}</p>${trp.show || String(r.d).length > 85 ? `<div class="wm-post-text-tools">${trBtnHtml(myReqTrId, trp)}${String(r.d).length > 85 ? `<button class="wm-post-readmore" type="button" data-a="reqDet" data-i="${esc(r.id)}">${esc(t('post_full_btn'))}</button>` : ''}</div>` : ''}` : ''}
+            ${r.d ? `<p class="desc tr-target" data-trid="${esc(myReqTrId)}" data-tridx="1">${esc(trp.disp[1])}</p>` : ''}
+            ${trp.show || (r.d && String(r.d).length > 85) ? `<div class="wm-post-text-tools">${trp.show ? trBtnHtml(myReqTrId, trp) : ''}${r.d && String(r.d).length > 85 ? `<button class="wm-post-readmore" type="button" data-a="reqDet" data-i="${esc(r.id)}">${esc(t('post_full_btn'))}</button>` : ''}</div>` : ''}
             ${rImgs(r)}
             <div class="meta">
               <span>${ic('pin', 14)} ${esc(tLocText(r.loc))}</span>
@@ -2836,14 +2880,14 @@ VIEWS['ملف مقدم الخدمة'] = () => {
 
   const heroCard = `<div class="wm-panel silver-gleam wm-profile-hero" style="margin-bottom:16px">
     <div class="wm-profile-hero-top" style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap">
-      <div class="wm-profile-summary" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;min-width:0;flex:1">
+    <div class="wm-profile-summary" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;min-width:0;flex:1">
         <div style="position:relative;flex-shrink:0">
           ${avH(86, { name: person.name, photo: person.photo, preset: person.preset })}
           ${p ? `<span class="tag ${p.ok ? 'mint' : 'coral'}" style="position:absolute;bottom:-6px;inset-inline-start:50%;transform:translateX(50%);white-space:nowrap;font-size:.66rem!important;padding:2px 8px">${esc(t(p.ok ? 'pro_available' : 'pro_busy'))}</span>` : ''}
         </div>
         <div style="min-width:0;flex:1">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <h2 style="margin:0;font-size:clamp(1.2rem,2.4vw,1.55rem)">${esc(person.name)}</h2>
+            <h2 style="margin:0;font-size:clamp(1.2rem,2.4vw,1.55rem)">${personNameHtml(person.name)}</h2>
             ${p && p.v ? `<span class="ver-seal" title="حساب موثق بالهوية">${ic('seal', 19)}</span>` : ''}
           </div>
           <div style="color:var(--wm-text-2);font-size:.9rem;margin-top:4px;font-weight:600">
@@ -4733,7 +4777,7 @@ function cpComposerHtml(c: any) {
     ? `<div class="rbar ebanner"><span class="rbx" style="background:#f6e5bd;color:#624414">${ic('edit', 15)}</span><div><b>${esc(t('edit_btn'))}</b><small>${esc(_cpEdit.text)}</small></div><button type="button" class="cb" data-a="meditx" aria-label="${esc(t('cancel'))}">${ic('x', 14)}</button></div>`
     : '';
   const rp = (!_cpEdit && _cpReply)
-    ? `<div class="rbar"><span class="rbx">${ic('reply', 16)}</span><div><b>${esc(_cpReply.name)}</b><small>${esc(_cpReply.text)}</small></div><button type="button" class="cb" data-a="creplyx" aria-label="${esc(t('cancel'))}">${ic('x', 14)}</button></div>`
+    ? `<div class="rbar"><span class="rbx" aria-hidden="true">${ic('reply', 15)}</span><div><b>${esc(_cpReply.name)}</b><small>${esc(_cpReply.text)}</small></div><button type="button" class="cb" data-a="creplyx" aria-label="${esc(t('cancel'))}">${ic('x', 13)}</button></div>`
     : '';
   return `${ed || rp}
     <div class="comp-bar${_cmExpanded ? ' is-expanded' : ''}" id="cbox">
@@ -4827,7 +4871,7 @@ function cpSyncTopHeader(c: any) {
       ttl.removeAttribute('data-a');
       ttl.className = 'chtt';
     }
-    ttl.innerHTML = `${avH(34, { name: c.w, photo: c.photo })}<span><b>${esc(c.w)}</b><small>${esc(t('chat_profile_hint'))}</small></span>`;
+    ttl.innerHTML = `${avH(34, { name: c.w, photo: c.photo })}<span class="wm-chat-head-copy"><b>${personNameHtml(c.w)}</b><small>${esc(t('chat_profile_hint'))}</small></span>`;
   }
   if (topEx) { topEx.style.display = 'flex'; topEx.innerHTML = cpTopHtml(c); }
 }
@@ -4919,7 +4963,7 @@ function renderMsgListInner() {
         const wc = getWarnCount(c.uid);
         const draftTxt = !locked ? cpGetDraft(c.cid).trim() : '';
         const rawPreview = draftTxt ? draftTxt : (last ? cpPreview(last) : (c.lastText || t('start_talk_now')));
-        const nameHtml = locked ? cpMaskNameHtml(c.w) : esc(c.w);
+        const nameHtml = locked ? cpMaskNameHtml(c.w) : personNameHtml(c.w, true);
         const isAudioPreview = !draftTxt && !!(last && last[5]?.audio);
         const prevHtml = locked
           ? `<span class="lk-prev">${cpSpoilerHtml(t('spoiler_hidden'), 7)} <em>${esc(t('chat_locked_row'))}</em></span>`
@@ -5336,7 +5380,7 @@ const rqImgsHtml = () => {
 
 /* 4-ج. معالج إنشاء الطلب الجديد — تصميم مفتوح بدون حاويات + تحقق تسلسلي صارم */
 VIEWS['طلب جديد'] = () => {
-  if (!isIn()) return subHeadHtml('طلب جديد') + gatePanel(t('gate_post_title'), t('gate_post_sub'));
+  if (!isIn()) return subHeadHtml(tView('طلب جديد')) + gatePanel(t('gate_post_title'), t('gate_post_sub'));
   if (!LOC.rq.c && profile.city) LOC.rq = { g: profile.gov || '', c: profile.city };
   if (RQ.area === undefined) RQ.area = profile.area || '';
   if (!Array.isArray(RQ.imgs)) RQ.imgs = [];
@@ -5564,7 +5608,7 @@ VIEWS['تتبع الطلب'] = () => {
   });
 
   return `<div class="prov-page">
-    ${subHeadHtml('تتبع الطلب')}
+    ${subHeadHtml(tView('تتبع الطلب'))}
     <div class="wm-panel silver-gleam" style="margin-bottom:14px">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
         <div>
@@ -8204,9 +8248,19 @@ const A: any = {
   },
 
   saveReq(b) {
-    toggleSaveId(b.dataset.i);
-    render(true);
+    const id = b.dataset.i || '';
+    if (!id) return;
+    toggleSaveId(id);
+    const saved = SAVED_IDS.has(id);
+    document.querySelectorAll('.icon-act[data-a="saveReq"]').forEach((node: any) => {
+      if (node.dataset.i !== id) return;
+      node.classList.toggle('saved', saved);
+      node.setAttribute('aria-label', tView(saved ? 'إزالة من المحفوظات' : 'حفظ المنشور'));
+      node.innerHTML = ic('bookmark', 16, saved);
+    });
+    if (cur === 'المحفوظات' || cur === 'المزيد') render(true);
   },
+  async translatePersonName(b: HTMLElement) { await translatePersonName(b); },
   shareReq(b) {
     const r = REQS.find(x => x.id === b.dataset.i);
     if (!r) return;
@@ -11221,7 +11275,7 @@ document.addEventListener('touchend', (e: any) => {
 document.addEventListener('touchmove', () => { clearTimeout(_lpTimer); if (_lpTarget) _lpTarget.classList.remove('lp-press'); _lpTarget = null; }, { passive: true });
 document.addEventListener('touchstart', (e: any) => {
   const row = e.target?.closest?.('.wm-chat-row');
-  if (!row || e.target?.closest?.('.wm-chat-row-more')) return;
+  if (!row || e.target?.closest?.('.wm-chat-row-more, .wm-name-translate')) return;
   clearTimeout(_chatRowTimer);
   _chatRowTarget = row;
   _chatRowFired = false;

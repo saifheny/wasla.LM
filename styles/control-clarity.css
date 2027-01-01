@@ -719,6 +719,119 @@ html[dir="rtl"] .wz-top-tx { direction: rtl; text-align: right; }
 }
 #toast.toast.on { transform: translate(-50%, 0); }
 
+/* Keep post actions in their own grid cells on narrow screens. */
+.view .wm-post-detail-actions {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 8px;
+}
+.view .wm-post-detail-actions > .btn {
+  display: inline-flex;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  flex: none;
+  justify-content: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  line-height: 1.25;
+  padding-inline: 9px;
+}
+.view .wm-post-detail-actions > .btn:first-child { grid-column: 1 / -1; }
+
+/* Compact Telegram-style reply preview that sits immediately above the composer. */
+.shell.chat-mode .cwrap .rbar,
+.shell.chat-mode .cwrap .rbar.ebanner {
+  box-sizing: border-box;
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  gap: 9px;
+  margin: 0 0 6px;
+  padding: 6px 8px;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.shell.chat-mode .cwrap .rbar .rbx {
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  flex: 0 0 31px;
+  border-radius: 10px;
+  background: var(--wm-primary-soft);
+  color: var(--wm-primary-ink);
+}
+.shell.chat-mode .cwrap .rbar > div {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+.shell.chat-mode .cwrap .rbar b,
+.shell.chat-mode .cwrap .rbar small {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.35;
+}
+.shell.chat-mode .cwrap .rbar .cb {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  min-height: 30px;
+  flex: 0 0 30px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.wm-name-translate-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  vertical-align: middle;
+}
+.wm-person-name { min-width: 0; overflow-wrap: anywhere; unicode-bidi: plaintext; }
+.wm-name-translate {
+  display: inline-grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  min-width: 25px;
+  flex: 0 0 25px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--wm-muted);
+  cursor: pointer;
+  vertical-align: middle;
+  -webkit-tap-highlight-color: transparent;
+}
+.wm-name-translate:is(:hover, :focus-visible, :active),
+.wm-name-translate.is-busy {
+  background: var(--wm-primary-soft);
+  color: var(--wm-primary-ink);
+  outline: none;
+}
+.wm-chat-head-copy { display: flex; flex-direction: column; min-width: 0; }
+.wm-chat-head-copy > b { display: flex; align-items: center; min-width: 0; }
+.wm-chat-head-copy .wm-name-translate { width: 22px; height: 22px; min-width: 22px; flex-basis: 22px; }
+.cht-name .wm-name-translate { width: 21px; height: 21px; min-width: 21px; flex-basis: 21px; }
+.wm-whatsapp-btn { gap: 6px; }
+.wm-whatsapp-btn svg { flex: none; color: #128C7E; }
+
 @media (max-width: 767px) {
   #toast.toast {
     bottom: calc(88px + env(safe-area-inset-bottom, 0px));

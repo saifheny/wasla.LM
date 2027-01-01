@@ -344,6 +344,74 @@ export const VIEW_LABELS: Record<LangCode, Record<string, string>> = {
   }
 };
 
+const EXTRA_VIEW_LABELS: Record<LangCode, Record<string, string>> = {
+  ar: {
+    'منشورات وطلبات قريبة': 'منشورات وطلبات قريبة', 'عرض الكل': 'عرض الكل', 'الأقرب ليك أولاً': 'الأقرب ليك أولاً',
+    'طلبات حقيقية من الناس القريبة منك.': 'طلبات حقيقية من الناس القريبة منك.', 'منشورات': 'منشورات', 'كل المنشورات والطلبات': 'كل المنشورات والطلبات',
+    'مفيش منشورات في القسم ده دلوقتي': 'مفيش منشورات في القسم ده دلوقتي', 'ارجع بعد شوية أو اختار قسم تاني.': 'ارجع بعد شوية أو اختار قسم تاني.',
+    'مقدمو خدمة متميزون': 'مقدمو خدمة متميزون', 'الكل': 'الكل', 'لا يوجد مقدمو خدمة مسجّلون بعد في منطقتك.': 'لا يوجد مقدمو خدمة مسجّلون بعد في منطقتك.',
+    'الملف الشخصي': 'الملف الشخصي', 'رسالة': 'رسالة', 'تتبع مباشر': 'تتبع مباشر', 'تتبع الطلب': 'تتبع الطلب', 'الملف': 'ملف', 'تواصل': 'تواصل', 'راسل': 'راسل',
+    'حفظ المنشور': 'حفظ المنشور', 'إزالة من المحفوظات': 'إزالة من المحفوظات'
+  },
+  en: {
+    'منشورات وطلبات قريبة': 'Nearby posts and requests', 'عرض الكل': 'View all', 'الأقرب ليك أولاً': 'Closest to you first',
+    'طلبات حقيقية من الناس القريبة منك.': 'Real requests from people near you.', 'منشورات': 'Posts', 'كل المنشورات والطلبات': 'All posts and requests',
+    'مفيش منشورات في القسم ده دلوقتي': 'No posts in this category yet', 'ارجع بعد شوية أو اختار قسم تاني.': 'Check back later or choose another category.',
+    'مقدمو خدمة متميزون': 'Featured providers', 'الكل': 'All', 'لا يوجد مقدمو خدمة مسجّلون بعد في منطقتك.': 'No providers are registered in your area yet.',
+    'الملف الشخصي': 'Profile', 'رسالة': 'Message', 'تتبع مباشر': 'Live tracking', 'تتبع الطلب': 'Track request', 'الملف': 'Profile', 'تواصل': 'Contact', 'راسل': 'Message',
+    'حفظ المنشور': 'Save post', 'إزالة من المحفوظات': 'Remove from saved'
+  },
+  zh: {
+    'منشورات وطلبات قريبة': '附近的帖子和需求', 'عرض الكل': '查看全部', 'الأقرب ليك أولاً': '优先显示附近内容',
+    'طلبات حقيقية من الناس القريبة منك.': '来自附近用户的真实需求。', 'منشورات': '帖子', 'كل المنشورات والطلبات': '所有帖子和需求',
+    'مفيش منشورات في القسم ده دلوقتي': '此类别暂无帖子', 'ارجع بعد شوية أو اختار قسم تاني.': '稍后再来，或选择其他类别。',
+    'مقدمو خدمة متميزون': '精选服务商', 'الكل': '全部', 'لا يوجد مقدمو خدمة مسجّلون بعد في منطقتك.': '您附近暂时没有已注册的服务商。',
+    'الملف الشخصي': '个人主页', 'رسالة': '消息', 'تتبع مباشر': '实时追踪', 'تتبع الطلب': '跟踪需求', 'الملف': '主页', 'تواصل': '联系', 'راسل': '发消息',
+    'حفظ المنشور': '收藏帖子', 'إزالة من المحفوظات': '取消收藏'
+  },
+  de: {
+    'منشورات وطلبات قريبة': 'Beiträge und Anfragen in der Nähe', 'عرض الكل': 'Alle ansehen', 'الأقرب ليك أولاً': 'Zuerst in deiner Nähe',
+    'طلبات حقيقية من الناس القريبة منك.': 'Echte Anfragen von Menschen in deiner Nähe.', 'منشورات': 'Beiträge', 'كل المنشورات والطلبات': 'Alle Beiträge und Anfragen',
+    'مفيش منشورات في القسم ده دلوقتي': 'Noch keine Beiträge in dieser Kategorie', 'ارجع بعد شوية أو اختار قسم تاني.': 'Schau später wieder vorbei oder wähle eine andere Kategorie.',
+    'مقدمو خدمة متميزون': 'Empfohlene Anbieter', 'الكل': 'Alle', 'لا يوجد مقدمو خدمة مسجّلون بعد في منطقتك.': 'In deiner Nähe sind noch keine Anbieter registriert.',
+    'الملف الشخصي': 'Profil', 'رسالة': 'Nachricht', 'تتبع مباشر': 'Live-Verfolgung', 'تتبع الطلب': 'Anfrage verfolgen', 'الملف': 'Profil', 'تواصل': 'Kontakt', 'راسل': 'Nachricht senden',
+    'حفظ المنشور': 'Beitrag speichern', 'إزالة من المحفوظات': 'Aus Gespeichert entfernen'
+  },
+  ru: {
+    'منشورات وطلبات قريبة': 'Публикации и заявки рядом', 'عرض الكل': 'Показать все', 'الأقرب ليك أولاً': 'Сначала ближайшие',
+    'طلبات حقيقية من الناس القريبة منك.': 'Реальные заявки от людей рядом с вами.', 'منشورات': 'Публикации', 'كل المنشورات والطلبات': 'Все публикации и заявки',
+    'مفيش منشورات في القسم ده دلوقتي': 'В этой категории пока нет публикаций', 'ارجع بعد شوية أو اختار قسم تاني.': 'Зайдите позже или выберите другую категорию.',
+    'مقدمو خدمة متميزون': 'Рекомендуемые специалисты', 'الكل': 'Все', 'لا يوجد مقدمو خدمة مسجّلون بعد في منطقتك.': 'В вашем районе пока нет зарегистрированных специалистов.',
+    'الملف الشخصي': 'Профиль', 'رسالة': 'Сообщение', 'تتبع مباشر': 'Отслеживание', 'تتبع الطلب': 'Отследить заявку', 'الملف': 'Профиль', 'تواصل': 'Связаться', 'راسل': 'Написать',
+    'حفظ المنشور': 'Сохранить публикацию', 'إزالة من المحفوظات': 'Убрать из сохранённого'
+  },
+  fr: {
+    'منشورات وطلبات قريبة': 'Publications et demandes à proximité', 'عرض الكل': 'Tout voir', 'الأقرب ليك أولاً': 'Les plus proches en premier',
+    'طلبات حقيقية من الناس القريبة منك.': 'Des demandes réelles près de chez vous.', 'منشورات': 'Publications', 'كل المنشورات والطلبات': 'Toutes les publications et demandes',
+    'مفيش منشورات في القسم ده دلوقتي': 'Aucune publication dans cette catégorie', 'ارجع بعد شوية أو اختار قسم تاني.': 'Revenez plus tard ou choisissez une autre catégorie.',
+    'مقدمو خدمة متميزون': 'Prestataires recommandés', 'الكل': 'Tout', 'لا يوجد مقدمو خدمة مسجّلون بعد في منطقتك.': 'Aucun prestataire n’est encore inscrit près de chez vous.',
+    'الملف الشخصي': 'Profil', 'رسالة': 'Message', 'تتبع مباشر': 'Suivi en direct', 'تتبع الطلب': 'Suivre la demande', 'الملف': 'Profil', 'تواصل': 'Contact', 'راسل': 'Écrire',
+    'حفظ المنشور': 'Enregistrer la publication', 'إزالة من المحفوظات': 'Retirer des favoris'
+  },
+  tr: {
+    'منشورات وطلبات قريبة': 'Yakındaki gönderiler ve talepler', 'عرض الكل': 'Tümünü gör', 'الأقرب ليك أولاً': 'Önce en yakındakiler',
+    'طلبات حقيقية من الناس القريبة منك.': 'Yakınınızdaki kişilerden gerçek talepler.', 'منشورات': 'Gönderiler', 'كل المنشورات والطلبات': 'Tüm gönderiler ve talepler',
+    'مفيش منشورات في القسم ده دلوقتي': 'Bu kategoride henüz gönderi yok', 'ارجع بعد شوية أو اختار قسم تاني.': 'Daha sonra tekrar deneyin veya başka kategori seçin.',
+    'مقدمو خدمة متميزون': 'Öne çıkan hizmet sağlayıcılar', 'الكل': 'Tümü', 'لا يوجد مقدمو خدمة مسجّلون بعد في منطقتك.': 'Bölgenizde henüz kayıtlı hizmet sağlayıcı yok.',
+    'الملف الشخصي': 'Profil', 'رسالة': 'Mesaj', 'تتبع مباشر': 'Canlı takip', 'تتبع الطلب': 'Talebi takip et', 'الملف': 'Profil', 'تواصل': 'İletişim', 'راسل': 'Mesaj gönder',
+    'حفظ المنشور': 'Gönderiyi kaydet', 'إزالة من المحفوظات': 'Kaydedilenlerden kaldır'
+  },
+  es: {
+    'منشورات وطلبات قريبة': 'Publicaciones y solicitudes cercanas', 'عرض الكل': 'Ver todo', 'الأقرب ليك أولاً': 'Primero lo más cercano',
+    'طلبات حقيقية من الناس القريبة منك.': 'Solicitudes reales de personas cercanas.', 'منشورات': 'Publicaciones', 'كل المنشورات والطلبات': 'Todas las publicaciones y solicitudes',
+    'مفيش منشورات في القسم ده دلوقتي': 'Aún no hay publicaciones en esta categoría', 'ارجع بعد شوية أو اختار قسم تاني.': 'Vuelve más tarde o elige otra categoría.',
+    'مقدمو خدمة متميزون': 'Profesionales destacados', 'الكل': 'Todo', 'لا يوجد مقدمو خدمة مسجّلون بعد في منطقتك.': 'Todavía no hay profesionales registrados en tu zona.',
+    'الملف الشخصي': 'Perfil', 'رسالة': 'Mensaje', 'تتبع مباشر': 'Seguimiento en directo', 'تتبع الطلب': 'Seguir solicitud', 'الملف': 'Perfil', 'تواصل': 'Contactar', 'راسل': 'Enviar mensaje',
+    'حفظ المنشور': 'Guardar publicación', 'إزالة من المحفوظات': 'Quitar de guardados'
+  }
+};
+Object.keys(EXTRA_VIEW_LABELS).forEach(code => Object.assign(VIEW_LABELS[code as LangCode], EXTRA_VIEW_LABELS[code as LangCode]));
+
 export function tView(viewKey: string, code: LangCode = _curLang): string {
   return (VIEW_LABELS[code] && VIEW_LABELS[code][viewKey]) || VIEW_LABELS.ar[viewKey] || viewKey;
 }
