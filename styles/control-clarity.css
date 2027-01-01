@@ -1,0 +1,738 @@
+/* Keep text and line icons legible in every interactive state. */
+.view.on { animation: none; }
+button {
+  -webkit-text-fill-color: currentColor;
+}
+button > svg,
+button > .ic,
+button > .i-d > svg,
+button > .i-f > svg {
+  color: inherit;
+}
+button:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid var(--wm-primary);
+  outline-offset: 3px;
+}
+
+/* Secondary controls retain their ink when touched or hovered. */
+:is(.icon-act, .tb-ico, .wm-is-mic, .ss-close, .cm-exp-btn, .cb-img),
+.shell.chat-mode :is(.tb-ico, #cbox .cb-img) {
+  color: var(--wm-text);
+  -webkit-text-fill-color: currentColor;
+}
+:is(.icon-act, .tb-ico, .wm-is-mic, .ss-close, .cm-exp-btn, .cb-img):is(:hover, :focus-visible, :active),
+.shell.chat-mode :is(.tb-ico, #cbox .cb-img):is(:hover, :focus-visible, :active) {
+  background: var(--wm-surface-2);
+  color: var(--wm-text);
+}
+.icon-act.saved,
+.icon-act.saved:is(:hover, :focus-visible, :active) {
+  background: var(--wm-gold-soft);
+  color: #65400e;
+}
+.btn.coral:not(:disabled),
+.btn.coral:not(:disabled):is(:hover, :focus-visible, :active),
+.pwa-go, .pwa-go:is(:hover, :focus-visible, :active),
+.share-sheet .ss-copy, .share-sheet .ss-copy:is(:hover, :focus-visible, :active) {
+  color: #fff;
+  -webkit-text-fill-color: currentColor;
+}
+.btn.white:not(:disabled),
+.btn.white:not(:disabled):is(:hover, :focus-visible, :active) {
+  color: var(--wm-text);
+  -webkit-text-fill-color: currentColor;
+}
+.btn.mint:not(:disabled), .btn.teal:not(:disabled),
+.btn.mint:not(:disabled):is(:hover, :focus-visible, :active),
+.btn.teal:not(:disabled):is(:hover, :focus-visible, :active) {
+  color: var(--wm-primary-ink);
+  -webkit-text-fill-color: currentColor;
+}
+
+/* The chat composer floats without a second outer panel. */
+.shell.chat-mode #cbox:not(.is-expanded),
+.shell.chat-mode #cbox:not(.is-expanded):focus-within {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+.shell.chat-mode #cbox:not(.is-expanded) .cm-inp-col {
+  background: var(--wm-surface-2);
+  border: 1px solid var(--wm-border-strong);
+  border-radius: 24px;
+}
+.shell.chat-mode #cbox:not(.is-expanded) .cm-inp-col:focus-within {
+  border-color: var(--wm-primary);
+}
+.shell.chat-mode #cbox .csend:not(.mode-mic) {
+  color: #fff;
+  -webkit-text-fill-color: currentColor;
+}
+.shell.chat-mode #cbox .csend.mode-mic {
+  color: var(--wm-primary-ink);
+  -webkit-text-fill-color: currentColor;
+}
+.shell.chat-mode .bb.bm { color: #163029; }
+.shell.chat-mode .bb.bt { color: var(--wm-text); }
+.shell.chat-mode .bb :is(small, .mt) { color: var(--wm-text-2); }
+.shell.chat-mode .bb .vp-in { color: #fff; }
+
+/* Message-request entry reads as a complete, tappable row in either state. */
+.wm-inbox-page .wm-req-subtle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  align-self: stretch;
+  padding: 7px 10px;
+  border: 1px solid var(--wm-border);
+  border-radius: 16px;
+  background: var(--wm-elevated);
+  color: var(--wm-text);
+  -webkit-text-fill-color: currentColor;
+  text-align: start;
+  box-shadow: 0 3px 12px -8px rgba(20, 24, 22, .24);
+}
+.wm-inbox-page .wm-req-subtle .wm-req-ic {
+  width: 32px;
+  height: 32px;
+  border-radius: 11px;
+  background: var(--wm-primary-soft);
+  color: var(--wm-primary-ink);
+}
+.wm-inbox-page .wm-req-subtle-label {
+  flex: 1;
+  min-width: 0;
+  font-size: .86rem;
+  font-weight: 750;
+}
+.wm-inbox-page .wm-req-subtle > svg { flex: none; color: var(--wm-muted); }
+.wm-inbox-page .wm-req-subtle:is(:hover, :focus-visible, :active) {
+  background: var(--wm-primary-soft);
+  border-color: var(--wm-primary-border);
+  color: var(--wm-primary-ink);
+  -webkit-text-fill-color: currentColor;
+}
+.wm-inbox-page .wm-req-strip:is(:hover, :focus-visible, :active) {
+  background: var(--wm-primary-soft);
+  color: var(--wm-primary-ink);
+}
+
+/* The jump-to-latest control stays in the thread scroll area. */
+.shell.chat-mode .thr .thr-down {
+  position: sticky;
+  inset-inline-start: auto;
+  inset-inline-end: auto;
+  left: auto;
+  right: auto;
+  top: auto;
+  bottom: 8px;
+  flex: 0 0 42px;
+  align-self: flex-start;
+  margin-top: -48px;
+  margin-bottom: 6px;
+  z-index: 5;
+  background: var(--wm-elevated);
+  color: var(--wm-text);
+}
+.shell.chat-mode .thr .thr-down:is(:hover, :focus-visible, :active) {
+  background: var(--wm-surface-2);
+  color: var(--wm-text);
+}
+
+@media (max-width: 767px) {
+  #tabs.tabs > button:not(.fab):not(.on):is(:hover, :focus-visible, :active) {
+    background: var(--wm-surface-2);
+    color: var(--wm-text);
+    -webkit-text-fill-color: currentColor;
+  }
+  #tabs.tabs > button.on,
+  #tabs.tabs > button.on:is(:hover, :focus-visible, :active) {
+    background: var(--wm-primary-pill);
+    color: var(--wm-primary-ink);
+    -webkit-text-fill-color: currentColor;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button, button::before, button::after { transition-duration: 0.01ms !important; }
+}
+
+/* The search pill floats independently as the feed scrolls. */
+.wm-home-top-mob {
+  position: sticky;
+  top: max(10px, env(safe-area-inset-top, 0px));
+  z-index: 20;
+  padding: 0;
+  background: transparent;
+  pointer-events: none;
+}
+.wm-home-top-mob .wm-inline-search {
+  pointer-events: auto;
+  background: var(--wm-elevated);
+  box-shadow: 0 5px 18px -6px rgba(20, 24, 22, .24);
+  min-height: 50px;
+  transition: min-height 180ms ease, padding 180ms ease, border-color 150ms ease;
+}
+.wm-home-top-mob.is-compact:not(:focus-within) .wm-inline-search {
+  min-height: 40px;
+  padding-block: 0;
+}
+.wm-home-top-mob.is-compact:not(:focus-within) .wm-inline-search input {
+  padding-block: 5px;
+}
+.wm-home-top-mob:focus-within .wm-inline-search {
+  min-height: 50px;
+  background: var(--wm-elevated);
+}
+
+/* A quiet moving edge frames category photography. */
+@property --category-edge-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes category-edge {
+  to { --category-edge-angle: 360deg; }
+}
+.wm-cat-card {
+  border: 1px solid #555754;
+}
+.wm-cat-card:hover .wm-cat-media { transform: none; }
+.wm-cat-media::after {
+  background: linear-gradient(180deg, transparent 24%, rgba(0,0,0,.28) 53%, rgba(0,0,0,.88) 100%);
+}
+.wm-cat-meta {
+  inset-inline: 14px;
+  bottom: 14px;
+}
+.wm-cat-meta b {
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+  font-size: clamp(.86rem, 3.8vw, 1.04rem);
+}
+@supports (mask-composite: exclude) {
+  .wm-cat-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    padding: 1.5px;
+    border-radius: inherit;
+    background: conic-gradient(from var(--category-edge-angle), #454744 0deg, #454744 265deg, #111 310deg, #777 330deg, #454744 350deg);
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+    z-index: 3;
+    animation: category-edge 10s linear infinite;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wm-cat-card::before { animation: none; }
+  .wm-home-top-mob .wm-inline-search { transition: none; }
+}
+
+/* Provider results stay visible above the fold with filters collapsed. */
+.pro-page-head {
+  direction: ltr;
+}
+.pro-page-head h2 { text-align: start; }
+html[dir="rtl"] .pro-page-head h2 { direction: rtl; text-align: right; }
+.pro-search-field { margin-bottom: 10px; }
+.pro-search-field .wm-inline-search { background: var(--wm-elevated); }
+.pro-filters {
+  margin-bottom: 14px;
+  border: 1px solid var(--wm-border);
+  border-radius: 18px;
+  background: var(--wm-elevated);
+}
+.pro-filters summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  color: var(--wm-text);
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+.pro-filters summary::-webkit-details-marker { display: none; }
+.pro-filters summary small {
+  margin-inline-start: auto;
+  color: var(--wm-muted);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pro-filter-content {
+  padding: 10px 12px 2px;
+  border-top: 1px solid var(--wm-border);
+}
+#prov-page-list .it .desc {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Request form controls have consistent, readable states. */
+.wz-top { direction: ltr; }
+html[dir="rtl"] .wz-top-tx { direction: rtl; text-align: right; }
+.wz-progress { gap: 8px; }
+.wz-seg span {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.35;
+}
+.wz-seg:disabled { opacity: 1; }
+.wz-cat {
+  min-width: 0;
+  min-height: 60px;
+  padding: 8px;
+  background: var(--wm-elevated);
+  border: 1px solid var(--wm-border);
+  color: var(--wm-text);
+}
+.wz-cat span { background: #e1e9f5; color: #264674; }
+.wz-cat:nth-child(2) span { background: #e2eddf; color: #315a30; }
+.wz-cat:nth-child(3) span { background: #e9e0f6; color: #54368a; }
+.wz-cat:nth-child(4) span { background: #f5e4d8; color: #784122; }
+.wz-cat:nth-child(5) span { background: #d9ebed; color: #24565d; }
+.wz-cat:nth-child(6) span { background: #f3e8c8; color: #664a13; }
+.wz-cat.sel {
+  background: var(--wm-primary-soft);
+  border-color: var(--wm-primary-border);
+  color: var(--wm-primary-ink);
+}
+.wz-cat.sel span { background: var(--wm-primary); color: #fff; }
+.wz-cat span svg, .wz-cat.sel span svg { color: inherit; }
+.wz-input {
+  border: 1px solid var(--wm-border-strong);
+  border-radius: 14px;
+  background: var(--wm-elevated);
+}
+.wz-input:focus {
+  border-color: var(--wm-primary);
+  box-shadow: 0 0 0 2px var(--wm-primary-soft);
+}
+.wz-next { -webkit-text-fill-color: #fff; }
+
+/* Share actions stay on one row on small phones. */
+#sh-hero-box:not(.has-photo) .ss-hero-bar { display: none; }
+.share-sheet .ss-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.share-sheet .ss-act { min-width: 0; }
+.share-sheet .ss-act span { font-size: .7rem; }
+
+/* Request cards keep the main action visible and group management actions. */
+.wm-card-title {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--wm-text);
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.wm-card-title:is(:hover, :focus-visible) {
+  background: transparent;
+  color: var(--wm-primary-ink);
+}
+.wm-card-menu {
+  flex: 0 0 auto;
+  color: var(--wm-text);
+}
+.wm-card-menu summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--wm-border);
+  border-radius: 14px;
+  background: var(--wm-elevated);
+  color: var(--wm-text);
+  list-style: none;
+  cursor: pointer;
+  font-weight: 700;
+}
+.wm-card-menu summary::-webkit-details-marker { display: none; }
+.wm-card-menu[open] { flex: 1 0 100%; }
+.wm-card-menu[open] summary { width: fit-content; }
+.wm-card-menu-items {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+.wm-card-menu-items button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px;
+  border: 1px solid var(--wm-border);
+  border-radius: 12px;
+  background: var(--wm-elevated);
+  color: var(--wm-text);
+  font-weight: 700;
+}
+.wm-card-menu-items button.is-danger { color: #a32d2d; }
+.wm-card-menu-items button:is(:hover, :focus-visible) { background: var(--wm-surface-2); }
+
+/* Keep account stats useful for both regular and service-provider profiles. */
+.view .pf .stats.is-customer { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.view .pf .stats > div {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  min-height: 66px;
+}
+.view .pf .stats b { line-height: 1.2; }
+.view .pf .stats small { line-height: 1.3; overflow-wrap: anywhere; }
+
+/* Flat request posts, with their actions kept in the post header. */
+.wm-post-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.it.wm-request-post,
+.it.wm-request-post:hover {
+  padding: 16px 0;
+  border: 0;
+  border-bottom: 1px solid var(--wm-border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+.wm-request-post:last-child { border-bottom: 0; }
+.wm-post-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+.wm-post-head > .who { flex: 1; }
+.wm-post-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.wm-post-head-actions-alone { justify-content: flex-end; margin-bottom: 2px; }
+.wm-request-post h4 { min-width: 0; font-size: 1.02rem; line-height: 1.45; }
+.wm-request-post .wm-card-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.wm-post-text-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: -5px;
+}
+.wm-post-readmore {
+  min-height: 30px;
+  padding: 3px 9px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--wm-text-2);
+  font: inherit;
+  font-size: .78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.wm-post-readmore:is(:hover, :focus-visible, :active) {
+  background: var(--wm-surface-2);
+  color: var(--wm-text);
+}
+.wm-post-detail-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 8px 0 20px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.wm-post-detail-card h1 {
+  margin: 0;
+  font-size: clamp(1.15rem, 5vw, 1.5rem);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.wm-post-detail-desc {
+  margin: 0;
+  color: var(--wm-text-2);
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.wm-post-detail-card .tr-btn { align-self: flex-end; }
+
+/* Empty states sit in the page itself instead of inside a decorative card. */
+.wm-empty-plain,
+.wm-mine-empty,
+.wm-msg-empty,
+.wm-post-empty {
+  width: 100%;
+  max-width: 540px;
+  min-height: 46vh;
+  margin: 12px auto;
+  padding: 28px 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.wm-msg-empty { min-height: min(58vh, 560px); }
+.wm-audio-preview { display: inline-flex; align-items: center; gap: 5px; }
+.wm-audio-preview .ic { flex: none; color: var(--wm-text-2); }
+
+/* Floating chat chrome stays visually separate from the message stream. */
+.shell.chat-mode .top {
+  position: sticky;
+  top: max(6px, env(safe-area-inset-top, 0px));
+  z-index: 30;
+  margin: 7px 10px 5px;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.mc.chat-settings { padding-top: 18px; }
+.shell.chat-mode #cbox:not(.is-expanded) .cm-inp-col:focus-within {
+  border-color: var(--wm-border-strong);
+  box-shadow: none;
+  outline: 0;
+}
+
+/* Restore useful language context under every language choice. */
+.lang-card-body { gap: 9px; padding: 12px 14px 14px; }
+.lang-culture-title {
+  display: block;
+  color: var(--wm-text);
+  font-size: .93rem;
+  font-weight: 900;
+  line-height: 1.45;
+}
+.lang-culture-sub {
+  margin: 0;
+  color: var(--wm-text-2);
+  font-size: .8rem;
+  line-height: 1.55;
+}
+.lang-sample-greeting {
+  margin: 0;
+  padding: 9px 10px;
+  border-inline-start: 3px solid var(--wm-primary-border);
+  border-radius: 10px;
+  background: var(--wm-surface-2);
+  color: var(--wm-text);
+  font-size: .79rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.lang-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--wm-muted);
+  font-size: .7rem;
+}
+.lang-card-meta span { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+
+@media (max-width: 420px) {
+  .wm-post-head { gap: 6px; }
+  .wm-post-head-actions { gap: 3px; }
+  .wm-post-head-actions .icon-act { width: 33px; height: 33px; }
+  .shell.chat-mode .top { margin-inline: 7px; }
+}
+
+/* Empty content belongs directly to the page; center it without a card surface. */
+#view .empty2 {
+  width: 100%;
+  max-width: 640px;
+  min-height: min(max(40vh, calc(100dvh - 240px)), 520px);
+  margin: 0 auto;
+  padding: 28px 18px;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+/* Compact, floating chat header: keep the controls, remove the large wrapper. */
+.shell.chat-mode .top.wm-header {
+  position: sticky !important;
+  top: max(0px, env(safe-area-inset-top, 0px)) !important;
+  z-index: 900;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.shell.chat-mode .top.wm-header .wm-header-inner {
+  min-height: 48px;
+  padding: max(3px, env(safe-area-inset-top, 3px)) 10px 2px !important;
+  gap: 7px;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.shell.chat-mode .view.chatv.on { padding-top: 0 !important; }
+.shell.chat-mode .thr { padding: 4px 4px 10px !important; }
+
+/* Chat list actions are visible, reachable and separate from opening a chat. */
+.wm-chat-row-wrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  border-bottom: 1px solid rgba(30, 32, 31, 0.07);
+}
+.wm-chat-row-wrap:last-child { border-bottom: 0; }
+.wm-msg-stream .wm-chat-row-wrap .wm-chat-row {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  border: 0;
+  border-radius: 12px;
+  touch-action: pan-y;
+}
+.wm-msg-stream .wm-chat-row-wrap .wm-chat-row:active,
+.wm-msg-stream .wm-chat-row-wrap .wm-chat-row.lp-press {
+  background: var(--wm-surface-2);
+}
+.wm-chat-row-more {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--wm-text-2);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.wm-chat-row-more:is(:hover, :focus-visible, :active) {
+  background: var(--wm-surface-2);
+  color: var(--wm-text);
+}
+.chat-list-actions-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 2px 2px 12px;
+  color: var(--wm-text);
+  font-size: .95rem;
+}
+.chat-list-actions .cset-list { gap: 6px; }
+.chat-list-actions .cset-item {
+  min-height: 54px;
+  border-color: var(--wm-border);
+  background: var(--wm-elevated);
+}
+.chat-list-actions .cset-item:is(:hover, :focus-visible, :active) {
+  transform: none;
+  border-color: var(--wm-border-strong);
+  background: var(--wm-surface-2);
+}
+.chat-list-actions .cset-item:nth-child(1) .cset-ic { background: #E8E0FA; color: #5D43A0; border-color: #C9B8EF; }
+.chat-list-actions .cset-item:nth-child(2) .cset-ic { background: #DCEEE8; color: #176B59; border-color: #B7DCCE; }
+.chat-list-actions .cset-item:nth-child(3) .cset-ic { background: #F8E7CB; color: #87591F; border-color: #E8CF9F; }
+.chat-list-actions .cset-item:nth-child(4) .cset-ic { background: #F8DEDA; color: #A83F36; border-color: #E9B8B0; }
+.chat-list-actions .cset-ic { border-width: 1px; }
+.mc.chat-list-menu-modal { max-height: min(78dvh, 640px); overflow-y: auto; }
+
+@media (max-width: 767px) {
+  .shell.chat-mode .top.wm-header { position: sticky !important; }
+  .shell.chat-mode .top.wm-header .wm-header-inner {
+    min-height: 46px;
+    padding: max(3px, env(safe-area-inset-top, 3px)) 9px 1px !important;
+  }
+  .shell.chat-mode .thr { padding: 2px 2px 8px !important; }
+}
+
+/* Compact status toast, with clear space above the navigation/composer. */
+#toast.toast {
+  left: 50%;
+  right: auto;
+  bottom: 18px;
+  z-index: 850;
+  width: max-content;
+  max-width: min(360px, calc(100vw - 28px));
+  min-height: 0;
+  max-height: 72px;
+  overflow: hidden;
+  padding: 8px 13px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 15px;
+  background: rgba(27, 31, 29, .94);
+  color: #FFFFFF;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  font-size: .78rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  transform: translate(-50%, 12px);
+  transition: transform .18s ease, opacity .18s ease;
+  pointer-events: none;
+}
+#toast.toast.on { transform: translate(-50%, 0); }
+
+@media (max-width: 767px) {
+  #toast.toast {
+    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    max-width: calc(100vw - 30px);
+    max-height: 64px;
+    padding: 7px 11px;
+    border-radius: 13px;
+    font-size: .75rem;
+    -webkit-line-clamp: 2;
+  }
+  body:has(.shell.full) #toast.toast {
+    bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+  body:has(.shell.chat-mode) #toast.toast {
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+  }
+}

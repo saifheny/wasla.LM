@@ -1,11 +1,17 @@
 /* Wasla PWA Service Worker — Network-First لضمان التحديث الفوري وتوافق SRI ودعم التثبيت كتطبيق */
-const CACHE_NAME = 'wasla-pwa-WmhpNjGqydjB';
+const CACHE_NAME = 'wasla-pwa-vA2vJQA1nuQ58L9ZSv';
 const PRECACHE_URLS = [
   './manifest.json',
   './assets/icon-192.png',
   './assets/icon-512.png',
   './assets/apple-touch-icon.png',
-  './assets/favicon.svg'
+  './assets/favicon.svg',
+  './assets/categories/category-0.jpg',
+  './assets/categories/category-1.jpg',
+  './assets/categories/category-2.jpg',
+  './assets/categories/category-3.jpg',
+  './assets/categories/category-4.jpg',
+  './assets/categories/category-5.jpg'
 ];
 
 self.addEventListener('install', event => {

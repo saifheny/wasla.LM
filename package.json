@@ -5,10 +5,17 @@
   "type": "module",
   "description": "وصلة — منصة الخدمات المصرية المبنية بـ TypeScript + React 18 + حماية CSP صارمة",
   "scripts": {
+    "dev": "npm run build && vite",
     "typecheck": "tsc --noEmit",
+    "test": "node scripts/test-smart.mjs",
+    "test:mobile": "node scripts/test-mobile.mjs",
     "build": "node scripts/build.mjs"
   },
   "dependencies": {
+    "@tensorflow/tfjs": "^4.22.0",
+    "@types/leaflet": "^1.9.23",
+    "leaflet": "^1.9.4",
+    "nsfwjs": "^4.3.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
@@ -16,6 +23,8 @@
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "esbuild": "^0.24.0",
-    "typescript": "^5.7.2"
+    "playwright-core": "^1.66.1",
+    "typescript": "^5.7.2",
+    "vite": "^6.4.6"
   }
 }

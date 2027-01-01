@@ -1356,26 +1356,26 @@ export const SHARE_ITEMS = [
     }
   },
   {
-    id: 'cat-tutoring',
-    slug: 'tutoring',
-    file: 'cat-tutoring.png',
+    id: 'cat-digital',
+    slug: 'digital',
+    file: 'cat-services.png',
     group: 'category',
-    section: 'Category · Tutoring & Courses',
+    section: 'Category · Digital Projects',
     palette: THEMES.sunLav,
     diag: 'B',
-    icon: 'book',
+    icon: 'sparkle',
     widget: 'category',
     copy: {
       ar: {
-        tag: 'قسم التعليم والدروس',
-        title: 'دروس خصوصية وكورسات احترافية',
-        sub: 'أفضل المدرسين والمدربين للتأسيس، اللغات، البرمجة وتحفيظ القرآن',
-        stacked: ['تأسيس ومراحل', 'لغات أجنبية', 'برمجة وحاسب'],
-        pills: ['حضوري أو أونلاين', 'تحفيظ قرآن', 'حصص تجريبية', 'متابعة دائمة'],
-        miniTitle: 'مجالات التعلم',
-        menu: ['دروس خاصة', 'تأسيس ولغات', 'برمجة وتقنية'],
-        ogTitle: 'دروس خصوصية وكورسات لغات وبرمجة · وصلة',
-        ogDesc: 'أفضل المدرسين والمدربين للتأسيس والثانوية واللغات والمهارات التقنية.'
+        tag: 'قسم المشروعات الرقمية',
+        title: 'تصميم وبرمجة وصناعة محتوى',
+        sub: 'مصممين ومبرمجين وصناع محتوى جاهزين يحولوا فكرتك إلى مشروع حقيقي',
+        stacked: ['هوية وتصميم', 'مواقع وتطبيقات', 'محتوى وسوشيال'],
+        pills: ['عرض سعر واضح', 'ملف أعمال', 'تواصل مباشر', 'تقييمات حقيقية'],
+        miniTitle: 'مجالات المشروعات',
+        menu: ['تصميم جرافيك', 'برمجة ومواقع', 'محتوى وسوشيال'],
+        ogTitle: 'مشروعات رقمية وتصميم وبرمجة · وصلة',
+        ogDesc: 'اختار الشخص المناسب لمشروعك وقارن حتى 5 عروض سعر واضحة.'
       },
       en: {
         tag: 'Hub · Learning',
@@ -2769,7 +2769,7 @@ export const SHARE_ITEMS = [
       }
     }
   }
-];
+].filter((item) => item.id !== 'feat-estimator');
 
 export function buildManifestPayload() {
   const out = {

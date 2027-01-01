@@ -5,6 +5,7 @@ const { initializeApp } = require('firebase-admin/app');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 
 initializeApp();
+exports.lmAi = require('./lm-ai').lmAi;
 
 const SITE_URL = 'https://saifheny.github.io/wasla.LM/';
 const CAT_BANNERS = [

@@ -18,7 +18,6 @@ export interface LangMeta {
   speechLang: string;
   timeLocale: string;
   photoUrl: string;
-  speakersBadge: string;
   cultureTitle: string;
   cultureSub: string;
   sampleGreeting: string;
@@ -35,10 +34,9 @@ export const LANGS: LangMeta[] = [
     speechLang: 'ar-EG',
     timeLocale: 'ar-EG',
     photoUrl: 'https://images.unsplash.com/photo-1713239060784-e6ed820a0715?auto=format&fit=crop&w=960&h=560&crop=focalpoint&fp-x=0.5&fp-y=0.58&fp-z=1.0&q=88',
-    speakersBadge: '+420M',
     cultureTitle: 'مكة المكرمة والعالم العربي · الكعبة المشرفة',
     cultureSub: 'رحاب المسجد الحرام، الروابط الإسلامية الأصيلة، والشهامة العربية والحرف الموثوقة في كل مدينة.',
-    sampleGreeting: 'أهلاً بيك في وصلة — الصنعة والخدمة في منطقتك'
+    sampleGreeting: 'أهلاً بيك في وصلة — الصنعة والخدمة في منطقتك',
   },
   {
     code: 'en',
@@ -50,10 +48,9 @@ export const LANGS: LangMeta[] = [
     speechLang: 'en-US',
     timeLocale: 'en-US',
     photoUrl: 'https://images.unsplash.com/photo-1485738422979-f5c462d49f74?auto=format&fit=crop&w=760&q=80',
-    speakersBadge: '+1.5B',
     cultureTitle: 'United States · Skyline & Modern Innovation',
-    cultureSub: 'Fast-paced metropolitan culture, global communication, and modern digital craftsmanship.',
-    sampleGreeting: 'Welcome to Wasla — trusted local pros right in your neighborhood'
+    cultureSub: 'Metropolitan culture, clear global communication, and modern local craftsmanship.',
+    sampleGreeting: 'Welcome to Wasla — trusted local pros in your neighborhood',
   },
   {
     code: 'zh',
@@ -65,10 +62,9 @@ export const LANGS: LangMeta[] = [
     speechLang: 'zh-CN',
     timeLocale: 'zh-CN',
     photoUrl: 'https://images.unsplash.com/photo-1508804185872-d7badad00f7d?auto=format&fit=crop&w=760&q=80',
-    speakersBadge: '+1.4B',
-    cultureTitle: '中国文化 · 万里长城与现代都市匠心',
-    cultureSub: '千年中华文明、精益求精的工匠精神与高效的智慧城市生活服务。',
-    sampleGreeting: '欢迎来到 Wasla — 您身边的本地专业工匠与生活服务'
+    cultureTitle: '中国文化 · 长城与现代匠心',
+    cultureSub: '千年文化、精益求精的工匠精神，以及便捷可靠的本地生活服务。',
+    sampleGreeting: '欢迎来到 Wasla — 您身边值得信赖的本地服务',
   },
   {
     code: 'de',
@@ -80,10 +76,9 @@ export const LANGS: LangMeta[] = [
     speechLang: 'de-DE',
     timeLocale: 'de-DE',
     photoUrl: 'https://images.unsplash.com/photo-1560969184-10fe8719e047?auto=format&fit=crop&w=760&q=80',
-    speakersBadge: '+135M',
-    cultureTitle: 'Deutschland · Meisterhandwerk & Architektur',
-    cultureSub: 'Berliner Wahrzeichen, deutsche Ingenieurskunst und traditionsreiche Handwerksqualität.',
-    sampleGreeting: 'Willkommen bei Wasla — zuverlässige Handwerker & Profis in Ihrer Nähe'
+    cultureTitle: 'Deutschland · Handwerk und Architektur',
+    cultureSub: 'Berliner Wahrzeichen, deutsche Ingenieurskunst und zuverlässige Handwerksqualität.',
+    sampleGreeting: 'Willkommen bei Wasla — zuverlässige Profis in Ihrer Nähe',
   },
   {
     code: 'ru',
@@ -95,10 +90,9 @@ export const LANGS: LangMeta[] = [
     speechLang: 'ru-RU',
     timeLocale: 'ru-RU',
     photoUrl: 'https://images.unsplash.com/photo-1513326738677-b964603b136d?auto=format&fit=crop&w=760&q=80',
-    speakersBadge: '+260M',
-    cultureTitle: 'Русская культура · Архитектура и гостеприимство',
-    cultureSub: 'Классическое наследие, широкая география общения и надёжные мастера своего дела.',
-    sampleGreeting: 'Добро пожаловать в Wasla — проверенные мастера и услуги рядом с вами'
+    cultureTitle: 'Русская культура · Архитектура и мастерство',
+    cultureSub: 'Богатое культурное наследие и надёжные специалисты своего дела рядом с вами.',
+    sampleGreeting: 'Добро пожаловать в Wasla — проверенные специалисты рядом',
   },
   {
     code: 'fr',
@@ -110,10 +104,9 @@ export const LANGS: LangMeta[] = [
     speechLang: 'fr-FR',
     timeLocale: 'fr-FR',
     photoUrl: 'https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=760&q=80',
-    speakersBadge: '+320M',
-    cultureTitle: 'Culture Française · Art de vivre & Savoir-faire',
-    cultureSub: 'Patrimoine parisien, élégance architecturale et tradition des métiers d’art et de proximité.',
-    sampleGreeting: 'Bienvenue sur Wasla — l’artisanat et les services de confiance près de chez vous'
+    cultureTitle: 'Culture française · Art de vivre et savoir-faire',
+    cultureSub: 'Patrimoine parisien, élégance architecturale et services de proximité de qualité.',
+    sampleGreeting: 'Bienvenue sur Wasla — des pros de confiance près de chez vous',
   },
   {
     code: 'tr',
@@ -125,10 +118,9 @@ export const LANGS: LangMeta[] = [
     speechLang: 'tr-TR',
     timeLocale: 'tr-TR',
     photoUrl: 'https://images.unsplash.com/photo-1524231757912-21f4fe3a7200?auto=format&fit=crop&w=760&q=80',
-    speakersBadge: '+90M',
-    cultureTitle: 'Türk Kültürü · Boğaziçi ve Esnaf Geleneği',
-    cultureSub: 'İstanbul Boğazı, köklü ahilik ve ustalık kültürü, sıcak komşuluk ve güvenilir hizmet.',
-    sampleGreeting: 'Wasla’ya hoş geldiniz — mahallenizdeki güvenilir ustalar ve hizmetler'
+    cultureTitle: 'Türk kültürü · Boğaziçi ve ustalık geleneği',
+    cultureSub: 'İstanbul Boğazı, köklü esnaf kültürü ve mahallenizde güvenilir hizmet.',
+    sampleGreeting: 'Wasla’ya hoş geldiniz — yakınınızdaki güvenilir ustalar',
   },
   {
     code: 'es',
@@ -140,10 +132,9 @@ export const LANGS: LangMeta[] = [
     speechLang: 'es-ES',
     timeLocale: 'es-ES',
     photoUrl: 'https://images.unsplash.com/photo-1543783207-ec64e4d95325?auto=format&fit=crop&w=760&q=80',
-    speakersBadge: '+590M',
-    cultureTitle: 'Cultura Hispana · Plazas Históricas y Comunidad',
-    cultureSub: 'Calidez humana, arquitectura vibrante y una comunidad global de oficios y profesionales.',
-    sampleGreeting: 'Bienvenido a Wasla — profesionales y oficios de confianza en tu zona'
+    cultureTitle: 'Cultura hispana · Comunidad y tradición',
+    cultureSub: 'Calidez humana, arquitectura vibrante y profesionales de confianza cerca de ti.',
+    sampleGreeting: 'Bienvenido a Wasla — profesionales de confianza en tu zona',
   }
 ];
 
@@ -359,21 +350,21 @@ export function tView(viewKey: string, code: LangCode = _curLang): string {
 
 /* ====== Categories & Subcategories ====== */
 export const CAT_NAMES: Record<LangCode, string[]> = {
-  ar: ['نقل وعفش وشحن', 'صيانة وصنايعية', 'دروس وتعليم', 'بيع وشرا ومستعمل', 'شركات وخدمات متنوعة', 'تجارة وتوريد جملة'],
-  en: ['Moving & Delivery', 'Home Repair & Trades', 'Tutoring & Classes', 'Buy, Sell & Used', 'Local Services & Teams', 'Wholesale & Supply'],
-  zh: ['搬家货运与跑腿', '维修技工与安装', '家教辅导与培训', '二手买卖与数码', '生活服务与外包', '批发供货与采购'],
-  de: ['Umzug & Transport', 'Handwerk & Reparatur', 'Nachhilfe & Kurse', 'Kaufen & Gebraucht', 'Haushalt & Services', 'Großhandel & Bedarf'],
-  ru: ['Перевозки и грузы', 'Ремонт и мастера', 'Учёба и репетиторы', 'Б/У и покупки', 'Бытовые услуги', 'Опт и поставки'],
-  fr: ['Déménagement & Livraison', 'Dépannage & Artisans', 'Cours & Soutien', 'Achat, Vente & Occasion', 'Services & Entreprises', 'Commerce & Gros'],
-  tr: ['Nakliye ve Kargo', 'Tamir ve Ustalar', 'Özel Ders ve Eğitim', 'Alım Satım & İkinci El', 'Çeşitli Hizmetler', 'Toptan Tedarik'],
-  es: ['Mudanzas y Fletes', 'Reparaciones y Oficios', 'Clases y Tutorías', 'Compra, Venta y Usado', 'Servicios y Empresas', 'Comercio y Mayoreo']
+  ar: ['نقل وعفش وشحن', 'صيانة وصنايعية', 'تصميم وتقنية', 'بيع وشرا ومستعمل', 'شركات وخدمات متنوعة', 'تجارة وتوريد جملة'],
+  en: ['Moving & Delivery', 'Home Repair & Trades', 'Design & Tech', 'Buy, Sell & Used', 'Local Services & Teams', 'Wholesale & Supply'],
+  zh: ['搬家货运与跑腿', '维修技工与安装', '设计与技术项目', '二手买卖与数码', '生活服务与外包', '批发供货与采购'],
+  de: ['Umzug & Transport', 'Handwerk & Reparatur', 'Design & Technik', 'Kaufen & Gebraucht', 'Haushalt & Services', 'Großhandel & Bedarf'],
+  ru: ['Перевозки и грузы', 'Ремонт и мастера', 'Дизайн и технологии', 'Б/У и покупки', 'Бытовые услуги', 'Опт и поставки'],
+  fr: ['Déménagement & Livraison', 'Dépannage & Artisans', 'Design & Tech', 'Achat, Vente & Occasion', 'Services & Entreprises', 'Commerce & Gros'],
+  tr: ['Nakliye ve Kargo', 'Tamir ve Ustalar', 'Tasarım ve Teknoloji', 'Alım Satım & İkinci El', 'Çeşitli Hizmetler', 'Toptan Tedarik'],
+  es: ['Mudanzas y Fletes', 'Reparaciones y Oficios', 'Diseño y Tecnología', 'Compra, Venta y Usado', 'Servicios y Empresas', 'Comercio y Mayoreo']
 };
 
 export const SUB_NAMES: Record<LangCode, string[][]> = {
   ar: [
     ['نقل عفش شقة', 'ربع نقل وبضائع', 'شحن محافظات', 'ونش رفع عفش', 'سحب وإنقاذ عربيات', 'توصيل ومشاوير خاصة'],
     ['سباكة', 'كهرباء', 'نجارة', 'نقاشة ودهانات', 'تكييف وتبريد', 'تصليح أجهزة منزلية', 'ألوميتال وحدادة', 'سيراميك ومحارة وجبس', 'كاميرات مراقبة وإنتركوم', 'فلاتر مياه وسخانات', 'ميكانيكا وكهرباء سيارات'],
-    ['دروس خصوصية', 'تأسيس أطفال', 'لغات وكورسات', 'برمجة وكمبيوتر', 'تحفيظ قرآن', 'تدريب ومهارات'],
+    ['تصميم جرافيك', 'برمجة ومواقع', 'تصوير ومونتاج', 'كتابة وترجمة', 'إدارة سوشيال', 'استشارات تقنية'],
     ['موبايلات وإلكترونيات', 'أجهزة كهربائية', 'عفش مستعمل', 'عربيات وموتوسيكلات', 'هدوم ومستلزمات', 'معدات وعدد'],
     ['نظافة شقق ومنازل', 'تشطيب وديكور', 'تمريض ورعاية منزلية', 'طبخ وحلويات بيتي', 'تصوير ومونتاج وتصميم', 'خياطة وتفصيل', 'أمن وحراسة', 'تخليص أوراق ومحاسبة'],
     ['مواد غذائية جملة', 'مستلزمات محلات', 'مواد بناء وتشطيب', 'ملابس ومنسوجات جملة', 'توريد وتجهيز عام']
@@ -381,7 +372,7 @@ export const SUB_NAMES: Record<LangCode, string[][]> = {
   en: [
     ['Apartment Moving', 'Pickup Truck & Cargo', 'Intercity Shipping', 'Furniture Hoist Crane', 'Towing & Roadside Help', 'Courier & Errands'],
     ['Plumbing', 'Electrical', 'Carpentry', 'Painting', 'HVAC & AC Service', 'Appliance Repair', 'Aluminum & Welding', 'Tile, Plaster & Drywall', 'CCTV & Intercoms', 'Water Filters & Heaters', 'Auto Mechanic & Electrics'],
-    ['Private Tutoring', 'Early Learning', 'Languages & Courses', 'Coding & IT', 'Quran Memorization', 'Skills Coaching'],
+    ['Graphic Design', 'Websites & Apps', 'Photo & Video', 'Writing & Translation', 'Social Media', 'Tech Consulting'],
     ['Phones & Electronics', 'Home Appliances', 'Used Furniture', 'Cars & Motorcycles', 'Apparel & Gear', 'Tools & Hardware'],
     ['Home Cleaning', 'Finishing & Interior', 'Home Nursing & Care', 'Home Cooking & Baking', 'Photo, Video & Design', 'Tailoring & Alterations', 'Security Guards', 'Paperwork & Accounting'],
     ['Bulk Groceries', 'Shop Supplies', 'Building Materials', 'Wholesale Apparel', 'General B2B Supply']
@@ -873,8 +864,8 @@ const DICT: Record<string, Record<LangCode, string>> = {
   /* Intro & Onboarding */
   intro_title_pre: { ar: 'أهلاً بيك في ', en: 'Welcome to ', zh: '欢迎来到 ', de: 'Willkommen bei ', ru: 'Добро пожаловать в ', fr: 'Bienvenue sur ', tr: 'Hoş geldin: ', es: 'Bienvenido a ' },
   intro_lead: {
-    ar: 'محتاج صنايعي شاطر؟ عربية تنقل عفشك؟ مدرّس لولادك؟ نزّل طلبك في ثواني وهيوصل لأقرب ناس بتفهم في الشغلانة، ولو إنت صاحب صنعة أو خدمة قدّم عروضك واشتغل على طول.',
-    en: 'Need a trusted pro, a moving truck, or a tutor? Post what you need in seconds and reach vetted pros nearby — or offer your own services and win local jobs right away.',
+    ar: 'محتاج صنايعي شاطر؟ عربية تنقل عفشك؟ مصمم أو مبرمج لمشروعك؟ انشر طلبك في ثواني وهيوصل لأقرب ناس بتفهم في الشغلانة، ولو إنت صاحب صنعة أو خدمة قدّم عروضك واشتغل على طول.',
+    en: 'Need a trusted pro, a moving truck, or a designer for your project? Post what you need in seconds and reach vetted people nearby — or offer your own services and win local jobs right away.',
     zh: '找靠谱维修工、搬家货车或上门家教？几秒发布需求即可直达附近专业人士；如果您本身提供手艺或专业服务，也可随时抢单接活。',
     de: 'Einen zuverlässigen Handwerker, Transporter oder Nachhilfelehrer gesucht? Anfrage in Sekunden posten und Profis in der Nähe erreichen – oder selbst Aufträge annehmen.',
     ru: 'Нужен толковый мастер, грузовая машина или репетитор? Опубликуйте заказ за пару секунд и получайте отклики рядом, или берите заказы сами.',
@@ -884,7 +875,7 @@ const DICT: Record<string, Record<LangCode, string>> = {
   },
   intro_p1: { ar: 'نقل وعفش', en: 'Moving & Cargo', zh: '搬家货运', de: 'Umzug & Transport', ru: 'Перевозки', fr: 'Déménagement', tr: 'Nakliye', es: 'Mudanzas' },
   intro_p2: { ar: 'صيانة وصنايعية', en: 'Repairs & Pros', zh: '维修技工', de: 'Handwerk', ru: 'Ремонт', fr: 'Dépannage', tr: 'Tamir & Usta', es: 'Reparaciones' },
-  intro_p3: { ar: 'دروس وتعليم', en: 'Tutoring', zh: '家教课程', de: 'Nachhilfe', ru: 'Учёба', fr: 'Cours', tr: 'Eğitim', es: 'Clases' },
+  intro_p3: { ar: 'مشروعات رقمية', en: 'Digital projects', zh: '数字项目', de: 'Digitale Projekte', ru: 'Цифровые проекты', fr: 'Projets numériques', tr: 'Dijital projeler', es: 'Proyectos digitales' },
   intro_p4: { ar: 'شركات وتوريدات', en: 'Wholesale & Teams', zh: '采购供货', de: 'Gewerbe', ru: 'Поставки', fr: 'Entreprises', tr: 'Tedarik', es: 'Empresas' },
   intro_enter: { ar: 'ادخل اتفرج ع الموقع', en: 'Explore Wasla', zh: '直接进入浏览', de: 'Plattform ansehen', ru: 'Смотреть сайт', fr: 'Explorer le site', tr: 'Siteyi Keşfet', es: 'Explorar Wasla' },
   intro_google: { ar: 'سجّل بحساب جوجل', en: 'Continue with Google', zh: '使用 Google 账号登录', de: 'Mit Google anmelden', ru: 'Войти через Google', fr: 'Continuer avec Google', tr: 'Google ile Devam Et', es: 'Continuar con Google' },
@@ -907,21 +898,24 @@ const DICT: Record<string, Record<LangCode, string>> = {
   login_add_s: { ar: 'اختار أي حساب جوجل مسجّل عندك', en: 'Choose any signed-in Google account', zh: '选择任意已登录的 Google 账号', de: 'Beliebiges Google-Konto wählen', ru: 'Выберите любой ваш аккаунт', fr: 'Sélectionnez un compte Google', tr: 'Kayıtlı bir Google hesabı seç', es: 'Elige cualquier cuenta de Google' },
   login_fine: { ar: 'بناخد اسمك وإيميلك وصورتك من جوجل بس علشان نوثّق الحسابات الحقيقية.', en: 'We only use your name, email, and photo from Google to verify real accounts.', zh: '我们仅获取您的姓名、邮箱和头像用于实名账号验证。', de: 'Wir nutzen nur Name, E-Mail und Foto zur Verifizierung echter Konten.', ru: 'Мы берём только имя, почту и фото из Google для проверки аккаунта.', fr: 'Nous utilisons uniquement nom, e-mail et photo Google pour authentifier les comptes.', tr: 'Yalnızca gerçek hesapları doğrulamak için ad, e-posta ve fotoğraf bilgilerini alırız.', es: 'Solo usamos tu nombre, correo y foto de Google para verificar cuentas reales.' },
 
-  /* Home Hero & Radar Strip */
-  hero_sub: { ar: 'وصـلـة · الصنعة والخدمة في منطقتك', en: 'Wasla · Trusted Local Pros Near You', zh: 'Wasla · 身边的靠谱手艺与本地服务', de: 'Wasla · Handwerk & Service vor Ort', ru: 'Wasla · Мастера и услуги рядом с вами', fr: 'Wasla · Artisans & services près de chez vous', tr: 'Wasla · Bölgendeki Güvenilir Usta ve Hizmetler', es: 'Wasla · Servicios y profesionales cerca de ti' },
-  hero_hi: { ar: 'أهلاً {name}، محتاج تنجز إيه النهاردة؟', en: 'Hey {name}, what do you need done today?', zh: '你好 {name}，今天有什么需要帮忙搞定的？', de: 'Hallo {name}, was steht heute an?', ru: 'Привет, {name}! Что нужно сделать сегодня?', fr: 'Salut {name}, de quel service avez-vous besoin ?', tr: 'Merhaba {name}, bugün ne halletmek istersin?', es: 'Hola {name}, ¿qué necesitas resolver hoy?' },
-  post_free: { ar: 'نزّل طلبك ببلاش', en: 'Post Request Free', zh: '免费发布需求', de: 'Kostenlos anfragen', ru: 'Создать заказ', fr: 'Publier gratuitement', tr: 'Ücretsiz Talep Aç', es: 'Publicar gratis' },
-  work_pro: { ar: 'اشتغل كمقدم خدمة', en: 'Become a Pro', zh: '入驻成为服务商', de: 'Als Anbieter starten', ru: 'Стать мастером', fr: 'Devenir prestataire', tr: 'Hizmet Veren Ol', es: 'Trabajar como Pro' },
-  search_home_ph: { ar: 'دوّر على سباك، نقل عفش، مدرس، كهربائي...', en: 'Search plumber, moving truck, tutor, electrician...', zh: '搜索水电工、搬家拉货、家教老师...', de: 'Suche Klempner, Umzug, Nachhilfe, Elektriker...', ru: 'Искать сантехника, переезд, репетитора...', fr: 'Chercher plombier, déménagement, cours...', tr: 'Tesisatçı, nakliye, özel ders, elektrikçi ara...', es: 'Busca plomero, mudanza, clases, electricista...' },
-  search_btn: { ar: 'بحث', en: 'Search', zh: '搜索', de: 'Suchen', ru: 'Найти', fr: 'Rechercher', tr: 'Ara', es: 'Buscar' },
-  search_side_ph: { ar: 'دوّر في القايمة...', en: 'Jump to section...', zh: '搜索菜单导航...', de: 'Im Menü suchen...', ru: 'Поиск по меню...', fr: 'Chercher un onglet...', tr: 'Menüde ara...', es: 'Buscar en el menú...' },
+  /* Home Hero */
+  hero_sub: { ar: 'خدمات وصنايعية حواليك', en: 'Local Services & Pros', zh: '本地服务与手艺人', de: 'Lokale Services', ru: 'Услуги и мастера рядом', fr: 'Services locaux', tr: 'Yerel Hizmetler', es: 'Servicios locales' },
+  hero_hi: { ar: 'أهلاً {name}', en: 'Hello {name}', zh: '你好 {name}', de: 'Hallo {name}', ru: 'Привет, {name}', fr: 'Salut {name}', tr: 'Merhaba {name}', es: 'Hola {name}' },
+  post_free: { ar: 'طلب جديد', en: 'New Request', zh: '发布需求', de: 'Anfrage', ru: 'Новый заказ', fr: 'Publier', tr: 'Talep Aç', es: 'Nuevo pedido' },
+  work_pro: { ar: 'سجّل كصنايعي', en: 'Join as Pro', zh: '成为服务商', de: 'Als Profi', ru: 'Стать мастером', fr: 'Devenir pro', tr: 'Usta Ol', es: 'Ser Pro' },
+  search_home_ph: { ar: 'ابحث هنا', en: 'Search', zh: '搜索', de: 'Suchen', ru: 'Поиск', fr: 'Rechercher', tr: 'Ara', es: 'Buscar' },
+  search_service_ph: { ar: 'ابحث عن خدمة', en: 'Search for a service', zh: '搜索服务', de: 'Dienstleistung suchen', ru: 'Поиск услуги', fr: 'Rechercher un service', tr: 'Hizmet ara', es: 'Buscar un servicio' },
+  search_messages_ph: { ar: 'ابحث في الرسائل', en: 'Search messages', zh: '搜索消息', de: 'Nachrichten suchen', ru: 'Поиск сообщений', fr: 'Rechercher dans les messages', tr: 'Mesajlarda ara', es: 'Buscar mensajes' },
+  search_my_requests_ph: { ar: 'ابحث في طلباتي', en: 'Search my requests', zh: '搜索我的请求', de: 'Meine Anfragen suchen', ru: 'Поиск моих заявок', fr: 'Rechercher dans mes demandes', tr: 'Taleplerimde ara', es: 'Buscar mis solicitudes' },
+  share_cover_card: { ar: 'بطاقة وصلة', en: 'Wasla card', zh: 'Wasla 卡片', de: 'Wasla-Karte', ru: 'Карточка Wasla', fr: 'Carte Wasla', tr: 'Wasla kartı', es: 'Tarjeta Wasla' },
+  share_cover_photo: { ar: 'الصورة', en: 'Photo', zh: '照片', de: 'Foto', ru: 'Фото', fr: 'Photo', tr: 'Fotoğraf', es: 'Foto' },
+  search_btn: { ar: 'بحث', en: 'Search', zh: '搜索', de: 'Suchen', ru: 'Найти', fr: 'Chercher', tr: 'Ara', es: 'Buscar' },
+  search_side_ph: { ar: 'بحث...', en: 'Search...', zh: '搜索...', de: 'Suche...', ru: 'Поиск...', fr: 'Chercher...', tr: 'Ara...', es: 'Buscar...' },
   req_avail_lbl: { ar: 'طلب متاح', en: 'open requests', zh: '条进行中需求', de: 'offene Anfragen', ru: 'акт. заказов', fr: 'demandes actives', tr: 'açık talep', es: 'pedidos activos' },
   pro_avail_lbl: { ar: 'صنايعي متاح', en: 'pros ready', zh: '位服务商在线', de: 'Anbieter bereit', ru: 'мастеров онлайн', fr: 'pros dispo', tr: 'müsait usta', es: 'pros disponibles' },
   radar_btn: { ar: 'رادار القريبين', en: 'Nearby Radar', zh: '附近雷达', de: 'Umfeld-Radar', ru: 'Радар рядом', fr: 'Radar proximité', tr: 'Yakın Radar', es: 'Radar cercano' },
-  calc_btn: { ar: 'حاسبة الأسعار', en: 'Price Estimator', zh: '价格估算器', de: 'Preisrechner', ru: 'Калькулятор цен', fr: 'Estimateur prix', tr: 'Fiyat Hesaplayıcı', es: 'Calculadora' },
   nearest_btn: { ar: 'أقرب طلب', en: 'Closest Job', zh: '最近需求', de: 'Nächste Anfrage', ru: 'Ближайший заказ', fr: 'Plus proche', tr: 'En Yakın Talep', es: 'Más cercano' },
   radar_short: { ar: 'رادار', en: 'Radar', zh: '雷达', de: 'Radar', ru: 'Радар', fr: 'Radar', tr: 'Radar', es: 'Radar' },
-  calc_short: { ar: 'حاسبة', en: 'Pricing', zh: '估价', de: 'Rechner', ru: 'Цены', fr: 'Tarifs', tr: 'Fiyat', es: 'Precios' },
   cats_sec: { ar: 'الأقسام', en: 'Categories', zh: '服务分类', de: 'Kategorien', ru: 'Категории', fr: 'Catégories', tr: 'Kategoriler', es: 'Categorías' },
   near_provs_sec: { ar: 'مقدمو خدمة قريبون منك', en: 'Top Pros Near You', zh: '附近推荐服务商', de: 'Profis in deiner Nähe', ru: 'Мастера рядом с вами', fr: 'Pros près de chez vous', tr: 'Yakınındaki Ustalar', es: 'Profesionales cerca de ti' },
   all_provs_lnk: { ar: 'كل الصنايعية', en: 'All Pros', zh: '全部服务商', de: 'Alle Anbieter', ru: 'Все мастера', fr: 'Tous les pros', tr: 'Tüm Ustalar', es: 'Ver todos' },
@@ -950,6 +944,8 @@ const DICT: Record<string, Record<LangCode, string>> = {
   bud_open: { ar: 'مفتوحة', en: 'Open', zh: '面议预算', de: 'Offen', ru: 'Договорная', fr: 'À négocier', tr: 'Açık bütçe', es: 'Abierto' },
   urgent_badge: { ar: '⚡ مستعجل', en: '⚡ Urgent', zh: '⚡ 加急', de: '⚡ Dringend', ru: '⚡ Срочно', fr: '⚡ Urgent', tr: '⚡ Acil', es: '⚡ Urgente' },
   offers_cnt: { ar: '{n} عروض', en: '{n} offers', zh: '{n} 个报价', de: '{n} Angebote', ru: '{n} предл.', fr: '{n} offres', tr: '{n} teklif', es: '{n} ofertas' },
+  offer_slots_left: { ar: 'أماكن متبقية: {n}', en: '{n} slots left', zh: '剩余 {n} 个名额', de: '{n} Plätze frei', ru: 'Свободных мест: {n}', fr: '{n} places restantes', tr: '{n} yer kaldı', es: '{n} plazas disponibles' },
+  offer_slots_full: { ar: 'اكتمل عدد العروض', en: 'All offer slots filled', zh: '报价名额已满', de: 'Alle Angebotsplätze belegt', ru: 'Все места для предложений заняты', fr: 'Toutes les places sont prises', tr: 'Teklif kontenjanı doldu', es: 'Todas las plazas están ocupadas' },
   budget_lbl: { ar: 'الميزانية:', en: 'Budget:', zh: '预算：', de: 'Budget:', ru: 'Бюджет:', fr: 'Budget :', tr: 'Bütçe:', es: 'Presupuesto:' },
   your_req_tag: { ar: '(طلبك)', en: '(yours)', zh: '(你的)', de: '(deins)', ru: '(ваш)', fr: '(le vôtre)', tr: '(senin)', es: '(tuyo)' },
   mark_done_btn: { ar: 'تم ومكتمل ✓', en: 'Mark Done ✓', zh: '确认完成 ✓', de: 'Erledigt ✓', ru: 'Завершено ✓', fr: 'Terminer ✓', tr: 'Tamamlandı ✓', es: 'Completado ✓' },
@@ -961,6 +957,7 @@ const DICT: Record<string, Record<LangCode, string>> = {
   cancel_req_btn: { ar: 'إلغاء الطلب', en: 'Cancel Request', zh: '取消需求', de: 'Anfrage stornieren', ru: 'Отменить заказ', fr: 'Annuler', tr: 'Talebi İptal Et', es: 'Cancelar pedido' },
   reopen_req_btn: { ar: 'إعادة فتح الطلب', en: 'Reopen Request', zh: '重新上架需求', de: 'Anfrage reaktivieren', ru: 'Возобновить заказ', fr: 'Réouvrir la demande', tr: 'Talebi Yeniden Aç', es: 'Reabrir pedido' },
   details_btn: { ar: 'التفاصيل', en: 'Details', zh: '详情', de: 'Details', ru: 'Подробнее', fr: 'Détails', tr: 'Detaylar', es: 'Detalles' },
+  post_full_btn: { ar: 'عرض التفاصيل', en: 'Read full post', zh: '查看完整内容', de: 'Vollständig lesen', ru: 'Показать полностью', fr: 'Voir le texte complet', tr: 'Tamamını gör', es: 'Ver completo' },
   msg_him_btn: { ar: 'راسله', en: 'Message', zh: '发消息', de: 'Schreiben', ru: 'Написать', fr: 'Contacter', tr: 'Mesaj At', es: 'Chatear' },
   sent_offer_btn: { ar: 'بعتّ عرضك ✓', en: 'Offer Sent ✓', zh: '已报价 ✓', de: 'Gesendet ✓', ru: 'Отправлено ✓', fr: 'Offre envoyée ✓', tr: 'Teklif İletildi ✓', es: 'Oferta enviada ✓' },
   send_offer_btn: { ar: 'قدّم عرض سعر', en: 'Send Quote', zh: '立即报价', de: 'Angebot senden', ru: 'Откликнуться', fr: 'Faire un devis', tr: 'Teklif Ver', es: 'Cotizar' },
@@ -983,9 +980,9 @@ const DICT: Record<string, Record<LangCode, string>> = {
   lang_switching: { ar: 'جاري المزامنة وتجهيز الواجهة...', en: 'Syncing interface language...', zh: '正在同步并切换界面...', de: 'Oberfläche wird synchronisiert...', ru: 'Синхронизация интерфейса...', fr: 'Synchronisation de l’interface...', tr: 'Arayüz senkronize ediliyor...', es: 'Sincronizando idioma...' },
 
   /* More Page */
-  share_app_row: { ar: 'مشاركة تطبيق وصلة', en: 'Share Wasla App', zh: '分享 Wasla 应用', de: 'Wasla-App teilen', ru: 'Поделиться Wasla', fr: 'Partager Wasla', tr: 'Wasla Uygulamasını Paylaş', es: 'Compartir Wasla' },
-  logout_row: { ar: 'تسجيل الخروج', en: 'Sign Out', zh: '退出登录', de: 'Abmelden', ru: 'Выйти из аккаунта', fr: 'Se déconnecter', tr: 'Çıkış Yap', es: 'Cerrar sesión' },
-  login_row: { ar: 'سجّل دخولك بحساب جوجل', en: 'Sign in with Google', zh: '使用 Google 登录', de: 'Mit Google anmelden', ru: 'Войти через Google', fr: 'Se connecter avec Google', tr: 'Google ile Giriş Yap', es: 'Iniciar sesión con Google' },
+  share_app_row: { ar: 'مشاركة التطبيق', en: 'Share App', zh: '分享应用', de: 'Teilen', ru: 'Поделиться', fr: 'Partager', tr: 'Paylaş', es: 'Compartir' },
+  logout_row: { ar: 'تسجيل الخروج', en: 'Sign Out', zh: '退出', de: 'Abmelden', ru: 'Выйти', fr: 'Déconnexion', tr: 'Çıkış', es: 'Salir' },
+  login_row: { ar: 'تسجيل الدخول', en: 'Sign In', zh: '登录', de: 'Anmelden', ru: 'Войти', fr: 'Connexion', tr: 'Giriş Yap', es: 'Entrar' },
 
   /* Chat & Composer */
   cm_edit_ph: { ar: 'عدّل رسالتك...', en: 'Edit your message...', zh: '编辑你的消息...', de: 'Nachricht bearbeiten...', ru: 'Измените сообщение...', fr: 'Modifiez votre message...', tr: 'Mesajını düzenle...', es: 'Edita tu mensaje...' },
@@ -1002,7 +999,7 @@ const DICT: Record<string, Record<LangCode, string>> = {
   msg_read_less: { ar: 'طيّ النص', en: 'Collapse text', zh: '收起长文', de: 'Einklappen', ru: 'Свернуть текст', fr: 'Réduire', tr: 'Metni daralt', es: 'Contraer texto' },
   chat_start_hi: { ar: 'ابدأ المحادثة مع {name}', en: 'Start chatting with {name}', zh: '开始与 {name} 对话', de: 'Chat mit {name} starten', ru: 'Начните чат с {name}', fr: 'Discutez avec {name}', tr: '{name} ile sohbete başla', es: 'Inicia el chat con {name}' },
   chat_start_sub: { ar: 'اسأل براحتك على السعر والميعاد وابعت صور الشغل — وتقدر تضغط على اسمه فوق علشان تشوف صفحته ومعاملاته.', en: 'Ask freely about pricing, schedule, or work photos — tap their name above anytime to see their profile and reviews.', zh: '随时询问价格、档期或施工细节并发送图片；点击上方对方昵称可查看主页与历史评价。', de: 'Frage frei nach Preis, Termin und Arbeitsfotos – tippe oben auf den Namen für Bewertungen.', ru: 'Спросите про цену, сроки или фото работ — нажмите на имя сверху для просмотра профиля.', fr: 'Demandez tarifs, créneaux et photos — touchez le nom ci-dessus pour voir son profil.', tr: 'Fiyat, zaman ve iş örneklerini sorabilir; yukarıdaki isme basıp profilini görebilirsin.', es: 'Pregunta precio, horario o manda fotos — toca su nombre arriba para ver su perfil y reseñas.' },
-  chat_search_ph: { ar: 'ابحث ذكياً (سعر، موقع، فويس، أو أي حرف)...', en: 'Smart search (price, location, voice, text)...', zh: '智能检索聊天内容（价格、定位、语音）...', de: 'Schlaue Suche (Preis, Ort, Sprache, Text)...', ru: 'Умный поиск (цена, место, голос, текст)...', fr: 'Recherche intelligente (prix, lieu, vocal)...', tr: 'Akıllı arama (fiyat, konum, sesli veya yazı)...', es: 'Búsqueda inteligente (precio, lugar, voz)...' },
+  chat_search_ph: { ar: 'ابحث في المحادثة', en: 'Search conversation', zh: '搜索对话', de: 'Chat durchsuchen', ru: 'Поиск в чате', fr: 'Rechercher dans la discussion', tr: 'Sohbette ara', es: 'Buscar en la conversación' },
   chat_profile_hint: { ar: 'صفحته ومعاملاته', en: 'View profile & deals', zh: '主页与交易记录', de: 'Profil & Aufträge', ru: 'Профиль и сделки', fr: 'Voir le profil', tr: 'Profil ve işlemler', es: 'Perfil y acuerdos' },
   chat_locked_sub: { ar: 'محمية بالرمز السري', en: 'Protected by passcode', zh: '受密码锁保护', de: 'Mit Code geschützt', ru: 'Защищено кодом', fr: 'Protégée par code', tr: 'Şifre ile korumalı', es: 'Protegido con PIN' },
   chat_locked_row: { ar: 'محادثة مقفولة', en: 'Locked chat', zh: '已加密对话', de: 'Gesperrter Chat', ru: 'Закрытый чат', fr: 'Discussion verrouillée', tr: 'Kilitli sohbet', es: 'Chat bloqueado' },
@@ -1014,6 +1011,11 @@ const DICT: Record<string, Record<LangCode, string>> = {
   lock_show: { ar: 'إظهار', en: 'Show', zh: '显示', de: 'Zeigen', ru: 'Показать', fr: 'Afficher', tr: 'Göster', es: 'Mostrar' },
   lock_hide: { ar: 'إخفاء', en: 'Hide', zh: '隐藏', de: 'Ausblenden', ru: 'Скрыть', fr: 'Masquer', tr: 'Gizle', es: 'Ocultar' },
   lock_open: { ar: 'فتح', en: 'Unlock', zh: '解锁进入', de: 'Öffnen', ru: 'Открыть', fr: 'Déverrouiller', tr: 'Aç', es: 'Desbloquear' },
+  message_requests: { ar: 'طلبات الرسائل', en: 'Message requests', zh: '消息请求', de: 'Nachrichtenanfragen', ru: 'Запросы сообщений', fr: 'Demandes de messages', tr: 'Mesaj istekleri', es: 'Solicitudes de mensajes' },
+  message_requests_empty: { ar: 'مفيش طلبات رسائل جديدة', en: 'No new message requests', zh: '没有新的消息请求', de: 'Keine neuen Nachrichtenanfragen', ru: 'Нет новых запросов', fr: 'Aucune nouvelle demande', tr: 'Yeni mesaj isteği yok', es: 'No hay solicitudes nuevas' },
+  message_request_accept: { ar: 'قبول', en: 'Accept', zh: '接受', de: 'Annehmen', ru: 'Принять', fr: 'Accepter', tr: 'Kabul et', es: 'Aceptar' },
+  message_request_ignore: { ar: 'تجاهل', en: 'Ignore', zh: '忽略', de: 'Ignorieren', ru: 'Игнорировать', fr: 'Ignorer', tr: 'Yoksay', es: 'Ignorar' },
+  message_request_wait: { ar: 'استنى قبول الطرف التاني علشان تبعت رسائل تانية.', en: 'Wait for the recipient to accept before sending more messages.', zh: '请等待对方接受后再发送更多消息。', de: 'Warte auf die Annahme, bevor du weitere Nachrichten sendest.', ru: 'Дождитесь принятия запроса.', fr: 'Attendez l’acceptation avant d’envoyer d’autres messages.', tr: 'Daha fazla mesaj için kabul edilmesini bekle.', es: 'Espera a que acepten antes de enviar más mensajes.' },
   empty_chats_h: { ar: 'لسه مفيش محادثات عندك', en: 'No conversations yet', zh: '暂无聊天记录', de: 'Noch keine Chats', ru: 'Пока нет чатов', fr: 'Aucune discussion', tr: 'Henüz sohbet yok', es: 'Aún no hay chats' },
   empty_chats_p: { ar: 'أول ما تراسل صاحب طلب أو مقدم خدمة حقيقي، هتلاقي كلامكم كله محفوظ هنا لحظة بلحظة.', en: 'Once you message a requester or local pro, all your chats stay synced right here in real time.', zh: '当您向需求方或服务商发起咨询时，全部实时消息都会自动保存在这里。', de: 'Sobald du Anbietern oder Kunden schreibst, erscheinen alle Chats hier in Echtzeit.', ru: 'Как только вы напишете мастеру или заказчику, переписка появится здесь.', fr: 'Dès que vous contactez un pro ou client, vos discussions s’affichent ici.', tr: 'Bir usta ya da talep sahibiyle görüştüğünde tüm sohbetin anlık olarak burada kalır.', es: 'Cuando hables con un cliente o profesional, tus chats se sincronizarán aquí en tiempo real.' },
   see_provs_btn: { ar: 'شوف مقدمين الخدمة', en: 'Browse Pros', zh: '浏览附近服务商', de: 'Anbieter ansehen', ru: 'Смотреть мастеров', fr: 'Voir les pros', tr: 'Ustalara Göz At', es: 'Ver profesionales' },
@@ -1027,7 +1029,6 @@ const DICT: Record<string, Record<LangCode, string>> = {
   acc_rate: { ar: 'تقييمي', en: 'Rating', zh: '我的评分', de: 'Bewertung', ru: 'Рейтинг', fr: 'Note', tr: 'Puan', es: 'Calificación' },
   acc_chats: { ar: 'محادثاتي', en: 'Chats', zh: '我的对话', de: 'Chats', ru: 'Чаты', fr: 'Chats', tr: 'Sohbet', es: 'Chats' },
   new_badge: { ar: 'جديد', en: 'New', zh: '新入驻', de: 'Neu', ru: 'Новичок', fr: 'Nouveau', tr: 'Yeni', es: 'Nuevo' },
-  acc_av_sec: { ar: 'اختار أفاتار خاص بيك أو ارفع صورتك', en: 'Pick an Avatar or Upload Your Photo', zh: '选择头像或上传真实照片', de: 'Avatar wählen oder Foto hochladen', ru: 'Выберите аватар или фото', fr: 'Avatar ou photo perso', tr: 'Avatar Seç veya Fotoğraf Yükle', es: 'Elige tu avatar o sube tu foto' },
   acc_upload: { ar: 'رفع صورة حقيقية', en: 'Upload Photo', zh: '上传照片', de: 'Foto hochladen', ru: 'Загрузить фото', fr: 'Importer une photo', tr: 'Fotoğraf Yükle', es: 'Subir foto' },
   acc_info_sec: { ar: 'بيانات الحساب', en: 'Account Details', zh: '账号信息', de: 'Kontodaten', ru: 'Данные аккаунта', fr: 'Infos du compte', tr: 'Hesap Bilgileri', es: 'Datos de cuenta' },
   acc_phone: { ar: 'رقم الموبايل', en: 'Mobile Number', zh: '手机号码', de: 'Mobilnummer', ru: 'Телефон', fr: 'Téléphone', tr: 'Telefon', es: 'Celular' },
@@ -1067,7 +1068,6 @@ const DICT: Record<string, Record<LangCode, string>> = {
   radar_sub: { ar: 'أقرب الطلبات المتاحة وأقرب مقدمي الخدمة المتصلين حواليك دلوقتي.', en: 'Closest open requests and online pros around you right now.', zh: '实时展示您周边最近的待接需求与在线专业人员。', de: 'Die nächsten offenen Anfragen und aktive Profis in deiner Umgebung.', ru: 'Ближайшие открытые заказы и доступные мастера вокруг вас.', fr: 'Demandes ouvertes et pros en ligne au plus près de vous.', tr: 'Çevrendeki en yakın açık talepler ve aktif ustalar.', es: 'Pedidos abiertos y profesionales cercanos ahora mismo.' },
   radar_r_sec: { ar: 'طلبات قريبة متاحة ({n})', en: 'Open Requests Nearby ({n})', zh: '附近可接需求 ({n})', de: 'Offene Anfragen ({n})', ru: 'Заказы рядом ({n})', fr: 'Demandes proches ({n})', tr: 'Yakındaki Açık Talepler ({n})', es: 'Pedidos cercanos ({n})' },
   radar_p_sec: { ar: 'مقدمو خدمة متاحون الآن ({n})', en: 'Pros Available Now ({n})', zh: '当前可约服务商 ({n})', de: 'Verfügbare Anbieter ({n})', ru: 'Свободные мастера ({n})', fr: 'Pros disponibles ({n})', tr: 'Şu An Müsait Ustalar ({n})', es: 'Profesionales disponibles ({n})' },
-  est_h2: { ar: 'حاسبة أسعار الخدمات الذكية', en: 'Smart Service Price Estimator', zh: '智能服务价格估算器', de: 'Smarter Preisrechner', ru: 'Умный калькулятор цен', fr: 'Estimateur de tarifs intelligent', tr: 'Akıllı Hizmet Fiyat Hesaplayıcı', es: 'Calculadora inteligente de precios' },
   est_sub: { ar: 'اضبط السعر التقديري وشوف توزيع المصنعية والخامات لحظياً:', en: 'Slide to adjust your budget estimate and see labor vs. materials live:', zh: '拖动滑块查看预算范围，并实时拆分人工费与材料费比例：', de: 'Budget anpassen und Arbeits-/Materialanteil sofort sehen:', ru: 'Настройте смету ползунком — расчёт работы и материалов сразу:', fr: 'Ajustez le budget et voyez main-d’œuvre vs matériaux en direct :', tr: 'Tahmini fiyatı ayarla; işçilik ve malzeme dağılımını anında gör:', es: 'Ajusta el estimado y mira al instante mano de obra y materiales:' },
   est_labor: { ar: 'مصنعية (~72%):', en: 'Labor (~72%):', zh: '人工费 (~72%)：', de: 'Arbeit (~72%):', ru: 'Работа (~72%):', fr: 'Main-d’œuvre (~72%) :', tr: 'İşçilik (%72):', es: 'Mano de obra (~72%):' },
   est_mats: { ar: 'خامات ومستهلكات (~28%):', en: 'Materials (~28%):', zh: '辅料耗材 (~28%)：', de: 'Material (~28%):', ru: 'Материалы (~28%):', fr: 'Matériaux (~28%) :', tr: 'Malzeme (%28):', es: 'Materiales (~28%):' },
@@ -1086,9 +1086,11 @@ const DICT: Record<string, Record<LangCode, string>> = {
   share_theme_auto: { ar: 'تلقائي', en: 'Auto', zh: '自动匹配', de: 'Auto', ru: 'Авто', fr: 'Auto', tr: 'Otomatik', es: 'Auto' },
 
   /* PWA banner & Post Request Form */
-  pwa_t: { ar: 'ثبّت تطبيق وصلة', en: 'Install Wasla App', zh: '安装 Wasla 应用', de: 'Wasla installieren', ru: 'Установить Wasla', fr: 'Installer Wasla', tr: 'Wasla Uygulamasını Yükle', es: 'Instalar Wasla' },
-  pwa_s: { ar: 'نزّله كـ تطبيق على جهازك', en: 'Add directly to your home screen', zh: '添加到桌面像原生应用一样运行', de: 'Als App auf dein Gerät laden', ru: 'Установите как приложение', fr: 'Ajouter sur votre appareil', tr: 'Cihazına uygulama gibi kur', es: 'Instálala como app en tu dispositivo' },
+  pwa_t: { ar: 'ثبّت تطبيق وصلة', en: 'Install Wasla', zh: '安装 Wasla', de: 'Wasla installieren', ru: 'Установить Wasla', fr: 'Installer Wasla', tr: 'Wasla’yı Yükle', es: 'Instalar Wasla' },
+  pwa_s: { ar: 'أسرع وبدون متصفح على شاشتك', en: 'Faster access right from home screen', zh: '添加到桌面，打开更快更流畅', de: 'Schneller direkt vom Startbildschirm', ru: 'Быстрый запуск с главного экрана', fr: 'Accès rapide depuis l’écran d’accueil', tr: 'Ana ekrandan anında ve hızlı aç', es: 'Acceso rápido desde tu pantalla' },
   pwa_go: { ar: 'تثبيت', en: 'Install', zh: '安装', de: 'Installieren', ru: 'Установить', fr: 'Installer', tr: 'Yükle', es: 'Instalar' },
+  pwa_badge: { ar: 'تطبيق', en: 'App', zh: '应用', de: 'App', ru: 'App', fr: 'App', tr: 'App', es: 'App' },
+  pwa_close_aria: { ar: 'إخفاء إشعار التثبيت', en: 'Dismiss install banner', zh: '关闭安装提示', de: 'Installationshinweis schließen', ru: 'Скрыть баннер установки', fr: 'Masquer la bannière', tr: 'Yükleme bildirimini gizle', es: 'Ocultar aviso de instalación' },
   post_submit: { ar: 'انشر الطلب دلوقتي', en: 'Post Request Now', zh: '立即发布需求', de: 'Jetzt veröffentlichen', ru: 'Опубликовать заказ', fr: 'Publier maintenant', tr: 'Talebi Şimdi Yayınla', es: 'Publicar ahora' },
   assist_title: { ar: 'مساعد وصلة السريع', en: 'Wasla Smart Helper', zh: 'Wasla 快捷助手', de: 'Wasla Schnell-Assistent', ru: 'Помощник Wasla', fr: 'Assistant rapide Wasla', tr: 'Wasla Hızlı Yardımcı', es: 'Asistente rápido Wasla' },
   assist_sub: { ar: 'اكتب بس إنت محتاج إيه في العنوان ودوس «اقترح لي»، وهنختارلك القسم ونجهزلك وصف مظبوط.', en: 'Enter your short title and tap Auto-Fill — we’ll pick the right category and draft clear details.', zh: '只需输入需求标题并点击“自动填充”，系统将自动匹配分类并生成清晰描述。', de: 'Titel eingeben und auf Vorschlagen tippen – Kategorie & Text werden vorbereitet.', ru: 'Напишите заголовок и нажмите «Подобрать» — выберем категорию и описание.', fr: 'Tapez le titre puis « Suggérer » pour préremplir la catégorie et les détails.', tr: 'Sadece başlığı yazıp «Öner» butonuna bas; kategoriyi ve açıklamayı hazırlayalım.', es: 'Escribe el título y pulsa «Sugerir» para elegir categoría y redactar detalles.' },
@@ -1105,6 +1107,7 @@ const DICT: Record<string, Record<LangCode, string>> = {
   /* Nearby Requests, My Requests, Pros, Profile, Search, Forms & Modals */
   near_pro_banner_b: { ar: 'عايز تقدّم عروض على الطلبات دي؟', en: 'Want to send quotes on these requests?', zh: '想为这些需求报价接单？', de: 'Möchtest du Angebote senden?', ru: 'Хотите откликаться на заказы?', fr: 'Envie de répondre à ces demandes ?', tr: 'Bu taleplere teklif vermek ister misin?', es: '¿Quieres cotizar en estos pedidos?' },
   near_pro_banner_s: { ar: 'لازم تكون مسجّل كمقدم خدمة الأول.', en: 'Set up your Pro profile first.', zh: '请先注册成为认证服务商。', de: 'Registriere dich zuerst als Anbieter.', ru: 'Сначала активируйте профиль мастера.', fr: 'Créez d’abord votre profil Pro.', tr: 'Önce hizmet veren kaydını tamamlamalısın.', es: 'Primero regístrate como Profesional.' },
+  no_matching_pros: { ar: 'مفيش مقدمي خدمة مطابقين دلوقتي', en: 'No matching service providers', zh: '暂无匹配的服务商', de: 'Keine passenden Anbieter', ru: 'Нет подходящих исполнителей', fr: 'Aucun prestataire correspondant', tr: 'Eşleşen hizmet sağlayıcı yok', es: 'No hay profesionales que coincidan' },
   near_empty_h: { ar: 'مفيش طلبات مطابقة للفلتر ده', en: 'No requests match this filter', zh: '暂无符合该筛选条件的需求', de: 'Keine passenden Anfragen', ru: 'Нет заказов по этому фильтру', fr: 'Aucune demande correspondante', tr: 'Bu filtreye uygun talep yok', es: 'No hay pedidos con este filtro' },
   near_empty_p: { ar: 'جرّب تختار كل المحافظات أو انشر طلبك لو محتاج خدمة.', en: 'Try showing all regions or post your own request.', zh: '尝试选择全部地区，或直接发布您的需求。', de: 'Versuche alle Regionen oder erstelle eine eigene Anfrage.', ru: 'Попробуйте выбрать все регионы или создайте свой заказ.', fr: 'Essayez toutes les zones ou publiez votre demande.', tr: 'Tüm şehirleri seçmeyi dene veya kendi talebini oluştur.', es: 'Prueba todas las zonas o publica tu propio pedido.' },
   clear_loc_filter: { ar: 'إلغاء فلتر المكان', en: 'Clear Location Filter', zh: '清除地区筛选', de: 'Ortsfilter aufheben', ru: 'Сбросить фильтр', fr: 'Effacer le filtre', tr: 'Konum Filtresini Temizle', es: 'Quitar filtro' },
@@ -1133,7 +1136,65 @@ const DICT: Record<string, Record<LangCode, string>> = {
   my_page_revs: { ar: 'صفحتي وتقييماتي', en: 'My Profile & Reviews', zh: '我的主页与评价', de: 'Mein Profil & Bewertungen', ru: 'Мой профиль и отзывы', fr: 'Mon profil & avis', tr: 'Profilim ve Yorumlar', es: 'Mi perfil y reseñas' },
   edit_my_svc: { ar: 'تعديل خدمتي', en: 'Edit My Service', zh: '编辑服务资料', de: 'Service bearbeiten', ru: 'Изменить услугу', fr: 'Modifier mon service', tr: 'Hizmetimi Düzenle', es: 'Editar mi servicio' },
   plus_reg_pro: { ar: '+ سجّل كمقدم خدمة', en: '+ Become a Pro', zh: '+ 入驻成为服务商', de: '+ Anbieter werden', ru: '+ Стать мастером', fr: '+ Devenir Pro', tr: '+ Hizmet Veren Ol', es: '+ Registrarme como Pro' },
-  pro_search_ph: { ar: 'دوّر باسم الصنايعي أو التخصص (أو دوس ع المايك واتكلم)...', en: 'Search pro by name or trade (or tap mic)...', zh: '搜索师傅姓名或工种（或点击麦克风语音）...', de: 'Nach Name oder Fachgebiet suchen...', ru: 'Поиск мастера по имени или профилю...', fr: 'Chercher un artisan ou métier...', tr: 'Usta adı veya uzmanlık ara...', es: 'Busca por nombre o especialidad...' },
+  pro_list_view: { ar: 'قائمة', en: 'List', zh: '列表', de: 'Liste', ru: 'Список', fr: 'Liste', tr: 'Liste', es: 'Lista' },
+  pro_map_view: { ar: 'خريطة', en: 'Map', zh: '地图', de: 'Karte', ru: 'Карта', fr: 'Carte', tr: 'Harita', es: 'Mapa' },
+  pro_view_mode: { ar: 'طريقة العرض', en: 'View mode', zh: '显示方式', de: 'Ansicht', ru: 'Вид', fr: 'Mode d’affichage', tr: 'Görünüm', es: 'Vista' },
+  pro_available: { ar: 'متاح الآن', en: 'Available', zh: '现在可接单', de: 'Verfügbar', ru: 'Доступен', fr: 'Disponible', tr: 'Müsait', es: 'Disponible' },
+  pro_busy: { ar: 'مشغول', en: 'Busy', zh: '暂不可接单', de: 'Beschäftigt', ru: 'Занят', fr: 'Occupé', tr: 'Meşgul', es: 'Ocupado' },
+  pro_verified_filter: { ar: 'موثّق', en: 'Verified', zh: '已认证', de: 'Verifiziert', ru: 'Проверен', fr: 'Vérifié', tr: 'Doğrulanmış', es: 'Verificado' },
+  pro_best_match: { ar: 'أفضل مطابقة', en: 'Best match', zh: '最匹配', de: 'Beste Übereinstimmung', ru: 'Лучшее совпадение', fr: 'Meilleure correspondance', tr: 'En uygun', es: 'Mejor coincidencia' },
+  pro_top_rated: { ar: 'أعلى تقييمًا', en: 'Top rated', zh: '评分最高', de: 'Am besten bewertet', ru: 'С высоким рейтингом', fr: 'Mieux noté', tr: 'En yüksek puan', es: 'Mejor valorados' },
+  pro_nearest: { ar: 'الأقرب', en: 'Nearest', zh: '距离最近', de: 'Am nächsten', ru: 'Ближайшие', fr: 'Les plus proches', tr: 'En yakın', es: 'Más cercanos' },
+  prov_load_error: { ar: 'تعذر تحميل مقدمي الخدمة', en: 'Could not load providers', zh: '无法加载服务商', de: 'Anbieter konnten nicht geladen werden', ru: 'Не удалось загрузить исполнителей', fr: 'Chargement des prestataires impossible', tr: 'Hizmet sağlayıcılar yüklenemedi', es: 'No se pudieron cargar profesionales' },
+  prov_load_error_sub: { ar: 'تحقق من اتصال الإنترنت وحاول تاني.', en: 'Check your connection and try again.', zh: '请检查网络连接后重试。', de: 'Prüfe die Verbindung und versuche es erneut.', ru: 'Проверьте подключение и попробуйте снова.', fr: 'Vérifiez votre connexion et réessayez.', tr: 'Bağlantını kontrol edip tekrar dene.', es: 'Revisa tu conexión e inténtalo de nuevo.' },
+  retry_btn: { ar: 'إعادة المحاولة', en: 'Try again', zh: '重试', de: 'Erneut versuchen', ru: 'Повторить', fr: 'Réessayer', tr: 'Tekrar dene', es: 'Intentar de nuevo' },
+  wiz_step_service: { ar: 'الخدمة', en: 'Service', zh: '服务', de: 'Leistung', ru: 'Услуга', fr: 'Service', tr: 'Hizmet', es: 'Servicio' },
+  wiz_step_schedule: { ar: 'السعر والموعد', en: 'Price & time', zh: '价格与时间', de: 'Preis & Zeit', ru: 'Цена и срок', fr: 'Prix et délai', tr: 'Fiyat ve zaman', es: 'Precio y fecha' },
+  wiz_step_location: { ar: 'المكان', en: 'Location', zh: '地点', de: 'Ort', ru: 'Место', fr: 'Lieu', tr: 'Konum', es: 'Lugar' },
+  wiz_step_review: { ar: 'مراجعة', en: 'Review', zh: '确认', de: 'Prüfen', ru: 'Проверка', fr: 'Vérifier', tr: 'Kontrol', es: 'Revisar' },
+  wiz_head_service: { ar: 'محتاج خدمة إيه؟', en: 'What do you need?', zh: '需要什么服务？', de: 'Was wird benötigt?', ru: 'Какая услуга нужна?', fr: 'De quel service avez-vous besoin ?', tr: 'Hangi hizmet gerekli?', es: '¿Qué servicio necesitas?' },
+  wiz_head_schedule: { ar: 'الموعد والميزانية', en: 'Timing & budget', zh: '时间与预算', de: 'Zeit & Budget', ru: 'Срок и бюджет', fr: 'Délai et budget', tr: 'Zaman ve bütçe', es: 'Fecha y presupuesto' },
+  wiz_head_location: { ar: 'مكان الخدمة', en: 'Service location', zh: '服务地点', de: 'Einsatzort', ru: 'Место оказания услуги', fr: 'Lieu du service', tr: 'Hizmet konumu', es: 'Lugar del servicio' },
+  wiz_head_review: { ar: 'راجع الطلب', en: 'Review request', zh: '确认需求', de: 'Anfrage prüfen', ru: 'Проверьте заказ', fr: 'Vérifier la demande', tr: 'Talebi gözden geçir', es: 'Revisa el pedido' },
+  wiz_progress: { ar: 'خطوة {step} من {total} · {label}', en: 'Step {step} of {total} · {label}', zh: '第 {step}/{total} 步 · {label}', de: 'Schritt {step} von {total} · {label}', ru: 'Шаг {step} из {total} · {label}', fr: 'Étape {step} sur {total} · {label}', tr: '{total} adımın {step}.si · {label}', es: 'Paso {step} de {total} · {label}' },
+  wiz_steps_aria: { ar: 'خطوات الطلب', en: 'Request steps', zh: '需求步骤', de: 'Anfrageschritte', ru: 'Этапы заказа', fr: 'Étapes de la demande', tr: 'Talep adımları', es: 'Pasos del pedido' },
+  wiz_title_label: { ar: 'عنوان مختصر', en: 'Short title', zh: '简短标题', de: 'Kurzer Titel', ru: 'Краткий заголовок', fr: 'Titre court', tr: 'Kısa başlık', es: 'Título breve' },
+  wiz_title_ph: { ar: 'مثلاً: تصليح تسريب الحنفية', en: 'e.g. Fix a leaking tap', zh: '例如：修理漏水的水龙头', de: 'z. B. tropfenden Hahn reparieren', ru: 'Напр.: починить протекающий кран', fr: 'Ex. : réparer un robinet', tr: 'Örn. musluk sızıntısını onar', es: 'Ej.: reparar un grifo' },
+  wiz_category: { ar: 'القسم', en: 'Category', zh: '类别', de: 'Kategorie', ru: 'Категория', fr: 'Catégorie', tr: 'Kategori', es: 'Categoría' },
+  wiz_other_service: { ar: 'خدمة أخرى', en: 'Other service', zh: '其他服务', de: 'Andere Leistung', ru: 'Другая услуга', fr: 'Autre service', tr: 'Diğer hizmet', es: 'Otro servicio' },
+  wiz_custom_name: { ar: 'اسم الخدمة', en: 'Service name', zh: '服务名称', de: 'Leistungsname', ru: 'Название услуги', fr: 'Nom du service', tr: 'Hizmet adı', es: 'Nombre del servicio' },
+  wiz_custom_ph: { ar: 'مثلاً: تركيب شفاط', en: 'e.g. Install an extractor fan', zh: '例如：安装排气扇', de: 'z. B. Dunstabzug montieren', ru: 'Напр.: установить вытяжку', fr: 'Ex. : installer une hotte', tr: 'Örn. aspiratör montajı', es: 'Ej.: instalar un extractor' },
+  wiz_suggest: { ar: 'اقتراح تلقائي', en: 'Suggest', zh: '智能建议', de: 'Vorschlagen', ru: 'Подобрать', fr: 'Suggérer', tr: 'Öner', es: 'Sugerir' },
+  wiz_details: { ar: 'التفاصيل', en: 'Details', zh: '详情', de: 'Details', ru: 'Подробности', fr: 'Détails', tr: 'Detaylar', es: 'Detalles' },
+  wiz_details_ph: { ar: 'اكتب المطلوب باختصار...', en: 'Briefly describe the work…', zh: '简要描述需求…', de: 'Beschreibe kurz die Arbeit …', ru: 'Кратко опишите задачу…', fr: 'Décrivez brièvement le besoin…', tr: 'İşi kısaca anlatın…', es: 'Describe brevemente el trabajo…' },
+  wiz_photos: { ar: 'صور', en: 'Photos', zh: '照片', de: 'Fotos', ru: 'Фото', fr: 'Photos', tr: 'Fotoğraflar', es: 'Fotos' },
+  wiz_when_label: { ar: 'الموعد', en: 'When', zh: '时间', de: 'Zeitpunkt', ru: 'Срок', fr: 'Quand', tr: 'Ne zaman', es: 'Cuándo' },
+  wiz_budget_label: { ar: 'الميزانية', en: 'Budget', zh: '预算', de: 'Budget', ru: 'Бюджет', fr: 'Budget', tr: 'Bütçe', es: 'Presupuesto' },
+  wiz_optional: { ar: 'اختياري', en: 'Optional', zh: '选填', de: 'Optional', ru: 'Необязательно', fr: 'Facultatif', tr: 'İsteğe bağlı', es: 'Opcional' },
+  wiz_budget_open: { ar: 'مفتوحة للاتفاق', en: 'Open to offers', zh: '价格可议', de: 'Nach Vereinbarung', ru: 'Договорная', fr: 'À convenir', tr: 'Görüşülebilir', es: 'A convenir' },
+  wiz_negotiable: { ar: 'قابل للتفاوض', en: 'Negotiable', zh: '可议价', de: 'Verhandelbar', ru: 'Торг уместен', fr: 'Négociable', tr: 'Pazarlık payı var', es: 'Negociable' },
+  wiz_location_label: { ar: 'المحافظة والمدينة', en: 'Governorate and city', zh: '省份与城市', de: 'Region und Stadt', ru: 'Регион и город', fr: 'Région et ville', tr: 'Valilik ve şehir', es: 'Gobernación y ciudad' },
+  wiz_gps_done: { ar: 'تم تحديد موقعك', en: 'Location set', zh: '位置已确定', de: 'Standort festgelegt', ru: 'Местоположение задано', fr: 'Position définie', tr: 'Konum belirlendi', es: 'Ubicación definida' },
+  wiz_gps_set: { ar: 'تحديد موقعي', en: 'Use my location', zh: '使用我的位置', de: 'Standort verwenden', ru: 'Указать моё местоположение', fr: 'Utiliser ma position', tr: 'Konumumu kullan', es: 'Usar mi ubicación' },
+  wiz_area_label: { ar: 'الشارع أو المنطقة', en: 'Street or area', zh: '街道或区域', de: 'Straße oder Gebiet', ru: 'Улица или район', fr: 'Rue ou quartier', tr: 'Cadde veya bölge', es: 'Calle o zona' },
+  wiz_area_ph: { ar: 'مثلاً: حي الجامعة، شارع الجلاء', en: 'e.g. Downtown, Main Street', zh: '例如：市中心、主街', de: 'z. B. Zentrum, Hauptstraße', ru: 'Напр.: центр, главная улица', fr: 'Ex. : centre-ville, rue principale', tr: 'Örn. merkez, ana cadde', es: 'Ej.: centro, calle principal' },
+  wiz_review_request: { ar: 'الطلب', en: 'Request', zh: '需求', de: 'Anfrage', ru: 'Заказ', fr: 'Demande', tr: 'Talep', es: 'Pedido' },
+  wiz_review_schedule: { ar: 'الموعد والميزانية', en: 'Timing & budget', zh: '时间与预算', de: 'Zeit & Budget', ru: 'Срок и бюджет', fr: 'Délai et budget', tr: 'Zaman ve bütçe', es: 'Fecha y presupuesto' },
+  wiz_review_location: { ar: 'المكان', en: 'Location', zh: '地点', de: 'Ort', ru: 'Место', fr: 'Lieu', tr: 'Konum', es: 'Lugar' },
+  wiz_err_title_min: { ar: 'اكتب عنوانًا من {n} أحرف على الأقل.', en: 'Enter a title with at least {n} characters.', zh: '标题至少需要 {n} 个字符。', de: 'Der Titel muss mindestens {n} Zeichen haben.', ru: 'Заголовок должен содержать не менее {n} символов.', fr: 'Saisissez un titre d’au moins {n} caractères.', tr: 'Başlık en az {n} karakter olmalı.', es: 'Escribe un título de al menos {n} caracteres.' },
+  wiz_err_title_max: { ar: 'العنوان أطول من الحد ({n} حرف).', en: 'Title exceeds the {n}-character limit.', zh: '标题不能超过 {n} 个字符。', de: 'Der Titel darf höchstens {n} Zeichen haben.', ru: 'Заголовок не должен превышать {n} символов.', fr: 'Le titre dépasse la limite de {n} caractères.', tr: 'Başlık {n} karakter sınırını aşıyor.', es: 'El título supera el límite de {n} caracteres.' },
+  wiz_err_category: { ar: 'اختار قسم الخدمة.', en: 'Choose a service category.', zh: '请选择服务类别。', de: 'Wähle eine Leistungskategorie.', ru: 'Выберите категорию услуги.', fr: 'Choisissez une catégorie de service.', tr: 'Bir hizmet kategorisi seçin.', es: 'Elige una categoría de servicio.' },
+  wiz_err_custom: { ar: 'اكتب اسم الخدمة.', en: 'Enter the service name.', zh: '请填写服务名称。', de: 'Gib den Namen der Leistung ein.', ru: 'Укажите название услуги.', fr: 'Saisissez le nom du service.', tr: 'Hizmet adını yazın.', es: 'Escribe el nombre del servicio.' },
+  wiz_err_custom_max: { ar: 'اسم الخدمة أطول من الحد ({n} حرف).', en: 'Service name exceeds the {n}-character limit.', zh: '服务名称不能超过 {n} 个字符。', de: 'Der Leistungsname darf höchstens {n} Zeichen haben.', ru: 'Название услуги не должно превышать {n} символов.', fr: 'Le nom du service dépasse {n} caractères.', tr: 'Hizmet adı {n} karakter sınırını aşıyor.', es: 'El nombre supera el límite de {n} caracteres.' },
+  wiz_err_details_min: { ar: 'اكتب تفاصيل من {n} أحرف على الأقل.', en: 'Add at least {n} characters of detail.', zh: '详情至少需要 {n} 个字符。', de: 'Gib mindestens {n} Zeichen an.', ru: 'Добавьте не менее {n} символов описания.', fr: 'Ajoutez au moins {n} caractères de détails.', tr: 'En az {n} karakter detay yazın.', es: 'Añade al menos {n} caracteres de detalles.' },
+  wiz_err_details_max: { ar: 'التفاصيل أطول من الحد ({n} حرف).', en: 'Details exceed the {n}-character limit.', zh: '详情不能超过 {n} 个字符。', de: 'Die Details dürfen höchstens {n} Zeichen haben.', ru: 'Описание не должно превышать {n} символов.', fr: 'Les détails dépassent la limite de {n} caractères.', tr: 'Detaylar {n} karakter sınırını aşıyor.', es: 'Los detalles superan el límite de {n} caracteres.' },
+  wiz_err_time: { ar: 'اختار الموعد المناسب.', en: 'Choose a timeframe.', zh: '请选择服务时间。', de: 'Wähle einen Zeitraum.', ru: 'Выберите срок.', fr: 'Choisissez un délai.', tr: 'Bir zaman seçin.', es: 'Elige un plazo.' },
+  wiz_err_budget: { ar: 'اكتب ميزانية صحيحة أو اتركها مفتوحة.', en: 'Enter a valid budget or leave it open.', zh: '请输入有效预算，或留空协商。', de: 'Gib ein gültiges Budget ein oder lass es offen.', ru: 'Укажите верный бюджет или оставьте его договорным.', fr: 'Saisissez un budget valide ou laissez-le à convenir.', tr: 'Geçerli bütçe girin ya da boş bırakın.', es: 'Indica un presupuesto válido o déjalo abierto.' },
+  wiz_err_location: { ar: 'حدد المدينة أو فعّل موقعك.', en: 'Choose a city or use your location.', zh: '请选择城市或使用当前位置。', de: 'Wähle eine Stadt oder nutze deinen Standort.', ru: 'Выберите город или укажите своё местоположение.', fr: 'Choisissez une ville ou utilisez votre position.', tr: 'Şehir seçin veya konumunuzu kullanın.', es: 'Elige una ciudad o usa tu ubicación.' },
+  wiz_err_area_max: { ar: 'اسم المنطقة أطول من الحد ({n} حرف).', en: 'Area name exceeds the {n}-character limit.', zh: '区域名称不能超过 {n} 个字符。', de: 'Der Gebietsname darf höchstens {n} Zeichen haben.', ru: 'Название района не должно превышать {n} символов.', fr: 'Le nom du quartier dépasse {n} caractères.', tr: 'Bölge adı {n} karakter sınırını aşıyor.', es: 'La zona supera el límite de {n} caracteres.' },
+  wiz_images_limit: { ar: 'الحد الأقصى {n} صور. أضفنا أول {m} فقط.', en: 'Up to {n} photos. Added the first {m}.', zh: '最多 {n} 张照片，已添加前 {m} 张。', de: 'Bis zu {n} Fotos. Die ersten {m} wurden hinzugefügt.', ru: 'Можно до {n} фото. Добавлены первые {m}.', fr: '{n} photos maximum. Les {m} premières ont été ajoutées.', tr: 'En fazla {n} fotoğraf. İlk {m} eklendi.', es: 'Máximo {n} fotos. Se añadieron las primeras {m}.' },
+  pro_search_ph: { ar: 'دوّر باسم الصنايعي', en: 'Search by name', zh: '按姓名搜索', de: 'Nach Namen suchen', ru: 'Поиск по имени', fr: 'Rechercher par nom', tr: 'İsme göre ara', es: 'Buscar por nombre' },
+  filter_sort: { ar: 'تصفية وترتيب', en: 'Filter and sort', zh: '筛选和排序', de: 'Filtern und sortieren', ru: 'Фильтры и сортировка', fr: 'Filtrer et trier', tr: 'Filtrele ve sırala', es: 'Filtrar y ordenar' },
   all_specs_chip: { ar: 'كل التخصصات', en: 'All Specialties', zh: '全部专业分类', de: 'Alle Fachgebiete', ru: 'Все специальности', fr: 'Toutes spécialités', tr: 'Tüm Uzmanlıklar', es: 'Todas las áreas' },
   pro_card_btn: { ar: 'الصفحة والمعاملات', en: 'Profile & Deals', zh: '主页与交易', de: 'Profil & Deals', ru: 'Профиль и сделки', fr: 'Profil & avis', tr: 'Profil ve İşlemler', es: 'Perfil y tratos' },
   pro_his_page: { ar: 'صفحته ومعاملاته', en: 'View Profile', zh: '查看主页', de: 'Profil ansehen', ru: 'Профиль', fr: 'Voir profil', tr: 'Profilini Gör', es: 'Ver perfil' },
@@ -1164,7 +1225,7 @@ const DICT: Record<string, Record<LangCode, string>> = {
   post_cat_lbl: { ar: 'القسم والتخصص', en: 'Category & Specialty', zh: '服务大类与细分工种', de: 'Kategorie & Fachgebiet', ru: 'Категория и специализация', fr: 'Catégorie & Spécialité', tr: 'Kategori ve Uzmanlık', es: 'Categoría y especialidad' },
   post_det_lbl: { ar: 'تفاصيل الطلب علشان العروض تيجي مظبوطة', en: 'Job Details (for accurate quotes)', zh: '详细说明（方便获得更精准的报价）', de: 'Details für genaue Angebote', ru: 'Детали заказа для точных цен', fr: 'Détails de la demande', tr: 'Doğru teklifler için talep detayları', es: 'Detalles para recibir mejores cotizaciones' },
   post_det_ph: { ar: 'اكتب التفاصيل، الدور أو المساحة، وأي حاجة محتاج الصنايعي يعرفها...', en: 'Describe the issue, floor/size, and anything the pro should know...', zh: '说明具体情况、楼层或面积，以及师傅上门需注意的细节…', de: 'Beschreibe Umfang, Etage/Größe und wichtige Hinweise...', ru: 'Опишите объём, этаж, площадь и важные нюансы...', fr: 'Précisez les détails, étage ou surface, infos utiles...', tr: 'Detayları, kat/alan bilgisini ve ustanın bilmesi gerekenleri yaz...', es: 'Describe el trabajo, piso, tamaño y datos importantes...' },
-  post_imgs_lbl: { ar: 'صور توضّح المطلوب (اختياري — لحد 3 صور)', en: 'Reference Photos (Optional — up to 3)', zh: '参考现场照片（可选，最多 3 张）', de: 'Fotos zur Orientierung (optional, max. 3)', ru: 'Фото задачи (по желанию — до 3)', fr: 'Photos utiles (optionnel — max 3)', tr: 'İşi gösteren fotoğraflar (isteğe bağlı, en fazla 3)', es: 'Fotos de referencia (opcional — hasta 3)' },
+  post_imgs_lbl: { ar: 'الصور (اختياري)', en: 'Photos (optional)', zh: '照片（可选）', de: 'Fotos (optional)', ru: 'Фото (необязательно)', fr: 'Photos (facultatif)', tr: 'Fotoğraflar (isteğe bağlı)', es: 'Fotos (opcional)' },
   post_loc_lbl: { ar: 'المكان', en: 'Location', zh: '服务地点', de: 'Standort', ru: 'Местоположение', fr: 'Lieu', tr: 'Konum', es: 'Ubicación' },
   post_area_lbl: { ar: 'الشارع / المنطقة / القرية (اختياري)', en: 'Street / Neighborhood (Optional)', zh: '具体街道 / 小区 / 村镇（可选）', de: 'Straße / Viertel (optional)', ru: 'Улица / район (необязательно)', fr: 'Rue / Quartier (optionnel)', tr: 'Cadde / Mahalle / Semt (isteğe bağlı)', es: 'Calle / Colonia (opcional)' },
   post_bud_lbl: { ar: 'الميزانية التقريبية بالجنيه (اختياري)', en: 'Estimated Budget in EGP (Optional)', zh: '预计预算（埃及镑，可选）', de: 'Geschätztes Budget in EGP (optional)', ru: 'Ориентировочный бюджет в EGP (опц.)', fr: 'Budget estimé en EGP (optionnel)', tr: 'Tahmini Bütçe (EGP, isteğe bağlı)', es: 'Presupuesto aprox. en EGP (opcional)' },
@@ -1338,7 +1399,7 @@ const DICT: Record<string, Record<LangCode, string>> = {
 
   /* Chat Attachment & Context Actions */
   att_title: { ar: 'إرسال', en: 'Share & Attach', zh: '发送与附件', de: 'Senden & Anhängen', ru: 'Отправить', fr: 'Envoyer et joindre', tr: 'Gönder ve Ekle', es: 'Enviar y adjuntar' },
-  att_photos: { ar: 'صور (حتى 3)', en: 'Photos (up to 3)', zh: '照片（最多 3 张）', de: 'Fotos (bis zu 3)', ru: 'Фото (до 3)', fr: 'Photos (jusqu’à 3)', tr: 'Fotoğraf (en fazla 3)', es: 'Fotos (hasta 3)' },
+  att_photos: { ar: 'الصور', en: 'Photos', zh: '照片', de: 'Fotos', ru: 'Фото', fr: 'Photos', tr: 'Fotoğraflar', es: 'Fotos' },
   att_cam: { ar: 'الكاميرا', en: 'Camera', zh: '拍照', de: 'Kamera', ru: 'Камера', fr: 'Caméra', tr: 'Kamera', es: 'Cámara' },
   att_loc: { ar: 'موقعي', en: 'My Location', zh: '我的位置', de: 'Mein Standort', ru: 'Моя геопозиция', fr: 'Ma position', tr: 'Konumum', es: 'Mi ubicación' },
   att_deal: { ar: 'اتفاق ميعاد وسعر', en: 'Deal Card (Price & Time)', zh: '服务协议卡（价格与时间）', de: 'Vereinbarung (Preis & Termin)', ru: 'Карточка сделки (цена и время)', fr: 'Accord (prix et horaire)', tr: 'Anlaşma Kartı (Fiyat ve Saat)', es: 'Acuerdo (precio y hora)' },
@@ -1351,23 +1412,23 @@ const DICT: Record<string, Record<LangCode, string>> = {
   /* Dedicated Full-Page Language Hub (VIEWS['اللغة']) */
   lang_page_hero_h: {
     ar: 'بوابة اللغات والثقافات العالمية',
-    en: 'Global Languages & Cultural Hub',
-    zh: '全球语言与文化中心',
-    de: 'Weltweite Sprachen & Kulturen',
-    ru: 'Мировые языки и культуры',
-    fr: 'Portail des Langues et Cultures',
-    tr: 'Dünya Dilleri ve Kültür Merkezi',
-    es: 'Portal de Idiomas y Culturas'
+    en: 'Languages and cultures around the world',
+    zh: '探索世界语言与文化',
+    de: 'Sprachen und Kulturen weltweit',
+    ru: 'Языки и культуры мира',
+    fr: 'Langues et cultures du monde',
+    tr: 'Dünya dilleri ve kültürleri',
+    es: 'Idiomas y culturas del mundo'
   },
   lang_page_hero_p: {
-    ar: 'اختار لغتك المفضلة — الواجهة بالكامل، الـ 27 محافظة وجميع المراكز، والكتابة الصوتية الفورية هتتحول معاك بتأثير التفتيت السينمائي.',
-    en: 'Pick your preferred language — the entire interface, all 27 governorates & 245+ cities, and live voice typing adapt seamlessly.',
-    zh: '选择您偏好的语言 — 全站界面、埃及 27 省与 245+ 城市以及实时语音输入将通过粒子动效无缝切换。',
-    de: 'Wählen Sie Ihre Sprache — die gesamte Oberfläche, alle 27 Provinzen & 245+ Städte sowie die Spracheingabe passen sich sofort an.',
-    ru: 'Выберите удобный язык — весь интерфейс, все 27 провинций и 245+ городов, а также голосовой ввод перестроятся мгновенно.',
-    fr: 'Choisissez votre langue — toute l’interface, les 27 gouvernorats et 245+ villes ainsi que la dictée vocale s’adaptent instantanément.',
-    tr: 'Dilini seç — tüm arayüz, 27 il ve 245+ ilçe ile canlı sesli yazma sinematik parçacık efektiyle anında dönüşür.',
-    es: 'Elige tu idioma — toda la interfaz, las 27 provincias y 245+ ciudades y el dictado por voz se adaptan al instante.'
+    ar: 'اختار لغتك المفضلة: الواجهة والبحث الصوتي والخدمات المحلية هيتحولوا للغة المناسبة ليك.',
+    en: 'Choose your preferred language for the interface, voice search, and local service listings.',
+    zh: '选择界面语言，并查看语音搜索和本地服务的语言支持。',
+    de: 'Wählen Sie die Sprache für Oberfläche, Spracheingabe und lokale Dienstleister.',
+    ru: 'Выберите язык интерфейса, голосового поиска и местных услуг.',
+    fr: 'Choisissez la langue de l’interface, de la recherche vocale et des services locaux.',
+    tr: 'Arayüz, sesli arama ve yerel hizmetler için tercih ettiğin dili seç.',
+    es: 'Elige el idioma de la interfaz, la búsqueda por voz y los servicios locales.'
   },
   lang_search_ph: {
     ar: 'ابحث عن لغة أو بلد أو ثقافة...',
@@ -1693,6 +1754,16 @@ const DICT: Record<string, Record<LangCode, string>> = {
   cset_block_s: { ar: 'منع استقبال أو إرسال الرسائل', en: 'Stop receiving or sending messages', zh: '停止接收或发送任何消息', de: 'Keine Nachrichten senden/empfangen', ru: 'Запретить переписку в чате', fr: 'Bloquer tout échange', tr: 'Mesaj alımını ve gönderimini durdur', es: 'Evitar recibir o enviar mensajes' },
   cset_del_t: { ar: 'حذف الدردشة من عندي', en: 'Clear Chat For Me', zh: '为自己清空聊天记录', de: 'Chat für mich löschen', ru: 'Удалить переписку у себя', fr: 'Supprimer pour moi', tr: 'Sohbeti Benden Sil', es: 'Eliminar chat para mí' },
   cset_del_s: { ar: 'مسح السجل من جهازك وحسابك فقط', en: 'Deletes history on your side only', zh: '仅清除您这端的历史消息', de: 'Löscht Verlauf nur auf deiner Seite', ru: 'Очистит историю только у вас', fr: 'Efface uniquement de votre côté', tr: 'Yalnızca sizin tarafınızdan siler', es: 'Borra el historial solo para ti' },
+  chat_row_options: { ar: 'خيارات المحادثة', en: 'Chat options', zh: '对话选项', de: 'Chatoptionen', ru: 'Параметры чата', fr: 'Options de discussion', tr: 'Sohbet seçenekleri', es: 'Opciones del chat' },
+  chat_delete_block_short: { ar: 'إزالة الدردشة ومنع الرسائل', en: 'Remove chat and stop messages', zh: '移除对话并阻止消息', de: 'Chat entfernen und Nachrichten stoppen', ru: 'Удалить чат и запретить сообщения', fr: 'Retirer et bloquer les messages', tr: 'Sohbeti kaldır ve mesajları engelle', es: 'Quitar chat y bloquear mensajes' },
+  chat_delete_block_h: { ar: 'حذف الدردشة وحظر {n}؟', en: 'Delete chat and block {n}?', zh: '删除对话并拉黑 {n}？', de: 'Chat löschen und {n} blockieren?', ru: 'Удалить чат и заблокировать {n}?', fr: 'Supprimer la discussion et bloquer {n} ?', tr: 'Sohbet silinsin ve {n} engellensin mi?', es: '¿Eliminar el chat y bloquear a {n}?' },
+  chat_delete_block_p: { ar: 'هتختفي الدردشة من قائمتك، ومش هيقدر أي طرف يبعت للتاني رسائل في المحادثة دي. سجل الطرف الآخر يفضل عنده.', en: 'The chat will leave your list and neither person can send messages in it. The other person keeps their copy of the history.', zh: '对话会从您的列表中移除，双方都无法在此对话中发送消息；对方仍保留自己的历史记录。', de: 'Der Chat verschwindet aus deiner Liste. Beide können dort keine Nachrichten mehr senden; die andere Person behält ihren Verlauf.', ru: 'Чат исчезнет из вашего списка, и оба не смогут отправлять сообщения. История останется у другого пользователя.', fr: 'La discussion disparaîtra de votre liste et aucun des deux ne pourra y envoyer de messages. L’autre personne conserve son historique.', tr: 'Sohbet listenizden kaldırılır ve iki taraf da bu sohbette mesaj gönderemez. Diğer kişi kendi geçmişini korur.', es: 'El chat desaparecerá de tu lista y nadie podrá enviar mensajes allí. La otra persona conservará su historial.' },
+  chat_delete_block_btn: { ar: 'حذف وحظر', en: 'Delete and block', zh: '删除并拉黑', de: 'Löschen und blockieren', ru: 'Удалить и заблокировать', fr: 'Supprimer et bloquer', tr: 'Sil ve engelle', es: 'Eliminar y bloquear' },
+  chat_delete_success: { ar: 'اتحذفت الدردشة من قائمتك ✓', en: 'Chat removed from your list ✓', zh: '对话已从您的列表中移除 ✓', de: 'Chat aus deiner Liste entfernt ✓', ru: 'Чат удалён из вашего списка ✓', fr: 'Discussion retirée de votre liste ✓', tr: 'Sohbet listenizden kaldırıldı ✓', es: 'Chat eliminado de tu lista ✓' },
+  chat_delete_local_only: { ar: 'اختفت من قائمتك على الجهاز؛ المزامنة غير متاحة', en: 'Removed on this device; sync is unavailable', zh: '已从此设备移除；当前无法同步', de: 'Auf diesem Gerät entfernt; Synchronisierung nicht verfügbar', ru: 'Удалено на устройстве; синхронизация недоступна', fr: 'Retirée de cet appareil ; synchronisation indisponible', tr: 'Bu cihazdan kaldırıldı; eşitleme kullanılamıyor', es: 'Quitado en este dispositivo; sincronización no disponible' },
+  chat_delete_block_success: { ar: 'اتحذفت الدردشة واتحظر الحساب ✓', en: 'Chat deleted and account blocked ✓', zh: '对话已删除，用户已拉黑 ✓', de: 'Chat gelöscht und Nutzer blockiert ✓', ru: 'Чат удалён, пользователь заблокирован ✓', fr: 'Discussion supprimée et utilisateur bloqué ✓', tr: 'Sohbet silindi ve kullanıcı engellendi ✓', es: 'Chat eliminado y usuario bloqueado ✓' },
+  chat_pinned_success: { ar: 'اتثبتت المحادثة فوق ✓', en: 'Chat pinned to the top ✓', zh: '对话已置顶 ✓', de: 'Chat oben angeheftet ✓', ru: 'Чат закреплён сверху ✓', fr: 'Discussion épinglée en haut ✓', tr: 'Sohbet en üste sabitlendi ✓', es: 'Chat fijado arriba ✓' },
+  chat_unpinned_success: { ar: 'اتشال تثبيت المحادثة ✓', en: 'Chat unpinned ✓', zh: '已取消置顶 ✓', de: 'Chat nicht mehr angeheftet ✓', ru: 'Закрепление снято ✓', fr: 'Discussion désépinglée ✓', tr: 'Sabitleme kaldırıldı ✓', es: 'Se quitó el chat fijado ✓' },
 
   pin_setup_chg: { ar: 'تغيير الرمز', en: 'Change Passcode', zh: '更改密码', de: 'Code ändern', ru: 'Смена кода', fr: 'Changer le code', tr: 'Şifreyi Değiştir', es: 'Cambiar código' },
   pin_setup_new_t: { ar: 'تأمين الدردشة', en: 'Secure Chat Lock', zh: '设置对话锁', de: 'Chat sichern', ru: 'Защита чата', fr: 'Sécuriser le chat', tr: 'Sohbeti Koru', es: 'Proteger chat' },
@@ -1739,7 +1810,7 @@ const DICT: Record<string, Record<LangCode, string>> = {
   dl_when_ph: { ar: 'النهاردة 5 مساءً', en: 'Today 5:00 PM', zh: '今天下午 5:00', de: 'Heute 17:00 Uhr', ru: 'Сегодня в 17:00', fr: 'Aujourd’hui 17h', tr: 'Bugün 17:00', es: 'Hoy 5:00 PM' },
   dl_note_lbl: { ar: 'ملاحظة أو ضمان (اختياري)', en: 'Notes or Warranty (optional)', zh: '备注或质保（可选）', de: 'Notiz / Garantie', ru: 'Примечание или гарантия', fr: 'Remarque / Garantie', tr: 'Not veya Garanti', es: 'Nota o garantía' },
   dl_note_ph: { ar: 'شامل الخامات أو المعاينة', en: 'Includes inspection & parts', zh: '含上门检测或耗材', de: 'Inkl. Material / Prüfung', ru: 'Включая осмотр', fr: 'Inclut déplacement', tr: 'Malzeme veya keşif dahil', es: 'Incluye revisión' },
-  dl_hide_chk: { ar: 'إخفاء السعر بضبابية تليجرام حتى الضغط عليه', en: 'Blur agreed price until tapped', zh: '将价格模糊隐藏，点击后显示', de: 'Preis bis zum Antippen verbergen', ru: 'Скрыть цену размытием до нажатия', fr: 'Flouter le prix jusqu’au clic', tr: 'Dokunulana kadar fiyatı bulanıklaştır', es: 'Ocultar precio hasta tocarlo' },
+  dl_hide_chk: { ar: 'إخفاء السعر حتى الضغط عليه', en: 'Hide price until tapped', zh: '隐藏价格，点击后显示', de: 'Preis bis zum Antippen verbergen', ru: 'Скрыть цену до нажатия', fr: 'Masquer le prix jusqu’au clic', tr: 'Dokunulana kadar fiyatı gizle', es: 'Ocultar el precio hasta tocarlo' },
   dl_send_btn: { ar: 'إرسال الاتفاق الآن', en: 'Send Deal Now', zh: '立即发送协议', de: 'Vereinbarung senden', ru: 'Отправить сделку', fr: 'Envoyer l’accord', tr: 'Anlaşmayı Gönder', es: 'Enviar acuerdo' },
   dl_brand: { ar: 'بطاقة اتفاق وصلة', en: 'Wasla Deal Card', zh: 'Wasla 协议卡片', de: 'Wasla Deal-Karte', ru: 'Карта сделки Wasla', fr: 'Carte d’accord Wasla', tr: 'Wasla Anlaşma Kartı', es: 'Tarjeta de Trato Wasla' },
   dl_badge: { ar: 'اتفاق موثّق', en: 'Verified Terms', zh: '认证条款', de: 'Bestätigt', ru: 'Подтверждено', fr: 'Confirmé', tr: 'Onaylı Anlaşma', es: 'Acuerdo verificado' },
@@ -2299,7 +2370,6 @@ export function syncStaticDOM(code: LangCode = _curLang): void {
     if (svg) igBtn.appendChild(svg);
     igBtn.append(' ' + t('intro_google', undefined, code));
   }
-  setText('#intro .hint', t('intro_hint', undefined, code));
 
   // Login Screen
   setText('#login .atitle', t('login_title', undefined, code));
@@ -2360,5 +2430,10 @@ export function syncStaticDOM(code: LangCode = _curLang): void {
   // PWA Bar
   setText('#pwa-bar .pwa-tx b', t('pwa_t', undefined, code));
   setText('#pwa-bar .pwa-tx small', t('pwa_s', undefined, code));
-  setText('#pwa-install-btn', t('pwa_go', undefined, code));
+  setText('#pwa-bar .pwa-kicker', t('pwa_badge', undefined, code));
+  setText('#pwa-install-btn .pwa-go-lbl', t('pwa_go', undefined, code));
+  const pwaClose = document.getElementById('pwa-close-btn');
+  if (pwaClose) pwaClose.setAttribute('aria-label', t('pwa_close_aria', undefined, code));
+  const pwaBar = document.getElementById('pwa-bar');
+  if (pwaBar) pwaBar.setAttribute('aria-label', t('pwa_t', undefined, code));
 }

@@ -1,45 +1,29 @@
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="sp" viewBox="0 0 24 24"><path d="M12 2c.6 5.4 4.6 9.4 10 10-5.4.6-9.4 4.6-10 10-.6-5.4-4.6-9.4-10-10 5.4-.6 9.4-4.6 10-10z"/></symbol>
-</svg>
-
-<!-- 1) شاشة البداية (ألوان مطفية دافئة ودخول فوري من غير انتظار) -->
+<!-- 1) شاشة البداية — متطابقة نصياً ولونياً مع التهيئة الأولى لمنع أي وميض عند التحديث -->
 <section id="intro" class="screen">
-  <span class="intro-deco d1"></span>
-  <span class="intro-deco d2"></span>
-  <span class="intro-deco d3"></span>
-  <span class="intro-deco d4"></span>
+  <div class="intro-aura" aria-hidden="true"></div>
   <div class="intro-top-bar">
     <button class="lang-quick-pill" id="intro-lang-btn" type="button" data-a="pickLangPopup">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="3.8" ry="9"/><path d="M3.4 9h17.2M3.4 15h17.2"/></svg>
       <span id="intro-lang-lbl">العربية</span>
     </button>
   </div>
   <div class="hero">
-    <div class="palette-dots" aria-hidden="true">
-      <i style="background:var(--coral)"></i>
-      <i style="background:var(--lav)"></i>
-      <i style="background:var(--mint)"></i>
-      <i style="background:var(--sun)"></i>
-      <i style="background:var(--sky)"></i>
-      <i style="background:var(--peach)"></i>
-    </div>
-    <div class="logo-box" id="intro-logo"><svg width="40" height="40" viewBox="0 0 24 24" fill="var(--ink)"><use href="#sp"/></svg></div>
+    <div class="logo-box" id="intro-logo"></div>
     <h1>أهلاً بيك في <span>وصلة</span></h1>
-    <p class="lead">محتاج صنايعي شاطر؟ عربية تنقل عفشك؟ مدرّس لولادك؟ نزّل طلبك في ثواني وهيوصل لأقرب ناس بتفهم في الشغلانة، ولو إنت صاحب صنعة أو خدمة قدّم عروضك واشتغل على طول.</p>
+    <p class="lead">محتاج صنايعي شاطر؟ عربية تنقل عفشك؟ مصمم أو مبرمج لمشروعك؟ انشر طلبك في ثواني وهيوصل لأقرب ناس بتفهم في الشغلانة، ولو إنت صاحب صنعة أو خدمة قدّم عروضك واشتغل على طول.</p>
     <div class="intro-pills">
       <span class="intro-pill">نقل وعفش</span>
       <span class="intro-pill">صيانة وصنايعية</span>
-      <span class="intro-pill">دروس وتعليم</span>
+      <span class="intro-pill">مشروعات رقمية</span>
       <span class="intro-pill">شركات وتوريدات</span>
     </div>
     <div class="ctas">
       <button class="btn coral cta" id="enter" type="button">ادخل اتفرج ع الموقع</button>
       <button class="btn white cta" id="intro-google" type="button">
-        <svg width="22" height="22" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
+        <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
         سجّل بحساب جوجل
       </button>
     </div>
-    <p class="hint">تصفح براحتك من غير تعقيد، والتسجيل بجوجل مبياخدش ثواني.</p>
   </div>
 </section>
 
@@ -52,7 +36,7 @@
       <span class="stp">خطوة 1 من 2</span>
     </div>
     <div class="gbig">
-      <svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
     </div>
     <h2 style="text-align:center">كمّل بحساب جوجل بتاعك</h2>
     <p class="sub" style="text-align:center">اختار حسابك وهتدخل على طول تكمّل بياناتك الأساسية وتبدأ.</p>
@@ -72,7 +56,7 @@
       <button class="btn sq bkb" id="s1-back" type="button" aria-label="رجوع"></button>
       <b class="atitle">كمّل تسجيل حسابك</b>
       <button class="lang-quick-pill" id="s1-lang-btn" type="button" data-a="pickLangPopup">
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="3.8" ry="9"/><path d="M3.4 9h17.2M3.4 15h17.2"/></svg>
         <span id="s1-lang-lbl">العربية</span>
       </button>
       <span class="stp" id="s1-stp">1 / 3</span>
@@ -108,7 +92,7 @@
             <span class="ph-cc-flag" id="ph-cc-flag">🇪🇬</span>
             <b class="ph-cc-dial ltr" id="ph-cc-dial">+20</b>
             <span class="ph-cc-name" id="ph-cc-name">EG</span>
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6.5 9.5 5.5 5.5 5.5-5.5"/></svg>
           </button>
           <input id="ph" class="ltr ph-intl-input" type="tel" inputmode="tel" placeholder="1012345678" autocomplete="tel-national">
         </div>
@@ -154,12 +138,13 @@
 <!-- 4) الموقع الرئيسي -->
 <section id="app" class="screen">
   <div class="shell" id="shell">
+    <div class="wm-drawer-scrim" id="wm-drawer-scrim" data-a="closeDrawer"></div>
     <nav class="tabs" id="tabs" aria-label="التنقل السفلي"></nav>
-    <aside class="side" id="side">
+    <aside class="side wm-drawer" id="side" aria-label="القائمة الجانبية">
       <div class="brand"><b id="side-logo"></b>وصلة</div>
       <div class="search">
-        <input id="q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="sentences" spellcheck="true" data-lpignore="true" data-form-type="other" placeholder="دوّر في القايمة..." aria-label="بحث في القائمة">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="sentences" spellcheck="true" data-lpignore="true" data-form-type="other" placeholder="بحث..." aria-label="بحث في القائمة">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.8"/><path d="m16.4 16.4 4.1 4.1"/></svg>
       </div>
       <nav class="nav" id="nav"></nav>
       <div class="me">
@@ -169,28 +154,79 @@
       </div>
     </aside>
     <main class="main">
-      <header class="top">
-        <button class="btn sq" id="bk" style="display:none" type="button" aria-label="رجوع"></button>
-        <button class="btn tg" id="tg" type="button" aria-label="إظهار أو إخفاء القائمة الجانبية">
-          <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h11M4 17h14"/></svg>
-        </button>
-        <h3 id="ttl">الرئيسية</h3>
-        <div id="top-extra" class="top-extra" style="display:none"></div>
-        <button class="btn sm coral top-nw" data-a="nw" type="button"></button>
+      <header class="top wm-header">
+        <div class="wm-header-inner">
+          <button class="btn sq" id="bk" style="display:none" type="button" aria-label="رجوع"></button>
+          <button class="btn tg wm-ico-btn" id="tg" type="button" aria-label="القائمة">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" aria-hidden="true"><path d="M4.5 7h15M4.5 12h10.5M4.5 17h13"/></svg>
+          </button>
+          <button class="wm-brand-btn" type="button" data-a="tab" data-n="الرئيسية" aria-label="وصلة الرئيسية">
+            <span class="wm-brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9.6 14.4 14.4 9.6"/><path d="M13.2 7.2l1.6-1.6a3.9 3.9 0 0 1 5.5 5.5l-1.6 1.6"/><path d="M10.8 16.8l-1.6 1.6a3.9 3.9 0 0 1-5.5-5.5l1.6-1.6"/></svg>
+            </span>
+            <span>وصلة</span>
+          </button>
+          <h3 id="ttl" class="wm-ttl-ctx" style="display:none">الرئيسية</h3>
+          <div id="top-extra" class="top-extra" style="display:none"></div>
+
+          <div class="wm-hdr-search" id="wm-hdr-search-wrap">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" aria-hidden="true" class="wm-hdr-search-ic"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m16.1 16.1 4.2 4.2"/></svg>
+            <input id="wm-hdr-q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" data-lpignore="true" data-form-type="other" placeholder="ابحث عن خدمة" aria-label="البحث عن خدمة">
+            <button class="wm-hdr-loc" type="button" data-a="pick" data-k="fl" aria-label="تحديد الموقع">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.8s6.6-5.2 6.6-10.3a6.6 6.6 0 1 0-13.2 0C5.4 15.6 12 20.8 12 20.8Z"/><circle cx="12" cy="10.3" r="2.2"/></svg>
+              <span id="wm-hdr-loc-lbl">كل المناطق</span>
+            </button>
+            <button class="wm-hdr-mic" id="wm-hdr-mic" type="button" data-a="hdrVoice" aria-label="بحث صوتي">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" aria-hidden="true"><rect x="9.2" y="3.2" width="5.6" height="10.4" rx="2.8"/><path d="M5.8 11.4a6.2 6.2 0 0 0 12.4 0M12 17.6v3M9 20.6h6"/></svg>
+            </button>
+            <div id="wm-auto-panel" class="wm-auto-panel" style="display:none"></div>
+          </div>
+
+          <div class="wm-hdr-actions">
+            <button class="wm-ico-btn wm-tablet-up" type="button" data-a="tab" data-n="الرسائل" aria-label="الرسائل" title="الرسائل">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" aria-hidden="true"><path d="M16.2 4.8a5.8 5.8 0 0 1 4.8 5.7v2.3a4 4 0 0 1-1.9 3.4l.7 3.1-3.1-1.3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".36"/><path d="M7.6 6.2h7.6A4.2 4.2 0 0 1 19.4 10.4v3.4a4.2 4.2 0 0 1-4.2 4.2H9.3L4.9 20.8a.8.8 0 0 1-1.2-.7v-2.7A4.2 4.2 0 0 1 3.4 14v-3.6A4.2 4.2 0 0 1 7.6 6.2Z" fill="currentColor" fill-opacity=".08" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/><circle cx="8.8" cy="12.2" r="1.15" fill="currentColor"/><circle cx="11.4" cy="12.2" r="1.15" fill="currentColor"/><circle cx="14" cy="12.2" r="1.15" fill="currentColor"/></svg>
+              <em class="wm-dot-badge wm-nums" id="wm-msg-bdg" style="display:none"></em>
+            </button>
+            <button class="wm-ico-btn" type="button" data-a="tab" data-n="الإشعارات" aria-label="الإشعارات" title="الإشعارات">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" aria-hidden="true"><path d="M6.8 10.4a5.2 5.2 0 1 1 10.4 0c0 3.3 1.2 4.8 2 5.8a1 1 0 0 1-.78 1.6H5.58a1 1 0 0 1-.78-1.6c.8-1 2-2.5 2-5.8Z" fill="currentColor" fill-opacity=".08" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/><path d="M9.8 18.4a2.3 2.3 0 0 0 4.4 0" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><path d="M12 3.2v1.9" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>
+              <em class="wm-dot-badge wm-nums" id="wm-notif-bdg" style="display:none"></em>
+            </button>
+            <button class="wm-ico-btn wm-desktop-only" type="button" data-a="tab" data-n="حسابي" aria-label="حسابي" title="حسابي">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6" fill="currentColor" fill-opacity=".08" stroke="currentColor" stroke-width="1.75"/><path d="M5 19.6a7 7 0 0 1 14 0" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>
+            </button>
+            <button class="btn sm coral top-nw wm-tablet-up" data-a="nw" type="button">+ طلب جديد</button>
+          </div>
+        </div>
+        <nav class="wm-subnav" id="wm-subnav" aria-label="روابط التنقل الرئيسية">
+          <div class="wm-subnav-inner" id="wm-subnav-inner"></div>
+        </nav>
       </header>
       <div id="view" class="view on"></div>
     </main>
   </div>
 </section>
 
-<div class="pwa-bar" id="pwa-bar" role="region" aria-label="تثبيت تطبيق وصلة" aria-hidden="true">
-  <img class="pwa-ic" src="./assets/icon-192.png" width="38" height="38" alt="أيقونة وصلة">
-  <div class="pwa-tx">
-    <b>ثبّت تطبيق وصلة</b>
-    <small>نزّله كـ تطبيق على جهازك</small>
+<!-- واجهة المرحلة الأولى: الهاتف فقط -->
+<section id="mobile-only-gate" class="mobile-only-gate" aria-labelledby="mobile-only-title">
+  <div class="mobile-only-card">
+    <div class="mobile-only-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="6.2" y="2.8" width="11.6" height="18.4" rx="2.8"/>
+        <path d="M10.4 5.6h3.2" opacity=".65"/>
+        <circle cx="12" cy="17.8" r="1" fill="currentColor" stroke="none"/>
+      </svg>
+    </div>
+    <span class="mobile-only-kicker">وصلة · Mobile first</span>
+    <h1 id="mobile-only-title">لا يعمل هنا</h1>
+    <p id="mobile-only-copy">افتح وصلة من هاتف محمول لتجربة الواجهة الحالية.<br><span>Mobile only — open Wasla on your phone.</span></p>
+    <button class="mobile-only-lang" type="button" data-a="pickLangPopup" aria-label="اختيار اللغة">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="3.8" ry="9"/><path d="M3.4 9h17.2M3.4 15h17.2"/></svg>
+      <span id="mobile-only-lang-label">العربية</span>
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6.5 9.5 5.5 5.5 5.5-5.5"/></svg>
+    </button>
   </div>
-  <button class="btn sm mint pwa-go" id="pwa-install-btn" type="button">تثبيت</button>
-  <button class="pwa-x" id="pwa-close-btn" type="button" aria-label="إخفاء"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
-</div>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</section>
 
+
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>

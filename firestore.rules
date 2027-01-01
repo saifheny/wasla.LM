@@ -64,6 +64,11 @@ service cloud.firestore {
           == resData.get('photos', {}).get(otherUid, '__none__');
     }
 
+    function chatOpenForMessages(convData) {
+      let blockedBy = convData.get('blockedBy', []);
+      return blockedBy is list && blockedBy.size() == 0;
+    }
+
     // ملف المستخدم (خاص ومحمى بالكامل)
     match /users/{uid} {
       allow read: if owner(uid) || isAdmin();
@@ -134,7 +139,7 @@ service cloud.firestore {
         && request.resource.data.description is string
         && request.resource.data.description.size() >= 3
         && request.resource.data.description.size() <= 2500
-        && optList(request.resource.data, 'imgs', 3)
+        && optList(request.resource.data, 'imgs', 5)
         && request.resource.data.category is int
         && request.resource.data.category >= 0
         && request.resource.data.category <= 5;
@@ -151,7 +156,7 @@ service cloud.firestore {
                 && request.resource.data.description.size() >= 3
                 && request.resource.data.description.size() <= 2500))
         && optStr(request.resource.data, 'budget', 60)
-        && optList(request.resource.data, 'imgs', 3))
+        && optList(request.resource.data, 'imgs', 5))
         || (signedIn()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['providerDone', 'updatedAt'])
           && request.resource.data.providerDone == true
@@ -209,10 +214,10 @@ service cloud.firestore {
         && request.auth.uid in resource.data.participants
         && request.resource.data.participants == resource.data.participants
         && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['names', 'photos', 'lastText', 'lastTime', 'lastSender', 'seenCount', 'seenSig', 'updatedAt', 'blockedBy', 'archivedBy', 'clearedAt', 'pinnedBy', 'pinnedMsg'])
+            .hasOnly(['names', 'photos', 'lastText', 'lastTime', 'lastSender', 'seenCount', 'seenSig', 'updatedAt', 'blockedBy', 'archivedBy', 'clearedAt', 'pinnedBy', 'pinnedMsg', 'chatPinnedBy'])
         && (
           !request.resource.data.diff(resource.data).affectedKeys().hasAny(['lastSender'])
-          || request.resource.data.lastSender == request.auth.uid
+          || (request.resource.data.lastSender == request.auth.uid && chatOpenForMessages(resource.data))
         )
         && optStr(request.resource.data, 'lastText', 2000)
         && otherPartyProtected(resource.data, request.resource.data);
@@ -223,6 +228,7 @@ service cloud.firestore {
         allow create: if signedIn()
           && request.resource.data.senderId == request.auth.uid
           && request.auth.uid in get(/databases/$(db)/documents/conversations/$(cid)).data.participants
+          && chatOpenForMessages(get(/databases/$(db)/documents/conversations/$(cid)).data)
           && optStr(request.resource.data, 'text', 2000)
           && optStr(request.resource.data, 'img', 350000)
           && optList(request.resource.data, 'imgs', 3)

@@ -1,5 +1,30 @@
 import { esc, cleanInput, safeImgUrl, SecureStore, RateGuard } from '../security/shield';
 import { mountVerifiedReviewSection, unmountVerifiedReviewSection } from '../components/VerifiedReviewSection';
+import { initLmAiChat, reviewMarketplaceContent } from '../components/LmAiChat';
+import { LOCATIONS_GEO, GOV_COORDS, CITY_COORDS, resolveLocationCoords } from '../config/locationsConfig';
+import { QUICK_REPLY_PRESETS } from '../config/synonymsConfig';
+import { parseQueryIntent, runSmartSearch, normalizeArabic } from '../lib/smart/smartSearch';
+import {
+  haversineKm,
+  bayesianRating,
+  computePlatformMeanRating,
+  computeProviderMatchScore,
+  sortOffersByPrice,
+  estimateEtaMinutes,
+} from '../lib/smart/matchingEngine';
+import { fromFirestoreStatus } from '../lib/smart/orderStateMachine';
+import { analyzeOrderDescription } from '../lib/smart/aiAssistantAdapter';
+import {
+  renderSmartMap,
+  destroySmartMap,
+  destroyAllSmartMaps,
+  updateSmartMapRadius,
+  type MapMarkerItem,
+} from '../components/SmartMap';
+import {
+  renderOrderStepper,
+  formatOrderCode,
+} from '../services/marketplaceService';
 import {
   GLOBAL_COUNTRIES, IntlCountry, getCountryByCc, ccToFlag,
   localizedCountryName as localizedCountryNameFromData, detectDefaultCountry,
@@ -62,6 +87,16 @@ const SVT = () => firebase.firestore.FieldValue.serverTimestamp();
 const $ = (s: string): any => document.querySelector(s);
 const $$ = (s: string): any[] => Array.from(document.querySelectorAll(s));
 const store = SecureStore;
+initLmAiChat({ getUser: () => auth?.currentUser, getLanguage: () => curLang() });
+
+async function checkMarketplaceContent(text: string, images: string[] = []) {
+  const result = await reviewMarketplaceContent(text, images);
+  if (result === 'allowed') return true;
+  toast(result === 'rejected'
+    ? 'المحتوى يحتاج تعديل قبل الإرسال أو النشر.'
+    : 'مراجعة المحتوى غير متاحة حاليًا. حاول تاني بعد شوية.');
+  return false;
+}
 
 let _toastTimer: any = null;
 function toast(msg: string) {
@@ -70,7 +105,7 @@ function toast(msg: string) {
   e.textContent = tf(msg);
   e.classList.add('on');
   clearTimeout(_toastTimer);
-  _toastTimer = setTimeout(() => e.classList.remove('on'), 3100);
+  _toastTimer = setTimeout(() => e.classList.remove('on'), 2600);
 }
 function hideToast() {
   clearTimeout(_toastTimer);
@@ -78,110 +113,130 @@ function hideToast() {
   if (e) e.classList.remove('on');
 }
 
-/* ====== الواجهة الأساسية فقط (تنظيف أي إعدادات ثيم قديمة) ====== */
-try { localStorage.removeItem('wasla_theme_2026'); } catch {}
+/* ====== المظهر الموحّد (تنظيف أي بقايا ثيم قديم) ====== */
+try { localStorage.removeItem('wasla_theme_2026'); localStorage.removeItem('wasla_polarity_v2'); } catch {}
 document.body.classList.remove('theme-dark', 'theme-glass');
 
-/* ====== الأيقونات والرسومات المتجهة ====== */
-const ICO = {
-  home: '<path d="M40 112l88-74 88 74v94a18 18 0 0 1-18 18H58a18 18 0 0 1-18-18z" fill="none" stroke="currentColor" stroke-width="19" stroke-linejoin="round"/><path d="M100 224v-66a14 14 0 0 1 14-14h28a14 14 0 0 1 14 14v66" fill="none" stroke="currentColor" stroke-width="19" stroke-linecap="round"/>',
-  near: '<circle cx="128" cy="128" r="76" fill="none" stroke="currentColor" stroke-width="19"/><circle cx="128" cy="128" r="24" fill="none" stroke="currentColor" stroke-width="19"/><path d="M128 28v24M128 204v24M28 128h24M204 128h24" fill="none" stroke="currentColor" stroke-width="19" stroke-linecap="round"/>',
-  list: '<rect x="46" y="42" width="164" height="176" rx="24" fill="none" stroke="currentColor" stroke-width="19"/><path d="M90 30h76a14 14 0 0 1 14 14v12a10 10 0 0 1-10 10H86a10 10 0 0 1-10-10V44a14 14 0 0 1 14-14z" fill="var(--paper, #fff)" stroke="currentColor" stroke-width="18"/><path d="M88 112h80M88 152h60" fill="none" stroke="currentColor" stroke-width="19" stroke-linecap="round"/>',
-  star: '<path d="M128 32l28 58 64 9-46 45 11 64-57-30-57 30 11-64-46-45 64-9z" fill="none" stroke="currentColor" stroke-width="19" stroke-linejoin="round"/>',
-  mail: '<path d="M44 190c-9-17-14-36-14-58 0-54 44-96 98-96s98 42 98 96-44 96-98 96c-17 0-33-4-47-12l-43 14 12-40z" fill="none" stroke="currentColor" stroke-width="19" stroke-linejoin="round"/><circle cx="94" cy="132" r="10"/><circle cx="128" cy="132" r="10"/><circle cx="162" cy="132" r="10"/>',
-  bell: '<path d="M60 112a68 68 0 0 1 136 0c0 38 14 58 20 68a10 10 0 0 1-8 16H48a10 10 0 0 1-8-16c6-10 20-30 20-68z" fill="none" stroke="currentColor" stroke-width="19" stroke-linejoin="round"/><path d="M104 198a24 24 0 0 0 48 0" fill="none" stroke="currentColor" stroke-width="19" stroke-linecap="round"/>',
-  bellring: '<path d="M64 114a64 64 0 0 1 128 0c0 36 14 56 20 66a10 10 0 0 1-8 16H52a10 10 0 0 1-8-16c6-10 20-30 20-66z" fill="none" stroke="currentColor" stroke-width="19" stroke-linejoin="round"/><path d="M104 198a24 24 0 0 0 48 0M42 74a88 88 0 0 1 28-36M214 74a88 88 0 0 0-28-36" fill="none" stroke="currentColor" stroke-width="18" stroke-linecap="round"/>',
-  user: '<circle cx="128" cy="88" r="38" fill="none" stroke="currentColor" stroke-width="19"/><path d="M52 212a76 76 0 0 1 152 0" fill="none" stroke="currentColor" stroke-width="19" stroke-linecap="round"/>',
-  truck: '<path d="M255.42,117l-14-35A15.93,15.93,0,0,0,226.58,72H192V64a8,8,0,0,0-8-8H32A16,16,0,0,0,16,72V184a16,16,0,0,0,16,16H49a32,32,0,0,0,62,0h50a32,32,0,0,0,62,0h17a16,16,0,0,0,16-16V120A7.94,7.94,0,0,0,255.42,117ZM192,88h34.58l9.6,24H192ZM32,72H176v64H32ZM80,208a16,16,0,1,1,16-16A16,16,0,0,1,80,208Zm81-24H111a32,32,0,0,0-62,0H32V152H176v12.31A32.11,32.11,0,0,0,161,184Zm31,24a16,16,0,1,1,16-16A16,16,0,0,1,192,208Zm48-24H223a32.06,32.06,0,0,0-31-24V128h48Z"/>',
-  wrench: '<path d="M226.76,69a8,8,0,0,0-12.84-2.88l-40.3,37.19-17.23-3.7-3.7-17.23,37.19-40.3A8,8,0,0,0,187,29.24,72,72,0,0,0,88,96,72.34,72.34,0,0,0,94,124.94L33.79,177c-.15.12-.29.26-.43.39a32,32,0,0,0,45.26,45.26c.13-.13.27-.28.39-.42L131.06,162A72,72,0,0,0,232,96,71.56,71.56,0,0,0,226.76,69ZM160,152a56.14,56.14,0,0,1-27.07-7,8,8,0,0,0-9.92,1.77L67.11,211.51a16,16,0,0,1-22.62-22.62L109.18,133a8,8,0,0,0,1.77-9.93,56,56,0,0,1,58.36-82.31l-31.2,33.81a8,8,0,0,0-1.94,7.1L141.83,108a8,8,0,0,0,6.14,6.14l26.35,5.66a8,8,0,0,0,7.1-1.94l33.81-31.2A56.06,56.06,0,0,1,160,152Z"/>',
-  book: '<path d="M232,48H160a40,40,0,0,0-32,16A40,40,0,0,0,96,48H24a8,8,0,0,0-8,8V200a8,8,0,0,0,8,8H96a24,24,0,0,1,24,24,8,8,0,0,0,16,0,24,24,0,0,1,24-24h72a8,8,0,0,0,8-8V56A8,8,0,0,0,232,48ZM96,192H32V64H96a24,24,0,0,1,24,24V200A39.81,39.81,0,0,0,96,192Zm128,0H160a39.81,39.81,0,0,0-24,8V88a24,24,0,0,1,24-24h64ZM160,88h40a8,8,0,0,1,0,16H160a8,8,0,0,1,0-16Zm48,40a8,8,0,0,1-8,8H160a8,8,0,0,1,0-16h40A8,8,0,0,1,208,128Zm0,32a8,8,0,0,1-8,8H160a8,8,0,0,1,0-16h40A8,8,0,0,1,208,160Z"/>',
-  cart: '<path d="M230.14,58.87A8,8,0,0,0,224,56H62.68L56.6,22.57A8,8,0,0,0,48.73,16H24a8,8,0,0,0,0,16h18L67.56,172.29a24,24,0,0,0,5.33,11.27,28,28,0,1,0,44.4,8.44h45.42A27.75,27.75,0,0,0,160,204a28,28,0,1,0,28-28H91.17a8,8,0,0,1-7.87-6.57L80.13,152h116a24,24,0,0,0,23.61-19.71l12.16-66.86A8,8,0,0,0,230.14,58.87ZM104,204a12,12,0,1,1-12-12A12,12,0,0,1,104,204Zm96,0a12,12,0,1,1-12-12A12,12,0,0,1,200,204Zm4-74.57A8,8,0,0,1,196.1,136H77.22L65.59,72H214.41Z"/>',
-  building: '<path d="M240,208H224V96a16,16,0,0,0-16-16H144V32a16,16,0,0,0-24.88-13.32L39.12,72A16,16,0,0,0,32,85.34V208H16a8,8,0,0,0,0,16H240a8,8,0,0,0,0-16ZM208,96V208H144V96ZM48,85.34,128,32V208H48ZM112,112v16a8,8,0,0,1-16,0V112a8,8,0,1,1,16,0Zm-32,0v16a8,8,0,0,1-16,0V112a8,8,0,1,1,16,0Zm0,56v16a8,8,0,0,1-16,0V168a8,8,0,0,1,16,0Zm32,0v16a8,8,0,0,1-16,0V168a8,8,0,0,1,16,0Z"/>',
-  box: '<path d="M223.68,66.15,135.68,18a15.88,15.88,0,0,0-15.36,0l-88,48.17a16,16,0,0,0-8.32,14v95.64a16,16,0,0,0,8.32,14l88,48.17a15.88,15.88,0,0,0,15.36,0l88-48.17a16,16,0,0,0,8.32-14V80.18A16,16,0,0,0,223.68,66.15ZM128,32l80.34,44-29.77,16.3-80.35-44ZM128,120,47.66,76l33.9-18.56,80.34,44ZM40,90l80,43.78v85.79L40,175.82Zm176,85.78h0l-80,43.79V133.82l32-17.51V152a8,8,0,0,0,16,0V107.55L216,90v85.77Z"/>',
-  check: '<circle cx="128" cy="128" r="94" fill="none" stroke="currentColor" stroke-width="19"/><path d="M88 130l28 28 54-56" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>',
-  seal: '<path d="M225.86,102.82c-3.77-3.94-7.67-8-9.14-11.57-1.36-3.27-1.44-8.69-1.52-13.94-.15-9.76-.31-20.82-8-28.51s-18.75-7.85-28.51-8c-5.25-.08-10.67-.16-13.94-1.52-3.56-1.47-7.63-5.37-11.57-9.14C146.28,23.51,138.44,16,128,16s-18.27,7.51-25.18,14.14c-3.94,3.77-8,7.67-11.57,9.14C88,40.64,82.56,40.72,77.31,40.8c-9.76.15-20.82.31-28.51,8S41,67.55,40.8,77.31c-.08,5.25-.16,10.67-1.52,13.94-1.47,3.56-5.37,7.63-9.14,11.57C23.51,109.72,16,117.56,16,128s7.51,18.27,14.14,25.18c3.77,3.94,7.67,8,9.14,11.57,1.36,3.27,1.44,8.69,1.52,13.94.15,9.76.31,20.82,8,28.51s18.75,7.85,28.51,8c5.25.08,10.67.16,13.94,1.52,3.56,1.47,7.63,5.37,11.57,9.14C109.72,232.49,117.56,240,128,240s18.27-7.51,25.18-14.14c3.94-3.77,8-7.67,11.57-9.14,3.27-1.36,8.69-1.44,13.94-1.52,9.76-.15,20.82-.31,28.51-8s7.85-18.75,8-28.51c.08-5.25.16-10.67,1.52-13.94,1.47-3.56,5.37-7.63,9.14-11.57C232.49,146.28,240,138.44,240,128S232.49,109.73,225.86,102.82ZM173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34Z"/>',
-  money: '<circle cx="128" cy="128" r="94" fill="none" stroke="currentColor" stroke-width="19"/><path d="M128 74v108M152 98a24 24 0 0 0-48 0c0 24 48 16 48 44a24 24 0 0 1-48 0" fill="none" stroke="currentColor" stroke-width="19" stroke-linecap="round"/>',
-  phone: '<path d="M222.37,158.46l-47.11-21.11-.13-.06a16,16,0,0,0-15.17,1.4,8.12,8.12,0,0,0-.75.56L134.87,160c-15.42-7.49-31.34-23.29-38.83-38.51l20.78-24.71c.2-.25.39-.5.57-.77a16,16,0,0,0,1.32-15.06l0-.12L97.54,33.64a16,16,0,0,0-16.62-9.52A56.26,56.26,0,0,0,32,80c0,79.4,64.6,144,144,144a56.26,56.26,0,0,0,55.88-48.92A16,16,0,0,0,222.37,158.46Z"/>',
-  plus: '<path d="M128 52v152M52 128h152" fill="none" stroke="currentColor" stroke-width="22" stroke-linecap="round"/>',
-  back: '<path d="M204 128H54M112 70L54 128l58 58" fill="none" stroke="currentColor" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>',
-  chev: '<path d="M154 58l-68 70 68 70" fill="none" stroke="currentColor" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>',
-  out: '<path d="M112 44H62a20 20 0 0 0-20 20v128a20 20 0 0 0 20 20h50M162 84l48 44-48 44M210 128H98" fill="none" stroke="currentColor" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>',
-  sparkle: '<path d="M197.58,129.06,146,110l-19-51.62a15.92,15.92,0,0,0-29.88,0L78,110l-51.62,19a15.92,15.92,0,0,0,0,29.88L78,178l19,51.62a15.92,15.92,0,0,0,29.88,0L146,178l51.62-19a15.92,15.92,0,0,0,0-29.88ZM137,164.22a8,8,0,0,0-4.74,4.74L112,223.85,91.78,169A8,8,0,0,0,87,164.22L32.15,144,87,123.78A8,8,0,0,0,91.78,119L112,64.15,132.22,119a8,8,0,0,0,4.74,4.74L191.85,144Z"/>',
-  more: '<circle cx="128" cy="128" r="94" fill="none" stroke="currentColor" stroke-width="19"/><circle cx="88" cy="128" r="13"/><circle cx="128" cy="128" r="13"/><circle cx="168" cy="128" r="13"/>',
-  pin: '<path d="M128 28a74 74 0 0 0-74 74c0 54 74 126 74 126s74-72 74-126a74 74 0 0 0-74-74z" fill="currentColor"/><circle cx="128" cy="100" r="24" fill="#fff"/>',
-  camera: '<path d="M36 88a24 24 0 0 1 24-24h20l14-22a12 12 0 0 1 10-6h48a12 12 0 0 1 10 6l14 22h20a24 24 0 0 1 24 24v100a24 24 0 0 1-24 24H60a24 24 0 0 1-24-24z" fill="none" stroke="currentColor" stroke-width="19" stroke-linejoin="round"/><circle cx="128" cy="136" r="34" fill="none" stroke="currentColor" stroke-width="19"/>',
-  image: '<rect x="34" y="44" width="188" height="168" rx="26" fill="none" stroke="currentColor" stroke-width="19"/><circle cx="92" cy="96" r="15"/><path d="M40 180l50-50a14 14 0 0 1 20 0l28 28 22-22a14 14 0 0 1 20 0l36 36" fill="none" stroke="currentColor" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>',
-  lock: '<rect x="44" y="106" width="168" height="114" rx="26" fill="none" stroke="currentColor" stroke-width="19"/><path d="M84 106V78a44 44 0 0 1 88 0v28" fill="none" stroke="currentColor" stroke-width="19" stroke-linecap="round"/><circle cx="128" cy="162" r="13"/>',
-  play: '<path d="M86 58l114 70-114 70z" fill="currentColor" stroke="currentColor" stroke-width="16" stroke-linejoin="round"/>',
-  pause: '<rect x="68" y="54" width="40" height="148" rx="14"/><rect x="148" y="54" width="40" height="148" rx="14"/>',
-  dotsV: '<circle cx="128" cy="56" r="16"/><circle cx="128" cy="128" r="16"/><circle cx="128" cy="200" r="16"/>',
+/* ====== نظام الأيقونات الهندسية الحديثة 2027 (Precision Optical · Dual-Tone Active) ====== */
+const MSG_ICON_SVG = '<path d="M16.2 4.8a5.8 5.8 0 0 1 4.8 5.7v2.3a4 4 0 0 1-1.9 3.4l.7 3.1-3.1-1.3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".36"/><path d="M7.6 6.2h7.6A4.2 4.2 0 0 1 19.4 10.4v3.4a4.2 4.2 0 0 1-4.2 4.2H9.3L4.9 20.8a.8.8 0 0 1-1.2-.7v-2.7A4.2 4.2 0 0 1 3.4 14v-3.6A4.2 4.2 0 0 1 7.6 6.2Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/><circle cx="8.8" cy="12.2" r="1.1" fill="currentColor"/><circle cx="11.4" cy="12.2" r="1.1" fill="currentColor"/><circle cx="14" cy="12.2" r="1.1" fill="currentColor"/>';
+const MSG_ICON_FILLED_SVG = '<path d="M16.2 4.8a5.8 5.8 0 0 1 4.8 5.7v2.3a4 4 0 0 1-1.9 3.4l.7 3.1-3.1-1.3" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" opacity=".42"/><path d="M7.6 6.2h7.6A4.2 4.2 0 0 1 19.4 10.4v3.4a4.2 4.2 0 0 1-4.2 4.2H9.3L4.9 20.8a.8.8 0 0 1-1.2-.7v-2.7A4.2 4.2 0 0 1 3.4 14v-3.6A4.2 4.2 0 0 1 7.6 6.2Z" fill="currentColor" fill-opacity=".22" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><circle cx="8.8" cy="12.2" r="1.2" fill="currentColor"/><circle cx="11.4" cy="12.2" r="1.2" fill="currentColor"/><circle cx="14" cy="12.2" r="1.2" fill="currentColor"/>';
 
-  block: '<circle cx="128" cy="128" r="94" fill="none" stroke="currentColor" stroke-width="19"/><path d="M62 62l132 132" fill="none" stroke="currentColor" stroke-width="19" stroke-linecap="round"/>',
-  archive: '<rect x="30" y="46" width="196" height="44" rx="12" fill="none" stroke="currentColor" stroke-width="19"/><path d="M48 90v102a18 18 0 0 0 18 18h124a18 18 0 0 0 18-18V90M104 134h48" fill="none" stroke="currentColor" stroke-width="19" stroke-linecap="round"/>',
-  reply: '<path d="M96 64L38 118l58 54M40 118h96a72 72 0 0 1 72 72" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>',
-  copy: '<rect x="88" y="88" width="124" height="124" rx="24" fill="none" stroke="currentColor" stroke-width="19"/><path d="M168 88V64a22 22 0 0 0-22-22H64a22 22 0 0 0-22 22v82a22 22 0 0 0 22 22h24" fill="none" stroke="currentColor" stroke-width="19" stroke-linecap="round"/>',
-  x: '<path d="M64 64l128 128M192 64L64 192" fill="none" stroke="currentColor" stroke-width="22" stroke-linecap="round"/>',
-  search: '<circle cx="114" cy="114" r="72" fill="none" stroke="currentColor" stroke-width="20"/><path d="M168 168l48 48" fill="none" stroke="currentColor" stroke-width="22" stroke-linecap="round"/>',
-  nav: '<path d="M214 42L40 108l72 30 30 72z" fill="none" stroke="currentColor" stroke-width="19" stroke-linejoin="round"/>',
-  trash: '<path d="M46 68h164M98 68V48a14 14 0 0 1 14-14h32a14 14 0 0 1 14 14v20M68 68l10 134a20 20 0 0 0 20 18h60a20 20 0 0 0 20-18l10-134M106 112v64M150 112v64" fill="none" stroke="currentColor" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>',
-  eyeOff: '<path d="M42 42l172 172M106 106a32 32 0 0 0 44 44M92 56a112 112 0 0 1 36-6c58 0 98 48 108 78-6 18-19 37-36 51M174 174c-14 9-30 14-46 14-58 0-98-48-108-78 6-18 19-37 36-51" fill="none" stroke="currentColor" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>',
-  edit: '<path d="M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z"/>',
-  checks: '<path d="M24 134l44 44 92-92M94 164l24 24 114-114" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>',
-  arrowup: '<path d="M128 214V46M58 114l70-70 70 70" fill="none" stroke="currentColor" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>',
-  clip: '<path d="M184 120l-60 60a32 32 0 0 1-45-45l78-78a22 22 0 0 1 31 31l-74 74a11 11 0 0 1-16-16l60-60" fill="none" stroke="currentColor" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>',
-  clock: '<circle cx="128" cy="128" r="96" fill="none" stroke="currentColor" stroke-width="18"/><path d="M128 72v58l38 22" fill="none" stroke="currentColor" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>',
-  bookmark: '<path d="M68 42h120a16 16 0 0 1 16 16v164l-76-44-76 44V58a16 16 0 0 1 16-16z" fill="none" stroke="currentColor" stroke-width="19" stroke-linejoin="round"/>',
-  share: '<circle cx="182" cy="58" r="26" fill="none" stroke="currentColor" stroke-width="19"/><circle cx="74" cy="128" r="26" fill="none" stroke="currentColor" stroke-width="19"/><circle cx="182" cy="198" r="26" fill="none" stroke="currentColor" stroke-width="19"/><path d="M97 114l62-42M97 142l62 42" fill="none" stroke="currentColor" stroke-width="19" stroke-linecap="round"/>',
-  ban: '<circle cx="128" cy="128" r="94" fill="none" stroke="currentColor" stroke-width="19"/><path d="M62 62l132 132" fill="none" stroke="currentColor" stroke-width="19" stroke-linecap="round"/>',
-  rocket: '<path d="M152,224a8,8,0,0,1-8,8H112a8,8,0,0,1,0-16h32A8,8,0,0,1,152,224ZM128,112a12,12,0,1,0-12-12A12,12,0,0,0,128,112Zm95.62,43.83-12.36,55.63a16,16,0,0,1-25.51,9.11L158.51,200h-61L70.25,220.57a16,16,0,0,1-25.51-9.11L32.38,155.83a16.09,16.09,0,0,1,3.32-13.71l28.56-34.26a123.07,123.07,0,0,1,8.57-36.67c12.9-32.34,36-52.63,45.37-59.85a16,16,0,0,1,19.6,0c9.34,7.22,32.47,27.51,45.37,59.85a123.07,123.07,0,0,1,8.57,36.67l28.56,34.26A16.09,16.09,0,0,1,223.62,155.83Z"/>',
-  crown: '<path d="M248,80a28,28,0,1,0-51.12,15.77l-26.79,33L146,73.4a28,28,0,1,0-36.06,0L85.91,128.74l-26.79-33a28,28,0,1,0-26.6,12L47,194.63A16,16,0,0,0,62.78,208H193.22A16,16,0,0,0,209,194.63l14.47-86.85A28,28,0,0,0,248,80Z"/>',
-  lightning: '<path d="M215.79,118.17a8,8,0,0,0-5-5.66L153.18,90.9l14.66-73.33a8,8,0,0,0-13.69-7l-112,120a8,8,0,0,0,3,13l57.63,21.61L88.16,238.43a8,8,0,0,0,13.69,7l112-120A8,8,0,0,0,215.79,118.17Z"/>',
-  smiley: '<path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm-48,84a12,12,0,1,1,12,12A12,12,0,0,1,80,108Zm96,0a12,12,0,1,1-12-12A12,12,0,0,1,176,108Zm-1.08,48c-10.29,17.79-27.39,28-46.92,28s-36.63-10.2-46.92-28a8,8,0,1,1,13.84-8c7.47,12.91,19.21,20,33.08,20s25.61-7.1,33.08-20a8,8,0,1,1,13.84,8Z"/>',
-  mic: '<rect x="92" y="34" width="72" height="114" rx="36" fill="none" stroke="currentColor" stroke-width="20"/><path d="M56 122a72 72 0 0 0 144 0M128 194v34M96 228h64" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round"/>',
-  voiceOrb: '<circle cx="128" cy="128" r="76" fill="currentColor" opacity=".16"/><rect x="98" y="48" width="60" height="94" rx="30" fill="none" stroke="currentColor" stroke-width="20"/><path d="M68 124a60 60 0 0 0 120 0M128 184v28" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round"/>',
-  imgPlus: '<rect x="28" y="44" width="172" height="164" rx="26" fill="none" stroke="currentColor" stroke-width="17"/><circle cx="84" cy="96" r="15"/><path d="M34 176l46-46a14 14 0 0 1 20 0l26 26 22-22a14 14 0 0 1 20 0l28 28" fill="none" stroke="currentColor" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/><circle cx="198" cy="62" r="34" fill="var(--sun)" stroke="currentColor" stroke-width="15"/><path d="M198 46v32M182 62h32" fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round"/>',
-  warn: '<path d="M236.8,188.09,149.35,36.22a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM222.93,203.8a8.5,8.5,0,0,1-7.48,4.2H40.55a8.5,8.5,0,0,1-7.48-4.2,7.59,7.59,0,0,1,0-7.72L120.52,44.21a8.75,8.75,0,0,1,15,0l87.45,151.87A7.59,7.59,0,0,1,222.93,203.8ZM120,144V104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,180Z"/>',
-  pinMsg: '<path d="M90 48h76l-10 56 32 32v14H68v-14l32-32z" fill="none" stroke="currentColor" stroke-width="19" stroke-linejoin="round"/><path d="M128 150v72" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round"/>',
-  settings: '<circle cx="128" cy="128" r="34" fill="none" stroke="currentColor" stroke-width="19"/><path d="M128 32v22M128 202v22M32 128h22M202 128h22M60 60l16 16M180 180l16 16M196 60l-16 16M76 180l-16 16" fill="none" stroke="currentColor" stroke-width="19" stroke-linecap="round"/>',
-  checkSq: '<rect x="38" y="38" width="180" height="180" rx="34" fill="none" stroke="currentColor" stroke-width="19"/><path d="M86 130l28 28 56-58" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>',
-  down: '<path d="M62 98l66 66 66-66" fill="none" stroke="currentColor" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>',
-  eye: '<path d="M26 128c22-44 60-68 102-68s80 24 102 68c-22 44-60 68-102 68s-80-24-102-68z" fill="none" stroke="currentColor" stroke-width="19" stroke-linejoin="round"/><circle cx="128" cy="128" r="30" fill="none" stroke="currentColor" stroke-width="19"/>',
-  download: '<path d="M128 42v116M82 114l46 46 46-46" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/><path d="M46 176v22a20 20 0 0 0 20 20h124a20 20 0 0 0 20-20v-22" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round"/>',
-  send: '<path d="M216 44L38 112l66 32 32 66zM104 144l112-100" fill="none" stroke="currentColor" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>',
-  wa: '<path d="M44 192c-8-16-12-34-12-56 0-56 44-100 98-100s98 44 98 100-44 100-98 100c-18 0-35-5-49-13l-43 13z" fill="none" stroke="currentColor" stroke-width="19" stroke-linejoin="round"/><path d="M98 94c4-6 10-7 15-1l8 11c4 5 3 11-2 15-4 4-4 8 3 16s12 9 16 4c4-5 10-5 15-1l11 9c6 5 5 11-1 15-12 8-34 2-56-20s-28-44-20-56z" fill="currentColor"/>',
-  tg: '<path d="M220 46L34 118l58 22 22 62 34-34 48 36z" fill="none" stroke="currentColor" stroke-width="18" stroke-linejoin="round"/><path d="M92 140l96-66" fill="none" stroke="currentColor" stroke-width="18" stroke-linecap="round"/>',
-  card: '<rect x="44" y="32" width="168" height="192" rx="28" fill="none" stroke="currentColor" stroke-width="19"/><circle cx="104" cy="96" r="22" fill="none" stroke="currentColor" stroke-width="18"/><path d="M68 182l38-38a14 14 0 0 1 20 0l22 22 14-14a14 14 0 0 1 20 0l14 14" fill="none" stroke="currentColor" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>',
-  shieldCheck: '<path d="M128 32l82 32v58c0 54-36 92-82 108-46-16-82-54-82-108V64z" fill="none" stroke="currentColor" stroke-width="19" stroke-linejoin="round"/><path d="M94 128l24 24 46-48" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>',
-  sliders: '<path d="M44 74h168M44 128h168M44 182h168" fill="none" stroke="currentColor" stroke-width="19" stroke-linecap="round"/><circle cx="94" cy="74" r="20" fill="var(--paper,#fff)" stroke="currentColor" stroke-width="18"/><circle cx="164" cy="128" r="20" fill="var(--paper,#fff)" stroke="currentColor" stroke-width="18"/><circle cx="108" cy="182" r="20" fill="var(--paper,#fff)" stroke="currentColor" stroke-width="18"/>',
-  gallery: '<rect x="52" y="54" width="166" height="148" rx="26" fill="none" stroke="currentColor" stroke-width="19"/><path d="M36 98v88a28 28 0 0 0 28 28h104" fill="none" stroke="currentColor" stroke-width="18" stroke-linecap="round"/><circle cx="106" cy="102" r="14"/><path d="M60 176l42-42a14 14 0 0 1 20 0l26 26 20-20a14 14 0 0 1 20 0l24 24" fill="none" stroke="currentColor" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>',
-  moon: '<path d="M204 148A84 84 0 0 1 108 52a84 84 0 1 0 96 96z" fill="none" stroke="currentColor" stroke-width="19" stroke-linejoin="round"/>',
-  sunMode: '<circle cx="128" cy="128" r="46" fill="none" stroke="currentColor" stroke-width="19"/><path d="M128 32v22M128 202v22M32 128h22M202 128h22M60 60l16 16M180 180l16 16M196 60l-16 16M76 180l-16 16" fill="none" stroke="currentColor" stroke-width="19" stroke-linecap="round"/>',
-  radar: '<circle cx="128" cy="128" r="92" fill="none" stroke="currentColor" stroke-width="18"/><circle cx="128" cy="128" r="54" fill="none" stroke="currentColor" stroke-width="16" stroke-dasharray="14 12"/><circle cx="128" cy="128" r="16"/><path d="M128 128l62-58" fill="none" stroke="currentColor" stroke-width="19" stroke-linecap="round"/>',
-  calc: '<rect x="52" y="34" width="152" height="188" rx="26" fill="none" stroke="currentColor" stroke-width="19"/><rect x="82" y="64" width="92" height="34" rx="10" fill="none" stroke="currentColor" stroke-width="16"/><circle cx="92" cy="134" r="10"/><circle cx="128" cy="134" r="10"/><circle cx="164" cy="134" r="10"/><circle cx="92" cy="174" r="10"/><circle cx="128" cy="174" r="10"/><circle cx="164" cy="174" r="10"/>',
-  link: '<path d="M104 152l48-48M140 76l20-20a38 38 0 0 1 54 54l-20 20M116 180l-20 20a38 38 0 0 1-54-54l20-20" fill="none" stroke="currentColor" stroke-width="19" stroke-linecap="round"/>',
-  deal: '<rect x="44" y="42" width="168" height="172" rx="26" fill="none" stroke="currentColor" stroke-width="19"/><path d="M84 96h88M84 134h62M84 172h42" fill="none" stroke="currentColor" stroke-width="18" stroke-linecap="round"/><circle cx="174" cy="164" r="24" fill="var(--mint)" stroke="currentColor" stroke-width="14"/>',
-  ext: '<path d="M148 52h56v56M204 52l-88 88M196 144v48a20 20 0 0 1-20 20H64a20 20 0 0 1-20-20V80a20 20 0 0 1 20-20h48" fill="none" stroke="currentColor" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>',
-  expand: '<path d="M148 44h64v64M212 44l-68 68M108 212H44v-64M44 212l68-68" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>',
-  compress: '<path d="M196 44l-56 56M140 52v48h48M60 212l56-56M116 204v-48H68" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>',
-  globe: '<circle cx="128" cy="128" r="94" fill="none" stroke="currentColor" stroke-width="19"/><ellipse cx="128" cy="128" rx="44" ry="94" fill="none" stroke="currentColor" stroke-width="17"/><path d="M40 96h176M40 160h176" fill="none" stroke="currentColor" stroke-width="17" stroke-linecap="round"/>',
-  translate: '<path d="M36 62h88M80 42v20M108 62c-8 44-32 76-68 96M58 94c14 24 34 42 54 54" fill="none" stroke="currentColor" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/><path d="M134 208l38-100 38 100M146 178h52" fill="none" stroke="currentColor" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>'
+const ICO = {
+  download: '<path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+  messageBubble: MSG_ICON_SVG,
+  mail: MSG_ICON_SVG,
+  home: '<path d="M3.6 10.4 11.1 4a1.4 1.4 0 0 1 1.8 0l7.5 6.4v8.2a2.2 2.2 0 0 1-2.2 2.2h-3.8v-5.2a1.8 1.8 0 0 0-1.8-1.8h-1.2a1.8 1.8 0 0 0-1.8 1.8v5.2H5.8a2.2 2.2 0 0 1-2.2-2.2v-8.2Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>',
+  near: '<circle cx="12" cy="12" r="8.8" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="m15.9 8.1-2.3 5.5-5.5 2.3 2.3-5.5 5.5-2.3Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
+  list: '<rect x="3.5" y="3.5" width="7.2" height="7.2" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.75"/><rect x="13.3" y="3.5" width="7.2" height="7.2" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.75"/><rect x="3.5" y="13.3" width="7.2" height="7.2" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.75"/><rect x="13.3" y="13.3" width="7.2" height="7.2" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.75"/>',
+  grid: '<rect x="3.5" y="3.5" width="7.2" height="7.2" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.75"/><rect x="13.3" y="3.5" width="7.2" height="7.2" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.75"/><rect x="3.5" y="13.3" width="7.2" height="7.2" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.75"/><rect x="13.3" y="13.3" width="7.2" height="7.2" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.75"/>',
+  menu: '<path d="M4.5 7h15M4.5 12h10.5M4.5 17h13" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/>',
+  users: '<circle cx="9.2" cy="8.4" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.4 19.2a5.8 5.8 0 0 1 11.6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M16 6.2a2.8 2.8 0 0 1 0 5.4M17.8 14.3a5 5 0 0 1 2.8 4.5" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" opacity=".78"/>',
+  star: '<path d="M12 3.1c.32 0 .62.18.77.47l2.22 4.5a.85.85 0 0 0 .64.47l4.96.72c.7.1.98.96.47 1.46l-3.59 3.5a.85.85 0 0 0-.24.75l.85 4.94c.12.7-.61 1.23-1.24.9l-4.44-2.33a.85.85 0 0 0-.8 0l-4.44 2.33c-.63.33-1.36-.2-1.24-.9l.85-4.94a.85.85 0 0 0-.24-.75l-3.59-3.5c-.5-.5-.23-1.36.47-1.46l4.96-.72a.85.85 0 0 0 .64-.47l2.22-4.5c.15-.29.45-.47.77-.47Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+  bell: '<path d="M6.8 10.4a5.2 5.2 0 1 1 10.4 0c0 3.3 1.2 4.8 2 5.8a1 1 0 0 1-.78 1.6H5.58a1 1 0 0 1-.78-1.6c.8-1 2-2.5 2-5.8Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/><path d="M9.8 18.4a2.3 2.3 0 0 0 4.4 0M12 3.2v1.9" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>',
+  bellring: '<path d="M6.8 10.4a5.2 5.2 0 1 1 10.4 0c0 3.3 1.2 4.8 2 5.8a1 1 0 0 1-.78 1.6H5.58a1 1 0 0 1-.78-1.6c.8-1 2-2.5 2-5.8Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/><path d="M9.8 18.4a2.3 2.3 0 0 0 4.4 0M4.2 6.8a8.5 8.5 0 0 1 2.5-2.7M19.8 6.8a8.5 8.5 0 0 0-2.5-2.7" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>',
+  user: '<circle cx="12" cy="8.2" r="3.6" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="M5 19.6a7 7 0 0 1 14 0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>',
+  truck: '<path d="M3 6.8a1.4 1.4 0 0 1 1.4-1.4h8.6a1.4 1.4 0 0 1 1.4 1.4v8.8H3V6.8ZM14.4 9.2h3.5a1.4 1.4 0 0 1 1.15.6l1.75 2.5a1.4 1.4 0 0 1 .25.8v2.5h-6.65V9.2Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="7.4" cy="17.4" r="2.1" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="17.2" cy="17.4" r="2.1" fill="none" stroke="currentColor" stroke-width="1.7"/>',
+  wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.1-3.1a5.8 5.8 0 0 1-7.5 7.5L6.8 20.2a2.1 2.1 0 1 1-3-3l6.5-6.5a5.8 5.8 0 0 1 7.5-7.5l-3.1 3.1Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>',
+  book: '<path d="M12 6.2C10.3 4.8 7.8 4.2 5 4.4c-1.1.08-1.9.95-1.9 2.05v10.9c0 1.05.9 1.88 1.95 1.8 2.65-.2 5 .35 6.95 1.65 1.95-1.3 4.3-1.85 6.95-1.65 1.05.08 1.95-.75 1.95-1.8V6.45c0-1.1-.8-1.97-1.9-2.05-2.8-.2-5.3.4-7 1.8Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 6.2v14.6" fill="none" stroke="currentColor" stroke-width="1.7"/>',
+  cart: '<circle cx="9.2" cy="19.5" r="1.45" fill="currentColor"/><circle cx="17.5" cy="19.5" r="1.45" fill="currentColor"/><path d="M3 4.5h2.4l2.3 10.6a1.5 1.5 0 0 0 1.47 1.2h8.2a1.5 1.5 0 0 0 1.46-1.16L20.6 8H6.4" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>',
+  building: '<path d="M4.5 20.5V5.2a1.3 1.3 0 0 1 .95-1.25l6.8-1.8a1.3 1.3 0 0 1 1.65 1.25v17.1M13.9 9.5h4.3a1.3 1.3 0 0 1 1.3 1.3v9.7M2.8 20.5h18.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 8.5h2.2M8 12.2h2.2M8 15.9h2.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
+  box: '<path d="M12 3.2 20 7.7v8.6L12 20.8 4 16.3V7.7L12 3.2Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m4 7.7 8 4.6 8-4.6M12 12.3v8.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+  check: '<circle cx="12" cy="12" r="8.8" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="m8.5 12.2 2.4 2.4 4.8-5.1" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>',
+  seal: '<path d="M12 2.4c.78 0 1.52.34 2.02.93l1.1 1.28 1.69-.16a2.65 2.65 0 0 1 2.75 2.05l.36 1.65 1.47.82a2.65 2.65 0 0 1 .93 3.31l-.68 1.54.35 1.65a2.65 2.65 0 0 1-1.75 3.05l-1.58.56-.56 1.58a2.65 2.65 0 0 1-3.05 1.75l-1.65-.35-1.54.68a2.65 2.65 0 0 1-3.31-.93l-.82-1.47-1.65-.36a2.65 2.65 0 0 1-2.05-2.75l.16-1.69-1.28-1.1a2.65 2.65 0 0 1 0-4.04l1.28-1.1-.16-1.69a2.65 2.65 0 0 1 2.05-2.75l1.65-.36.82-1.47a2.65 2.65 0 0 1 3.31-.93l1.54.68.82-.67A2.64 2.64 0 0 1 12 2.4Z" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m8.8 12.1 2.1 2.15 4.4-4.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
+  money: '<circle cx="12" cy="12" r="8.8" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="M12 7v10M14.4 9.5a2.4 2.4 0 0 0-4.8 0c0 2.4 4.8 1.8 4.8 4.4a2.4 2.4 0 0 1-4.8 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
+  phone: '<path d="M20.2 15.8v2.6a1.8 1.8 0 0 1-2 1.8A16.8 16.8 0 0 1 3.8 5.8a1.8 1.8 0 0 1 1.8-2h2.6a1.8 1.8 0 0 1 1.75 1.45l.5 2.4a1.8 1.8 0 0 1-.52 1.67L8.7 10.55a13.5 13.5 0 0 0 4.75 4.75l1.23-1.23a1.8 1.8 0 0 1 1.67-.52l2.4.5a1.8 1.8 0 0 1 1.45 1.75Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>',
+  plus: '<path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  back: '<path d="M5 12h13.5M12.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  chev: '<path d="m14.6 5.8-6.2 6.2 6.2 6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  chevPrev: '<path d="m9.4 5.8 6.2 6.2-6.2 6.2" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>',
+  chevNext: '<path d="m14.6 5.8-6.2 6.2 6.2 6.2" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>',
+  arrowNext: '<path d="M19 12H5.5M11.5 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  out: '<path d="M10.5 4.5H6.4a2.1 2.1 0 0 0-2.1 2.1v10.8a2.1 2.1 0 0 0 2.1 2.1h4.1M15.4 8.2 19.6 12l-4.2 3.8M19.4 12H9.6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>',
+  sparkle: '<path d="M12 3.2c.65 4.2 3.8 7.35 8 8-4.2.65-7.35 3.8-8 8-.65-4.2-3.8-7.35-8-8 4.2-.65 7.35-3.8 8-8Z" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="18.6" cy="5.4" r="1.2" fill="currentColor"/>',
+  more: '<circle cx="6.2" cy="12" r="1.65" fill="none" stroke="currentColor" stroke-width="1.75"/><circle cx="12" cy="12" r="1.65" fill="none" stroke="currentColor" stroke-width="1.75"/><circle cx="17.8" cy="12" r="1.65" fill="none" stroke="currentColor" stroke-width="1.75"/>',
+  pin: '<path d="M12 20.8s6.6-5.2 6.6-10.3a6.6 6.6 0 1 0-13.2 0C5.4 15.6 12 20.8 12 20.8Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/><circle cx="12" cy="10.3" r="2.2" fill="none" stroke="currentColor" stroke-width="1.75"/>',
+  camera: '<path d="M4 8.8a2.1 2.1 0 0 1 2.1-2.1h1.9l1.4-2h5.2l1.4 2h1.9A2.1 2.1 0 0 1 20 8.8v8.4a2.1 2.1 0 0 1-2.1 2.1H6.1A2.1 2.1 0 0 1 4 17.2Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12.8" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/>',
+  image: '<rect x="3.5" y="4.5" width="17" height="15" rx="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="8.8" cy="9.4" r="1.5" fill="currentColor"/><path d="m4.2 17 4.6-4.4a1.4 1.4 0 0 1 2 0l2.2 2.2 2-1.8a1.4 1.4 0 0 1 2 0l2.8 2.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
+  lock: '<rect x="4.5" y="10.5" width="15" height="9.8" rx="2.8" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="M8.2 10.5V7.8a3.8 3.8 0 1 1 7.6 0v2.7" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><circle cx="12" cy="15.2" r="1.25" fill="currentColor"/>',
+  play: '<path d="M7.5 5.4v13.2l11-6.6-11-6.6Z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>',
+  pause: '<rect x="6.5" y="5" width="3.8" height="14" rx="1.4" fill="currentColor"/><rect x="13.7" y="5" width="3.8" height="14" rx="1.4" fill="currentColor"/>',
+  block: '<circle cx="12" cy="12" r="8.8" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="m6.2 6.2 11.6 11.6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>',
+  archive: '<rect x="3.2" y="4.5" width="17.6" height="4.4" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M4.8 8.9v8.6a2.1 2.1 0 0 0 2.1 2.1h10.2a2.1 2.1 0 0 0 2.1-2.1V8.9M9.8 13.4h4.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
+  reply: '<path d="M9.4 7 4.2 12l5.2 5M4.5 12h9.2a6.2 6.2 0 0 1 6.1 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+  copy: '<rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M15.5 8.5V6.2a2.2 2.2 0 0 0-2.2-2.2H6.2A2.2 2.2 0 0 0 4 6.2v7.1a2.2 2.2 0 0 0 2.2 2.2h2.3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
+  x: '<path d="m6.5 6.5 11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>',
+  search: '<circle cx="10.8" cy="10.8" r="6.6" fill="none" stroke="currentColor" stroke-width="1.85"/><path d="m16.1 16.1 4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round"/>',
+  nav: '<path d="m20.5 3.5-17 6.8 6.8 2.9 2.9 6.8 7.3-16.5Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>',
+  trash: '<path d="M4.5 6.8h15M9.2 6.8V4.8a1.4 1.4 0 0 1 1.4-1.4h2.8a1.4 1.4 0 0 1 1.4 1.4v2M6.4 6.8l.9 12a2 2 0 0 0 2 1.8h5.4a2 2 0 0 0 2-1.8l.9-12M10.2 11v5.6M13.8 11v5.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
+  eyeOff: '<path d="m4 4 16 16M10.4 10.4a2.8 2.8 0 0 0 3.9 3.9M9.3 5.5A10 10 0 0 1 12 5.2c5.4 0 9 4.5 9.8 6.8-.5 1.5-1.7 3.2-3.3 4.5M15.8 17a9.7 9.7 0 0 1-3.8.8c-5.4 0-9-4.5-9.8-6.8.5-1.4 1.6-3 3.1-4.3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
+  edit: '<path d="m14.8 5.2 4 4M4.8 19.2l4.2-.8L19.4 8a1.9 1.9 0 0 0 0-2.7l-1.3-1.3a1.9 1.9 0 0 0-2.7 0L5 14.4l-.8 4.8Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+  checks: '<path d="m2.8 12.6 4.1 4.1 8.4-8.4M9.4 15.6l2.4 2.4 9.5-9.5" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>',
+  arrowup: '<path d="M12 19V5m-5.5 5.5L12 5l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"/>',
+  clock: '<circle cx="12" cy="12" r="8.8" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="M12 7v5.2l3.4 2" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>',
+  bookmark: '<path d="M6.5 4.2h11a1.7 1.7 0 0 1 1.7 1.7V20l-7.2-4.2L4.8 20V5.9a1.7 1.7 0 0 1 1.7-1.7Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>',
+  share: '<circle cx="17.5" cy="5.8" r="2.3" fill="none" stroke="currentColor" stroke-width="1.75"/><circle cx="6.5" cy="12" r="2.3" fill="none" stroke="currentColor" stroke-width="1.75"/><circle cx="17.5" cy="18.2" r="2.3" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="m8.6 10.8 6.8-3.8M8.6 13.2l6.8 3.8" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>',
+  ban: '<circle cx="12" cy="12" r="8.8" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="m6.2 6.2 11.6 11.6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>',
+  crown: '<path d="m3.5 8 4.4 4L12 5.5 16.1 12l4.4-4-1.6 10.2H5.1L3.5 8Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+  lightning: '<path d="M13 2.8 5.2 13.2h5.9L10.3 21.2 18.8 10.8h-5.9L13 2.8Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>',
+  mic: '<rect x="9.2" y="3.2" width="5.6" height="10.4" rx="2.8" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="M5.8 11.4a6.2 6.2 0 0 0 12.4 0M12 17.6v3M9 20.6h6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>',
+  voiceOrb: '<circle cx="12" cy="12" r="8.2" fill="currentColor" opacity=".12"/><rect x="9.2" y="4.8" width="5.6" height="8.6" rx="2.8" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M6.8 11.4a5.2 5.2 0 0 0 10.4 0M12 16.6v2.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
+  imgPlus: '<rect x="3" y="4.8" width="16" height="14.4" rx="2.8" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="8" cy="9.4" r="1.4" fill="currentColor"/><path d="m3.6 16.8 4.2-4 2.4 2.4 2.2-2 3.4 3.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="18.6" cy="6.2" r="3.4" fill="var(--wm-surface,#fff)" stroke="currentColor" stroke-width="1.6"/><path d="M18.6 4.6v3.2M17 6.2h3.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+  warn: '<path d="M10.4 4.2a1.8 1.8 0 0 1 3.2 0l7.4 13.2a1.8 1.8 0 0 1-1.6 2.7H4.6a1.8 1.8 0 0 1-1.6-2.7l7.4-13.2Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 9.5v4.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16.8" r="1.15" fill="currentColor"/>',
+  pinMsg: '<path d="M8.5 4.5h7l-.9 5.2 2.9 2.9v1.3H6.5v-1.3l2.9-2.9-.9-5.2ZM12 13.9v6.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
+  down: '<path d="m6.2 9.2 5.8 5.8 5.8-5.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
+  eye: '<path d="M2.6 12c2.2-4.2 5.6-6.2 9.4-6.2s7.2 2 9.4 6.2c-2.2 4.2-5.6 6.2-9.4 6.2s-7.2-2-9.4-6.2Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.8" fill="none" stroke="currentColor" stroke-width="1.7"/>',
+  wa: '<path d="M4.2 18.6a8.8 8.8 0 1 1 3.4 1.9l-3.9 1.1 1-3.9Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9.4 8.8c.4-.5.9-.6 1.4-.1l.8 1c.4.4.3 1-.2 1.4s-.3.8.3 1.5 1.1.8 1.5.4.9-.5 1.4-.1l1 .8c.5.4.4 1-.1 1.4-1.1.7-3 .2-5-1.8s-2.5-3.9-1.8-5Z" fill="currentColor"/>',
+  tg: '<path d="m20.8 4.4-17.6 6.8 5.4 2 2 5.6 3-3 4.4 3.3 2.8-14.7ZM8.6 13.2 17.8 7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>',
+  card: '<rect x="4.5" y="3.2" width="15" height="17.6" rx="2.8" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9.6" cy="9.2" r="2" fill="none" stroke="currentColor" stroke-width="1.65"/><path d="m6.5 17 3.6-3.6a1.3 1.3 0 0 1 1.9 0l2 2 1.4-1.4a1.3 1.3 0 0 1 1.9 0l1.2 1.2" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>',
+  shieldCheck: '<path d="M12 3.2 19.6 6v5.4c0 5-3.3 8.5-7.6 9.8-4.3-1.3-7.6-4.8-7.6-9.8V6L12 3.2Z" fill="currentColor" fill-opacity=".10" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m8.8 12.1 2.2 2.2 4.4-4.5" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>',
+  sliders: '<path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><circle cx="9" cy="7" r="2" fill="var(--wm-surface,#fff)" stroke="currentColor" stroke-width="1.75"/><circle cx="15.5" cy="12" r="2" fill="var(--wm-surface,#fff)" stroke="currentColor" stroke-width="1.75"/><circle cx="10.2" cy="17" r="2" fill="var(--wm-surface,#fff)" stroke="currentColor" stroke-width="1.75"/>',
+  gallery: '<rect x="5.2" y="5" width="15.2" height="13.6" rx="2.8" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.6 9.2v8a2.6 2.6 0 0 0 2.6 2.6h9.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="10" cy="9.6" r="1.35" fill="currentColor"/><path d="m6 16.2 3.8-3.8a1.2 1.2 0 0 1 1.7 0l2.2 2.2 1.8-1.8a1.2 1.2 0 0 1 1.7 0l2.2 2.2" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/>',
+  radar: '<circle cx="12" cy="12" r="8.8" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="1.55" stroke-dasharray="2.4 2.4"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><path d="m12 12 5.6-5.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  calc: '<rect x="5" y="3.2" width="14" height="17.6" rx="2.8" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="7.8" y="6" width="8.4" height="3.2" rx=".9" fill="none" stroke="currentColor" stroke-width="1.55"/><circle cx="8.8" cy="12.6" r="1" fill="currentColor"/><circle cx="12" cy="12.6" r="1" fill="currentColor"/><circle cx="15.2" cy="12.6" r="1" fill="currentColor"/><circle cx="8.8" cy="16.2" r="1" fill="currentColor"/><circle cx="12" cy="16.2" r="1" fill="currentColor"/><circle cx="15.2" cy="16.2" r="1" fill="currentColor"/>',
+  link: '<path d="M9.6 14.4 14.4 9.6M13.2 7.2l1.6-1.6a3.9 3.9 0 0 1 5.5 5.5l-1.6 1.6M10.8 16.8l-1.6 1.6a3.9 3.9 0 0 1-5.5-5.5l1.6-1.6" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>',
+  deal: '<rect x="4.5" y="4" width="15" height="16" rx="2.8" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8.2 9h7.6M8.2 12.6h5.4M8.2 16.2h3.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="16.6" cy="15.8" r="2.2" fill="var(--wm-surface,#fff)" stroke="currentColor" stroke-width="1.6"/>',
+  ext: '<path d="M14 4.8h5.2V10M19.2 4.8l-8 8M18.4 13.6v4.6a1.8 1.8 0 0 1-1.8 1.8H6a1.8 1.8 0 0 1-1.8-1.8V7.6A1.8 1.8 0 0 1 6 5.8h4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
+  expand: '<path d="M14 4.2h5.8V10M19.8 4.2l-6.4 6.4M10 19.8H4.2V14M4.2 19.8l6.4-6.4" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>',
+  compress: '<path d="m18.6 4.2-5.4 5.4M13.2 4.8v4.8H18M5.4 19.8l5.4-5.4M10.8 19.2v-4.8H6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>',
+  globe: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.75"/><ellipse cx="12" cy="12" rx="3.8" ry="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.4 9h17.2M3.4 15h17.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+  translate: '<path d="M3.6 6h8.2M7.7 4v2M10.2 6c-.8 4.2-3 7.1-6.4 9M5.5 9c1.3 2.2 3.2 4 5 5M12.6 19.8l3.5-9.4 3.5 9.4M13.8 17h4.6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>'
 };
 
 const ICOF = {
-  home: '<path d="M40 112l88-74 88 74v94a18 18 0 0 1-18 18H58a18 18 0 0 1-18-18z" fill="currentColor" opacity=".2"/><path d="M40 112l88-74 88 74v94a18 18 0 0 1-18 18H58a18 18 0 0 1-18-18z" fill="none" stroke="currentColor" stroke-width="20" stroke-linejoin="round"/><path d="M100 224v-66a14 14 0 0 1 14-14h28a14 14 0 0 1 14 14v66" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round"/>',
-  near: '<circle cx="128" cy="128" r="76" fill="currentColor" opacity=".2"/><circle cx="128" cy="128" r="76" fill="none" stroke="currentColor" stroke-width="20"/><circle cx="128" cy="128" r="24" fill="currentColor"/><path d="M128 28v24M128 204v24M28 128h24M204 128h24" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round"/>',
-  list: '<rect x="46" y="42" width="164" height="176" rx="24" fill="currentColor" opacity=".2"/><rect x="46" y="42" width="164" height="176" rx="24" fill="none" stroke="currentColor" stroke-width="20"/><path d="M90 30h76a14 14 0 0 1 14 14v12a10 10 0 0 1-10 10H86a10 10 0 0 1-10-10V44a14 14 0 0 1 14-14z" fill="currentColor"/><path d="M88 112h80M88 152h60" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round"/>',
-  star: '<path d="M128 32l28 58 64 9-46 45 11 64-57-30-57 30 11-64-46-45 64-9z" fill="currentColor" stroke="currentColor" stroke-width="14" stroke-linejoin="round"/>',
-  mail: '<path d="M44 190c-9-17-14-36-14-58 0-54 44-96 98-96s98 42 98 96-44 96-98 96c-17 0-33-4-47-12l-43 14 12-40z" fill="currentColor" opacity=".2"/><path d="M44 190c-9-17-14-36-14-58 0-54 44-96 98-96s98 42 98 96-44 96-98 96c-17 0-33-4-47-12l-43 14 12-40z" fill="none" stroke="currentColor" stroke-width="20" stroke-linejoin="round"/><circle cx="94" cy="132" r="12"/><circle cx="128" cy="132" r="12"/><circle cx="162" cy="132" r="12"/>',
-  bell: '<path d="M60 112a68 68 0 0 1 136 0c0 38 14 58 20 68a10 10 0 0 1-8 16H48a10 10 0 0 1-8-16c6-10 20-30 20-68z" fill="currentColor" opacity=".22"/><path d="M60 112a68 68 0 0 1 136 0c0 38 14 58 20 68a10 10 0 0 1-8 16H48a10 10 0 0 1-8-16c6-10 20-30 20-68z" fill="none" stroke="currentColor" stroke-width="20" stroke-linejoin="round"/><path d="M104 198a24 24 0 0 0 48 0" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round"/>',
-  user: '<circle cx="128" cy="88" r="38" fill="currentColor" opacity=".24"/><circle cx="128" cy="88" r="38" fill="none" stroke="currentColor" stroke-width="20"/><path d="M52 212a76 76 0 0 1 152 0" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round"/>',
-  more: '<circle cx="128" cy="128" r="94" fill="currentColor" opacity=".2"/><circle cx="128" cy="128" r="94" fill="none" stroke="currentColor" stroke-width="20"/><circle cx="88" cy="128" r="14"/><circle cx="128" cy="128" r="14"/><circle cx="168" cy="128" r="14"/>',
-  bookmark: '<path d="M68 42h120a16 16 0 0 1 16 16v164l-76-44-76 44V58a16 16 0 0 1 16-16z" fill="currentColor" stroke="currentColor" stroke-width="14" stroke-linejoin="round"/>'
+  messageBubble: MSG_ICON_FILLED_SVG,
+  mail: MSG_ICON_FILLED_SVG,
+  home: '<path d="M3.6 10.4 11.1 4a1.4 1.4 0 0 1 1.8 0l7.5 6.4v8.2a2.2 2.2 0 0 1-2.2 2.2h-3.8v-5.2a1.8 1.8 0 0 0-1.8-1.8h-1.2a1.8 1.8 0 0 0-1.8 1.8v5.2H5.8a2.2 2.2 0 0 1-2.2-2.2v-8.2Z" fill="currentColor" fill-opacity=".22" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>',
+  near: '<circle cx="12" cy="12" r="8.8" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-width="1.9"/><path d="m15.9 8.1-2.3 5.5-5.5 2.3 2.3-5.5 5.5-2.3Z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>',
+  list: '<rect x="3.5" y="3.5" width="7.2" height="7.2" rx="2.4" fill="currentColor" fill-opacity=".24" stroke="currentColor" stroke-width="1.9"/><rect x="13.3" y="3.5" width="7.2" height="7.2" rx="2.4" fill="currentColor" fill-opacity=".24" stroke="currentColor" stroke-width="1.9"/><rect x="3.5" y="13.3" width="7.2" height="7.2" rx="2.4" fill="currentColor" fill-opacity=".24" stroke="currentColor" stroke-width="1.9"/><rect x="13.3" y="13.3" width="7.2" height="7.2" rx="2.4" fill="currentColor" fill-opacity=".24" stroke="currentColor" stroke-width="1.9"/>',
+  star: '<path d="M12 3.1c.32 0 .62.18.77.47l2.22 4.5a.85.85 0 0 0 .64.47l4.96.72c.7.1.98.96.47 1.46l-3.59 3.5a.85.85 0 0 0-.24.75l.85 4.94c.12.7-.61 1.23-1.24.9l-4.44-2.33a.85.85 0 0 0-.8 0l-4.44 2.33c-.63.33-1.36-.2-1.24-.9l.85-4.94a.85.85 0 0 0-.24-.75l-3.59-3.5c-.5-.5-.23-1.36.47-1.46l4.96-.72a.85.85 0 0 0 .64-.47l2.22-4.5c.15-.29.45-.47.77-.47Z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>',
+  bell: '<path d="M6.8 10.4a5.2 5.2 0 1 1 10.4 0c0 3.3 1.2 4.8 2 5.8a1 1 0 0 1-.78 1.6H5.58a1 1 0 0 1-.78-1.6c.8-1 2-2.5 2-5.8Z" fill="currentColor" fill-opacity=".24" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M9.8 18.4a2.3 2.3 0 0 0 4.4 0M12 3.2v1.9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>',
+  user: '<circle cx="12" cy="8.2" r="3.6" fill="currentColor" fill-opacity=".24" stroke="currentColor" stroke-width="1.9"/><path d="M5 19.6a7 7 0 0 1 14 0" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>',
+  more: '<circle cx="6.2" cy="12" r="1.9" fill="currentColor"/><circle cx="12" cy="12" r="1.9" fill="currentColor"/><circle cx="17.8" cy="12" r="1.9" fill="currentColor"/>',
+  bookmark: '<path d="M6.5 4.2h11a1.7 1.7 0 0 1 1.7 1.7V20l-7.2-4.2L4.8 20V5.9a1.7 1.7 0 0 1 1.7-1.7Z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>',
+  globe: '<circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.9"/><ellipse cx="12" cy="12" rx="3.8" ry="9" fill="none" stroke="currentColor" stroke-width="1.65"/><path d="M3.4 9h17.2M3.4 15h17.2" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/>'
 };
 
+const DIR_ICONS = new Set(['back', 'chev', 'chevPrev', 'chevNext', 'arrowNext']);
 const ic = (n, z = 20, f = false) =>
-  `<svg class="ic" width="${z}" height="${z}" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">${(f && ICOF[n]) || ICO[n] || ''}</svg>`;
+  `<svg class="ic${DIR_ICONS.has(n) ? ' ic-dir' : ''}${n === 'back' ? ' ic-back' : ''}" width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" aria-hidden="true">${(f && ICOF[n]) || ICO[n] || ''}</svg>`;
 const ic2 = (n, z = 22) => `<span class="i-d">${ic(n, z)}</span><span class="i-f">${ic(n, z, true)}</span>`;
+
+function syncBackArrowDirections(root: ParentNode = document): void {
+  const viewportWidth = window.visualViewport?.width || window.innerWidth;
+  const w = window as any;
+  if (!w._wmBackDirectionBound) {
+    w._wmBackDirectionBound = true;
+    window.addEventListener('resize', () => requestAnimationFrame(() => syncBackArrowDirections()), { passive: true });
+    document.addEventListener('click', () => requestAnimationFrame(() => syncBackArrowDirections()), true);
+  }
+  root.querySelectorAll<SVGElement>('.ic-back').forEach(svg => {
+    const control = svg.closest<HTMLElement>('button, a, [role="button"]') || svg;
+    const rect = control.getBoundingClientRect();
+    if (!rect.width) return;
+    const centerX = rect.left + rect.width / 2;
+    svg.style.transform = centerX < viewportWidth / 2 ? 'scaleX(-1)' : 'none';
+  });
+}
 
 /* ====== الترجمة الفورية الموضعية للنصوص مختلفة اللغة + أدوات رسم الكانفس متعدد اللغات ====== */
 const _trRaw = new Map<string, string[]>();
@@ -204,7 +259,7 @@ function trPrep(id: string, parts: string[]): { show: boolean; on: boolean; disp
 function trBtnHtml(id: string, prep: { show: boolean; on: boolean }, extraCls = ''): string {
   if (!prep.show) return '';
   const tip = t(prep.on ? 'tr_orig_tip' : 'tr_btn_tip');
-  return `<button type="button" class="tr-btn${prep.on ? ' on' : ''}${extraCls ? ' ' + extraCls : ''}" data-a="trInline" data-trid="${esc(id)}" title="${esc(tip)}" aria-label="${esc(tip)}">${ic('translate', 14)}<span>${esc(tip)}</span></button>`;
+  return `<button type="button" class="tr-btn${prep.on ? ' on' : ''}${extraCls ? ' ' + extraCls : ''}" data-a="trInline" data-trid="${esc(id)}" aria-label="${esc(tip)}">${ic('translate', 14)}<span>${esc(tip)}</span></button>`;
 }
 
 function trApplySwap(id: string, texts: string[], on: boolean): void {
@@ -218,7 +273,7 @@ function trApplySwap(id: string, texts: string[], on: boolean): void {
   btns.forEach(btn => {
     btn.classList.remove('is-busy');
     btn.classList.toggle('on', on);
-    btn.setAttribute('title', tip);
+    btn.removeAttribute('title');
     btn.setAttribute('aria-label', tip);
     const sp = btn.querySelector('span');
     if (sp) sp.textContent = tip;
@@ -371,71 +426,55 @@ function drawCanvasWrapped(
   return y + sliced.length * lineH;
 }
 
-/* أشكال الدب الخاصة بوصلة بستايل Neo-Brutalist نظيف (بحدود حبر واضحة بدون أي توهج) */
+/* شعار وصلة البلوري الهندسي — شفاف ومضيء ويتكيّف تلقائياً مع الأبيض اللؤلؤي والأسود البلوري */
 const BEARS = {
-  orange: ['#F7A56C', '#FFD5B5', '#FFF0E3', '#1B1B1B'],
-  lav: ['#9C89FF', '#D6CEFF', '#F2EFFF', '#1B1B1B'],
-  pink: ['#FA6B63', '#FAD2CC', '#FFF0EE', '#1B1B1B'],
-  sky: ['#55B9DB', '#BCE6F5', '#ECFAFF', '#1B1B1B'],
-  mint: ['#4BD4BE', '#B3F0E5', '#E8FCF8', '#1B1B1B'],
-  sun: ['#FFE26A', '#FFF1B2', '#FFFBE6', '#1B1B1B']
+  orange: 'link',
+  lav: 'shield',
+  pink: 'diamond',
+  sky: 'compass',
+  mint: 'check',
+  sun: 'star'
 };
+let _wEmbSeq = 0;
 function bear(z = 92, k = 'orange') {
-  const c = BEARS[k] || BEARS.orange;
-  return `<svg class="bear" width="${z}" height="${z}" viewBox="0 0 120 120" aria-hidden="true">
-    <circle cx="30" cy="34" r="17" fill="${c[0]}" stroke="${c[3]}" stroke-width="3.5"/>
-    <circle cx="30" cy="34" r="8.5" fill="${c[1]}"/>
-    <circle cx="90" cy="34" r="17" fill="${c[0]}" stroke="${c[3]}" stroke-width="3.5"/>
-    <circle cx="90" cy="34" r="8.5" fill="${c[1]}"/>
-    <ellipse cx="60" cy="66" rx="44" ry="40" fill="${c[0]}" stroke="${c[3]}" stroke-width="3.5"/>
-    <ellipse cx="33" cy="78" rx="7.5" ry="5" fill="#FA6B63" opacity=".45"/>
-    <ellipse cx="87" cy="78" rx="7.5" ry="5" fill="#FA6B63" opacity=".45"/>
-    <ellipse cx="60" cy="78" rx="18" ry="13.5" fill="${c[2]}" stroke="${c[3]}" stroke-width="2.6"/>
-    <ellipse cx="60" cy="72" rx="6" ry="4.4" fill="${c[3]}"/>
-    <path d="M60 76v5M52 82c3 5 13 5 16 0" fill="none" stroke="${c[3]}" stroke-width="2.8" stroke-linecap="round"/>
-    <circle cx="43" cy="60" r="4.8" fill="${c[3]}"/>
-    <circle cx="77" cy="60" r="4.8" fill="${c[3]}"/>
-    <circle cx="44.5" cy="58.5" r="1.5" fill="#fff"/>
-    <circle cx="78.5" cy="58.5" r="1.5" fill="#fff"/>
+  const glyph = (BEARS as any)[k] || 'link';
+  const uid = `we_${k}_${++_wEmbSeq}`;
+  let inner = '';
+  if (glyph === 'link') {
+    inner = `<path d="M27.5 36.5l-3.8 3.8a6.8 6.8 0 0 1-9.6-9.6l6.2-6.2a6.8 6.8 0 0 1 9.6 0" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" transform="translate(3 0)"/>
+      <path d="M36.5 27.5l3.8-3.8a6.8 6.8 0 0 1 9.6 9.6l-6.2 6.2a6.8 6.8 0 0 1-9.6 0" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" transform="translate(-3 0)"/>
+      <line x1="27" y1="37" x2="37" y2="27" stroke="currentColor" stroke-opacity=".6" stroke-width="2.2" stroke-linecap="round"/>`;
+  } else if (glyph === 'shield') {
+    inner = `<path d="M32 16l13 5.5v9.8c0 8.5-5.6 14.4-13 17.2-7.4-2.8-13-8.7-13-17.2v-9.8L32 16z" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" fill="currentColor" fill-opacity=".07"/>
+      <path d="M26.5 31.8l3.7 3.7 7.6-7.8" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>`;
+  } else if (glyph === 'diamond') {
+    inner = `<path d="M32 16l14 16-14 16-14-16L32 16z" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" fill="currentColor" fill-opacity=".07"/>
+      <rect x="28.5" y="28.5" width="7" height="7" rx="1.5" transform="rotate(45 32 32)" fill="currentColor" fill-opacity=".75"/>`;
+  } else if (glyph === 'compass') {
+    inner = `<circle cx="32" cy="32" r="14" stroke="currentColor" stroke-width="2.1" fill="currentColor" fill-opacity=".06"/>
+      <path d="M37.8 26.2l-3.4 9.2-9.2 3.4 3.4-9.2 9.2-3.4z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" fill="currentColor" fill-opacity=".2"/>`;
+  } else if (glyph === 'check') {
+    inner = `<circle cx="32" cy="32" r="14" stroke="currentColor" stroke-width="2.1" fill="currentColor" fill-opacity=".06"/>
+      <path d="M25.5 32.5l4.5 4.5 8.8-9.2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+  } else {
+    inner = `<path d="M32 17l3.9 9.5 10.1.8-7.7 6.6 2.4 9.9-8.7-5.3-8.7 5.3 2.4-9.9-7.7-6.6 10.1-.8L32 17z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="currentColor" fill-opacity=".08"/>`;
+  }
+  return `<svg class="bear wasla-emblem" width="${z}" height="${z}" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="${uid}_gl" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="currentColor" stop-opacity=".14"/>
+        <stop offset="100%" stop-color="currentColor" stop-opacity=".03"/>
+      </linearGradient>
+    </defs>
+    <rect x="4" y="4" width="56" height="56" rx="19" fill="url(#${uid}_gl)" stroke="currentColor" stroke-opacity=".18" stroke-width="1.4"/>
+    ${inner}
   </svg>`;
 }
 
-const PRE = [
-  ['bear:orange', '#FFE8D4'],
-  ['bear:mint', '#DDF9F3'],
-  ['bear:lav', '#EAE5FF'],
-  ['bear:sun', '#FFF5C2'],
-  ['bear:sky', '#DCF3FA'],
-  ['bear:pink', '#FAD2CC'],
-  ['rocket', '#FAD2CC'],
-  ['crown', '#FFE26A'],
-  ['lightning', '#9C89FF'],
-  ['smiley', '#4BD4BE']
-];
-
-const AV_COLORS = ['#4BD4BE', '#FFE26A', '#9C89FF', '#FA6B63', '#55B9DB', '#F7A56C', '#FAD2CC'];
-function colorForName(name) {
-  let h = 0;
-  const s = String(name || 'م');
-  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-  return AV_COLORS[h % AV_COLORS.length];
-}
-
-/* الأفاتار: يعرض الصورة الحقيقية فقط (جوجل أو المرفوعة) أو الأفاتار المختار أو أول حرف من الاسم الحقيقي — متوافق 100% مع CSP الصارم */
 function avH(z: number, o: any = {}) {
   const nm = String(o.name || 'م').trim() || 'م';
   const ch = esc(nm.charAt(0));
-  let bg = o.bg || colorForName(nm);
-  let inner = ch;
-  const safePh = safeImgUrl(o.photo);
-  if (safePh) {
-    inner = `<img src="${esc(safePh)}" alt="${ch}" referrerpolicy="no-referrer" data-fbk="${ch}">`;
-  } else if (o.preset && PRE[+o.preset.slice(1)]) {
-    const p = PRE[+o.preset.slice(1)];
-    bg = p[1];
-    inner = p[0].startsWith('bear:') ? bear(Math.round(z * 0.88), p[0].slice(5)) : ic(p[0], Math.round(z * 0.54));
-  }
-  return `<span class="avx" style="width:${z}px;height:${z}px;font-size:${Math.round(z * 0.42)}px;background:${bg}">${inner}</span>`;
+  return '<span class="avx name-mark" aria-hidden="true" style="width:' + z + 'px;height:' + z + 'px;font-size:' + Math.round(z * 0.42) + 'px">' + ch + '</span>';
 }
 
 const myDisplayName = () => {
@@ -465,17 +504,30 @@ function locTxt(k: any): string {
 }
 const locBtn = (k: any) => `<button type="button" class="sel locb" data-a="pick" data-k="${k}"><span>${esc(locTxt(k))}</span>${ic('chev', 16)}</button>`;
 
-/* تركيب الأيقونات الثابتة في الهيدر والشريط + مزامنة النصوص مع اللغة النشطة */
+/* ====== نظام المظهر الموحّد (Pearl Warm-Stone + Emerald) ====== */
+function applyPolarity() {
+  document.documentElement.dataset.theme = 'pearl';
+  const meta = document.querySelector('meta[name="theme-color"]') as HTMLMetaElement | null;
+  if (meta) meta.content = '#F3F3EF';
+  const cs = document.querySelector('meta[name="color-scheme"]') as HTMLMetaElement | null;
+  if (cs) cs.content = 'light';
+}
+applyPolarity();
+const mobileGateLang = $('#mobile-only-lang-label');
+if (mobileGateLang) mobileGateLang.textContent = getLangMeta().nativeName;
+
+/* تركيب الأيقونات الثابتة في الهيدر والشريط السفلي الكبسولي */
 function syncTabsBar() {
   const tabsEl = $('#tabs');
   if (!tabsEl) return;
   const curView = cur;
   tabsEl.dataset.ready = '1';
+  const postLbl = curLang() === 'ar' ? 'طلب جديد' : t('new_req_top_btn');
   tabsEl.innerHTML =
     '<i class="pill" id="pill"></i>' +
-    [['الرئيسية', 'home'], ['طلبات قريبة', 'near']]
-      .map(x => `<button type="button" data-a="tab" data-n="${x[0]}">${ic2(x[1], 22)}<span>${esc(tView(x[0]))}</span></button>`).join('') +
-    `<button class="fab" type="button" data-a="nw" aria-label="${esc(t('gate_post_title'))}">${ic('plus', 24)}</button>` +
+    `<button type="button" data-a="tab" data-n="الرئيسية">${ic2('home', 22)}<span>${esc(tView('الرئيسية'))}</span></button>` +
+    `<button type="button" data-a="tab" data-n="الرسائل"><span class="tab-ic-wrap">${ic2('messageBubble', 22)}<em class="tab-msg-badge wm-nums" id="tab-msg-bdg" style="display:none"></em></span><span>${esc(tView('الرسائل'))}</span></button>` +
+    `<button class="fab mob-nav-create" type="button" data-a="nw" aria-label="${esc(t('gate_post_title'))}"><span class="mob-nav-plus-ring">${ic('plus', 19)}</span><span>${esc(postLbl)}</span></button>` +
     `<button type="button" data-a="tab" data-n="طلباتي">${ic2('list', 22)}<span>${esc(tView('طلباتي'))}</span></button>` +
     `<button type="button" data-a="tab" data-n="المزيد">${ic2('more', 22)}<span>${esc(tView('المزيد'))}</span></button>`;
   $$('#tabs [data-n]').forEach(b => {
@@ -489,14 +541,12 @@ function syncTabsBar() {
 function syncShellChrome() {
   syncStaticDOM(curLang());
   const sideLogo = $('#side-logo');
-  if (sideLogo && !sideLogo.innerHTML) sideLogo.innerHTML = bear(32, 'sun');
+  if (sideLogo && !sideLogo.innerHTML) sideLogo.innerHTML = bear(34, 'orange');
   const introLogo = $('#intro-logo');
-  if (introLogo && !introLogo.innerHTML) introLogo.innerHTML = bear(58, 'sun');
+  if (introLogo && !introLogo.innerHTML) introLogo.innerHTML = bear(68, 'orange');
   $$('.bkb').forEach(b => { b.innerHTML = ic('back', 20); });
   const bk = $('#bk');
   if (bk) bk.innerHTML = ic('back', 20);
-  const spk = $('#side-peek');
-  if (spk) { spk.title = t('side_show'); spk.setAttribute('aria-label', t('side_show')); }
   const topNw = $('#shell .top-nw') || document.querySelector('.top-nw');
   if (topNw) topNw.innerHTML = ic('plus', 16) + ' ' + esc(t('new_req_top_btn'));
   $$('[data-a="pick"][data-k]').forEach((b: any) => {
@@ -509,50 +559,128 @@ function syncShellChrome() {
 syncShellChrome();
 if ($('#perm-loc-ic')) $('#perm-loc-ic').innerHTML = ic('nav', 20);
 
-/* ====== المحافظات والمدن المصرية والمسافات ====== */
-const GEO = Object.fromEntries(`القاهرة:مدينة نصر,مصر الجديدة,المعادي,حلوان,شبرا,الزيتون,عين شمس,المطرية,النزهة,التجمع الخامس,الشروق,بدر,الرحاب,مدينتي,المقطم,السيدة زينب,وسط البلد,المرج,15 مايو
-الجيزة:الجيزة,الدقي,المهندسين,العجوزة,إمبابة,بولاق الدكرور,فيصل,الهرم,6 أكتوبر,الشيخ زايد,العياط,الصف,أطفيح,الحوامدية,البدرشين,أوسيم,كرداسة,منشأة القناطر
-الإسكندرية:المنتزه,العجمي,سيدي جابر,سموحة,العطارين,الجمرك,برج العرب,العامرية,محرم بك,كرموز,المنشية,أبو قير,العصافرة,سيدي بشر
-القليوبية:بنها,شبرا الخيمة,قليوب,الخانكة,القناطر الخيرية,شبين القناطر,طوخ,كفر شكر,العبور,الخصوص
-الشرقية:الزقازيق,العاشر من رمضان,بلبيس,أبو حماد,منيا القمح,فاقوس,ههيا,أبو كبير,ديرب نجم,الحسينية,كفر صقر,مشتول السوق,الإبراهيمية
-الدقهلية:المنصورة,طلخا,ميت غمر,دكرنس,أجا,السنبلاوين,بلقاس,المنزلة,شربين,نبروه,تمي الأمديد,المطرية,الجمالية,منية النصر,بني عبيد,ميت سلسيل
-الغربية:طنطا,المحلة الكبرى,كفر الزيات,زفتى,السنطة,بسيون,سمنود,قطور
-المنوفية:شبين الكوم,مدينة السادات,منوف,أشمون,الباجور,قويسنا,بركة السبع,تلا,الشهداء,سرس الليان
-البحيرة:دمنهور,كفر الدوار,رشيد,إيتاي البارود,أبو حمص,حوش عيسى,الدلنجات,كوم حمادة,إدكو,أبو المطامير,شبراخيت,المحمودية,وادي النطرون
-كفر الشيخ:كفر الشيخ,دسوق,بلطيم,الحامول,بيلا,فوه,مطوبس,قلين,سيدي سالم,الرياض
-دمياط:دمياط,دمياط الجديدة,رأس البر,فارسكور,كفر سعد,الزرقا,كفر البطيخ
-بورسعيد:بورسعيد,بورفؤاد,العرب,الضواحي,الزهور,المناخ
-الإسماعيلية:الإسماعيلية,فايد,القنطرة شرق,القنطرة غرب,التل الكبير,أبو صوير,القصاصين
-السويس:السويس,الأربعين,فيصل,عتاقة,الجناين
-شمال سيناء:العريش,الشيخ زويد,رفح,بئر العبد,الحسنة,نخل
-جنوب سيناء:الطور,شرم الشيخ,دهب,نويبع,طابا,سانت كاترين,أبو رديس,رأس سدر
-الفيوم:الفيوم,سنورس,إطسا,طامية,إبشواي,يوسف الصديق
-بني سويف:بني سويف,الواسطى,ناصر,إهناسيا,ببا,سمسطا,الفشن
-المنيا:المنيا,ملوي,سمالوط,مغاغة,بني مزار,العدوة,مطاي,أبو قرقاص,دير مواس
-أسيوط:أسيوط,ديروط,منفلوط,القوصية,أبنوب,أبو تيج,الغنايم,صدفا,البداري,ساحل سليم
-سوهاج:سوهاج,أخميم,جرجا,طهطا,المراغة,البلينا,المنشأة,دار السلام,جهينة,طما
-قنا:قنا,نجع حمادي,دشنا,قوص,أبو تشت,فرشوط,نقادة,الوقف
-الأقصر:الأقصر,إسنا,أرمنت,الطود,القرنة,البياضية
-أسوان:أسوان,كوم أمبو,إدفو,دراو,نصر النوبة,أبو سمبل
-البحر الأحمر:الغردقة,سفاجا,القصير,مرسى علم,رأس غارب,الشلاتين
-الوادي الجديد:الخارجة,الداخلة,الفرافرة,باريس,بلاط
-مطروح:مرسى مطروح,الحمام,العلمين,الضبعة,سيوة,سيدي براني,السلوم,النجيلة`.split('\n').map(l => { const k = l.split(':'); return [k[0], k[1].split(',')]; }));
-
+/* ====== المحافظات والمدن المصرية والقرى (مصدر واحد: locationsConfig.ts) ====== */
+const GEO: Record<string, string[]> = LOCATIONS_GEO;
 const GOVS = Object.keys(GEO);
 const govOf = c => GOVS.find(g => GEO[g].includes(c)) || '';
-const GOVXY = { 'القاهرة': [30.04, 31.24], 'الجيزة': [30.01, 31.21], 'الإسكندرية': [31.20, 29.92], 'القليوبية': [30.46, 31.18], 'الشرقية': [30.59, 31.50], 'الدقهلية': [31.04, 31.38], 'الغربية': [30.79, 31.00], 'المنوفية': [30.56, 31.01], 'البحيرة': [31.04, 30.47], 'كفر الشيخ': [31.11, 30.94], 'دمياط': [31.42, 31.81], 'بورسعيد': [31.27, 32.30], 'الإسماعيلية': [30.60, 32.27], 'السويس': [29.97, 32.55], 'شمال سيناء': [31.13, 33.80], 'جنوب سيناء': [28.24, 33.62], 'الفيوم': [29.31, 30.84], 'بني سويف': [29.07, 31.10], 'المنيا': [28.11, 30.75], 'أسيوط': [27.18, 31.18], 'سوهاج': [26.56, 31.70], 'قنا': [26.16, 32.72], 'الأقصر': [25.70, 32.64], 'أسوان': [24.09, 32.90], 'البحر الأحمر': [27.26, 33.81], 'الوادي الجديد': [25.45, 30.55], 'مطروح': [31.35, 27.24] };
-const CITYXY = { 'المنصورة': [31.04, 31.38], 'طلخا': [31.06, 31.38], 'ميت غمر': [30.72, 31.26], 'دكرنس': [31.09, 31.60], 'مدينة نصر': [30.06, 31.34], 'مصر الجديدة': [30.09, 31.32], 'المعادي': [29.96, 31.26], '6 أكتوبر': [29.97, 30.93], 'الشيخ زايد': [30.02, 30.97], 'التجمع الخامس': [30.01, 31.47], 'شبرا الخيمة': [30.13, 31.25], 'الهرم': [29.99, 31.13], 'فيصل': [30.00, 31.16], 'الدقي': [30.04, 31.21], 'المهندسين': [30.05, 31.20], 'طنطا': [30.79, 31.00], 'المحلة الكبرى': [30.97, 31.17], 'الزقازيق': [30.59, 31.50], 'سموحة': [31.21, 29.96], 'سيدي جابر': [31.22, 29.94], 'المنتزه': [31.28, 30.01], 'شرم الشيخ': [27.91, 34.33], 'الغردقة': [27.26, 33.81], 'الأقصر': [25.70, 32.64], 'أسوان': [24.09, 32.90], 'بورسعيد': [31.27, 32.30], 'دمياط': [31.42, 31.81], 'رأس البر': [31.51, 31.82], 'العريش': [31.13, 33.80], 'دمنهور': [31.04, 30.47], 'الفيوم': [29.31, 30.84], 'المنيا': [28.11, 30.75], 'أسيوط': [27.18, 31.18], 'سوهاج': [26.56, 31.70], 'قنا': [26.16, 32.72], 'بنها': [30.46, 31.18], 'الإسماعيلية': [30.60, 32.27], 'السويس': [29.97, 32.55], 'شبين الكوم': [30.56, 31.01], 'كفر الشيخ': [31.11, 30.94], 'بني سويف': [29.07, 31.10] };
+const GOVXY: Record<string, [number, number]> = GOV_COORDS;
+const CITYXY: Record<string, [number, number]> = CITY_COORDS;
 
-const xyOf = (g, c) => CITYXY[c] || GOVXY[g] || null;
+const xyOf = (g, c) => resolveLocationCoords(g, c);
 const locXY = l => {
   const p = String(l || '').split(' · ');
   return xyOf(p[1], (p[0] || '').split(' - ').pop());
 };
-const hav = (a, b) => {
-  const t = x => x * Math.PI / 180;
-  const h = Math.sin(t(b[0] - a[0]) / 2) ** 2 + Math.cos(t(a[0])) * Math.cos(t(b[0])) * Math.sin(t(b[1] - a[1]) / 2) ** 2;
-  return 12742 * Math.asin(Math.sqrt(h));
+const hav = (a, b) => haversineKm([a[0], a[1]], [b[0], b[1]]);
+
+/* حالة الواجهة المتقدمة للمنصة (بدون بيانات وهمية) */
+let _homeRadiusKm = 10;
+const _homeFeedSeed = Math.floor(Math.random() * 2147483646) + 1;
+const homeStableHash = (s: string) => {
+  let h = _homeFeedSeed;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0;
+  return h;
 };
+let _provViewMode: 'list' | 'map' = 'list';
+let _provFilterAvail = false;
+let _provFilterVerified = false;
+let _provSortBy: 'match' | 'rating' | 'near' = 'match';
+let _provFiltersOpen = false;
+let _profTab: 'about' | 'services' | 'works' | 'reviews' = 'about';
+let _profBookMode: 'urgent' | 'scheduled' = 'urgent';
+let _wizStep = 1;
+let _wizNegotiable = true;
+let _wizErr = '';
+let _wizErrField = '';
+const MAX_REQ_IMGS = 3;
+const REQ_TITLE_MIN = 5;
+const REQ_TITLE_MAX = 52;
+const REQ_DESC_MIN = 8;
+const REQ_DESC_MAX = 240;
+const REQ_AREA_MAX = 60;
+const REQ_SUB_MAX = 40;
+let _trackReqId = '';
+let _trackPayMethod: 'cash' | 'vodafone_cash' | 'card' = 'cash';
+let _trackGpsWatchId: number | null = null;
+let _hdrVoiceRec: any = null;
+let _hdrVoiceActive = false;
+
+function stopTrackingGps() {
+  if (_trackGpsWatchId !== null && navigator.geolocation) {
+    try { navigator.geolocation.clearWatch(_trackGpsWatchId); } catch {}
+    _trackGpsWatchId = null;
+  }
+}
+
+function getPlatformMean(): number {
+  return computePlatformMeanRating(PROV.map((p: any) => ({ r: p.r || 0, rc: p.rc || 0 })));
+}
+
+function scoreProviderObj(p: any, radiusKm: number, meanRating: number): number {
+  return computeProviderMatchScore({
+    distanceKm: dist(p),
+    radiusKm,
+    ratingAvg: p.r || 0,
+    ratingCount: p.rc || 0,
+    platformAvgRating: meanRating,
+    availability: p.ok ? 'available' : 'offline',
+    verified: !!p.v,
+    isGold: !!p.v && (p.rc || 0) >= 5 && (p.r || 0) >= 4.5,
+  });
+}
+
+function rankProvidersByMatch(list: any[], radiusKm: number, meanRating: number): any[] {
+  return list.map(p => ({ p, score: scoreProviderObj(p, radiusKm, meanRating) }))
+    .sort((a, b) => b.score - a.score)
+    .map(x => x.p);
+}
+
+function getHomeMapCenter(): [number, number] {
+  const o = origin();
+  if (o && Number.isFinite(o[0]) && Number.isFinite(o[1])) return [o[0], o[1]];
+  if (fC || fG) {
+    const fc = xyOf(fG, fC);
+    if (fc) return fc;
+  }
+  return CITY_COORDS['البدرشين'] || [30.0131, 31.2089];
+}
+
+function syncHeaderBadges() {
+  const unreadChat = CHATS.reduce((s, c) => s + (c.u || 0), 0);
+  const mb = $('#wm-msg-bdg');
+  if (mb) {
+    mb.textContent = unreadChat > 99 ? '99+' : String(unreadChat);
+    mb.style.display = unreadChat > 0 ? 'inline-grid' : 'none';
+  }
+  const nb = $('#wm-notif-bdg');
+  if (nb) {
+    nb.textContent = UNREAD > 99 ? '99+' : String(UNREAD);
+    nb.style.display = UNREAD > 0 ? 'inline-grid' : 'none';
+  }
+  const locLbl = $('#wm-hdr-loc-lbl');
+  if (locLbl) locLbl.textContent = fC || fG || (profile.city || profile.gov || 'كل المناطق');
+}
+
+function syncSubNav() {
+  const host = $('#wm-subnav-inner');
+  if (!host) return;
+  const links: Array<[string, string, string]> = [
+    ['الرئيسية', 'home', 'tab'],
+    ['مقدمو الخدمة', 'star', 'tab'],
+    ['طلبات قريبة', 'near', 'tab'],
+    ['طلباتي', 'list', 'tab'],
+    ['المحفوظات', 'bookmark', 'tab'],
+    ['الرسائل', 'messageBubble', 'tab'],
+    ['اللغة', 'globe', 'tab'],
+  ];
+  host.innerHTML =
+    links
+      .map(([n, ico]) => {
+        const on = cur === n || (n === 'مقدمو الخدمة' && cur === 'ملف مقدم الخدمة') || (n === 'الرسائل' && cur === 'محادثة');
+        return `<button class="wm-subnav-link${on ? ' on' : ''}" type="button" data-a="tab" data-n="${n}">${ic(ico, 16)}<span>${esc(tView(n))}</span></button>`;
+      })
+      .join('');
+}
 
 let POS: any = null;
 try { POS = JSON.parse(store.get('wasla_pos') || store.get('pos') || 'null'); } catch (e) {}
@@ -566,6 +694,19 @@ const dist = o => {
 const kmTxt = k => tKm(k);
 const distTxt = k => tDist(k);
 const byNear = a => [...a].sort((x, y) => dist(x) - dist(y));
+
+function whatsAppDigits(raw: any): string {
+  let digits = toAsciiPhoneDigits(String(raw || '')).replace(/\D/g, '');
+  if (digits.startsWith('00')) digits = digits.slice(2);
+  if (digits.startsWith('0') && digits.length === 11) digits = '20' + digits.slice(1);
+  return digits;
+}
+function whatsAppBtn(phone: any, name = ''): string {
+  const digits = whatsAppDigits(phone);
+  if (!digits) return '';
+  const text = encodeURIComponent(`أهلاً ${name || ''}، جاي أكلمك من منصة وصلة بخصوص مشروع.`);
+  return `<a class="btn sm wm-whatsapp-btn" href="https://wa.me/${digits}?text=${text}" target="_blank" rel="noopener noreferrer" aria-label="التواصل عبر واتساب">${ic('wa', 14)} واتساب</a>`;
+}
 function reqStatusRank(r: any): number {
   const st = (r && (r.rawStatus || r.status)) || 'new';
   if (st === 'new' || st === 'open') return 0;
@@ -578,17 +719,19 @@ const byNearReqs = (arr: any[]) =>
 
 /* الأقسام والخدمات الفرعية باللهجة المصرية */
 const CATS = [
-  ['نقل وعفش وشحن', 'truck', '#FFE26A'],
-  ['صيانة وصنايعية', 'wrench', '#4BD4BE'],
-  ['دروس وتعليم', 'book', '#9C89FF'],
-  ['بيع وشرا ومستعمل', 'cart', '#F7A56C'],
-  ['شركات وخدمات متنوعة', 'building', '#55B9DB'],
-  ['تجارة وتوريد جملة', 'box', '#FAD2CC']
+  ['نقل وعفش وشحن', 'truck', '#2b2017'],
+  ['صيانة وصنايعية', 'wrench', '#1d1916'],
+  ['تصميم وتقنية', 'sparkle', '#221c18'],
+  ['بيع وشرا ومستعمل', 'cart', '#261c15'],
+  ['شركات وخدمات متنوعة', 'building', '#1a1d21'],
+  ['تجارة وتوريد جملة', 'box', '#241b17']
 ];
+const categoryAssetBase = new URL('.', (document.currentScript as HTMLScriptElement | null)?.src || new URL('./assets/wasla.app.js', document.baseURI).href);
+const CAT_IMAGES = Array.from({ length: 6 }, (_, i) => new URL(`categories/category-${i}.jpg`, categoryAssetBase).href);
 const SUBS = [
   ['نقل عفش شقة', 'ربع نقل وبضائع', 'شحن محافظات', 'ونش رفع عفش', 'سحب وإنقاذ عربيات', 'توصيل ومشاوير خاصة'],
   ['سباكة', 'كهرباء', 'نجارة', 'نقاشة ودهانات', 'تكييف وتبريد', 'تصليح أجهزة منزلية', 'ألوميتال وحدادة', 'سيراميك ومحارة وجبس', 'كاميرات مراقبة وإنتركوم', 'فلاتر مياه وسخانات', 'ميكانيكا وكهرباء سيارات'],
-  ['دروس خصوصية', 'تأسيس أطفال', 'لغات وكورسات', 'برمجة وكمبيوتر', 'تحفيظ قرآن', 'تدريب ومهارات'],
+  ['تصميم جرافيك', 'برمجة ومواقع', 'تصوير ومونتاج', 'كتابة وترجمة', 'إدارة سوشيال', 'استشارات تقنية'],
   ['موبايلات وإلكترونيات', 'أجهزة كهربائية', 'عفش مستعمل', 'عربيات وموتوسيكلات', 'هدوم ومستلزمات', 'معدات وعدد'],
   ['نظافة شقق ومنازل', 'تشطيب وديكور', 'تمريض ورعاية منزلية', 'طبخ وحلويات بيتي', 'تصوير ومونتاج وتصميم', 'خياطة وتفصيل', 'أمن وحراسة', 'تخليص أوراق ومحاسبة'],
   ['مواد غذائية جملة', 'مستلزمات محلات', 'مواد بناء وتشطيب', 'ملابس ومنسوجات جملة', 'توريد وتجهيز عام']
@@ -596,7 +739,7 @@ const SUBS = [
 const KW = [
   [0, 'نقل شحن اثاث أثاث عفش توصيل سيارة عربيه ربع ونش شيال عزال مشوار دليفري'],
   [1, 'كهرباء كهربائي سباك سباكه نجار نقاش دهان صيانة تصليح تكييف ثلاجه غساله ماسورة حنفيه مفتاح سيراميك محاره كاميرات فلتر سخان ميكانيكي'],
-  [2, 'مدرس درس دروس تعليم مذاكرة ثانوية حصة تأسيس كورس انجليزي عربي رياضيات فيزياء قران تدريب'],
+  [2, 'تصميم جرافيك لوجو هوية بصرية برمجة موقع تطبيق تصوير مونتاج كتابة ترجمة سوشيال ميديا تسويق رقمي تقنية'],
   [3, 'بيع شراء اشتري أبيع جهاز موبايل لابتوب شاشه مستعمل كسر زيرو معدات'],
   [4, 'تنظيف شركة تشطيب نظافة ديكور تمريض ممرض رعايه مسنين طبخ شيف تصوير مونتاج تصميم جرافيك خياطه تفصيل محامي ورق محاسبه امن حراسه'],
   [5, 'توريد جملة تجارة كرتونة بضاعة مخزن مصنع تجهيز']
@@ -644,7 +787,7 @@ function showPermHelpModal(kind: 'mic' | 'loc' | 'speech-service') {
       <h2>${title}</h2>
       <p style="font-size:.9rem;line-height:1.7">المتصفح على الموبايل بيقفل نافذة الموافقة على المايكروفون والموقع لو الرابط مش آمن (<b dir="ltr">HTTPS</b>).</p>
       <div class="meta" style="margin-top:8px">
-        <a class="btn mint" style="flex:1;text-align:center;text-decoration:none" href="https://saifheny.github.io/wasla.LM/">افتح الرابط الآمن الرسمي ◂</a>
+        <a class="btn mint" style="flex:1;text-align:center;text-decoration:none" href="https://saifheny.github.io/wasla.LM/">افتح الرابط الآمن الرسمي ${ic('ext', 15)}</a>
         <button class="btn white" type="button" data-a="x">إغلاق</button>
       </div>
     `);
@@ -652,7 +795,7 @@ function showPermHelpModal(kind: 'mic' | 'loc' | 'speech-service') {
   }
 
   const inAppBanner = inApp ? `
-    <div class="ofr" style="border-style:solid;background:var(--sun);gap:8px">
+    <div class="ofr wm-soft-callout" style="gap:8px">
       <b>إنت فاتح الرابط جوه تطبيق تواصل اجتماعي!</b>
       <span style="font-size:.85rem;line-height:1.6">المتصفح الداخلي لفيسبوك/ماسنجر/إنستجرام بيمنع ظهور رسالة «موافق / سماح» للصوت والموقع. دوس الزر تحت هيفتحلك الموقع فوراً في متصفح <b>Chrome</b> العادي وهيشتغل كل حاجة معاك:</span>
       <button class="btn coral" type="button" data-a="openExtBrowser">${ic('share', 15)} افتح وصلة في متصفح Chrome الخارجي</button>
@@ -839,7 +982,7 @@ function pickLoc(k) {
   };
   const draw = () => {
     p.innerHTML = `
-      <header><button class="btn sq" id="pb" type="button" aria-label="${esc(t('back_aria'))}" title="${esc(t('back_aria'))}">${ic('back', 20)}</button><h3>${esc(g ? t('loc_pick_city_title', { g: tLocToken(g) }) : t('loc_pick_gov_title'))}</h3></header>
+      <header><button class="btn sq" id="pb" type="button" aria-label="${esc(t('back_aria'))}">${ic('back', 20)}</button><h3>${esc(g ? t('loc_pick_city_title', { g: tLocToken(g) }) : t('loc_pick_gov_title'))}</h3></header>
       <div class="ps"><input id="pq" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" data-lpignore="true" data-form-type="other" placeholder="${esc(t('loc_search_ph'))}" value="${esc(q)}"></div>
       <div class="pl">${rows()}</div>`;
     const inp = $('#pq');
@@ -875,10 +1018,7 @@ function drawAccts() {
   const list = getSavedAccts();
   l.innerHTML = list.map((a: any, i: number) => {
     const ch = esc((a.name || 'م').trim().charAt(0));
-    const safePh = safeImgUrl(a.photo);
-    const av = safePh
-      ? `<img src="${esc(safePh)}" alt="${ch}" referrerpolicy="no-referrer" data-fbk="${ch}">`
-      : ch;
+    const av = ch;
     return `<button class="arow" type="button" data-i="${i}">
       <span class="aav">${av}</span>
       <span class="atx"><b>${esc(a.name)}</b><small dir="ltr">${esc(a.email)}</small></span>
@@ -949,8 +1089,7 @@ function go(id) {
       setTimeout(fn, 180);
     }
   }
-  if (typeof syncBackTrap === 'function') syncBackTrap();
-}
+  if (typeof syncBackTrap === 'function') syncBackTrap();}
 
 function handleS1Back() {
   if (_s1Step > 1) {
@@ -1143,11 +1282,11 @@ $('#next1').onclick = async () => {
       gov: LOC.ob.g,
       city: LOC.ob.c,
       area: cleanInput($('#a1').value, 200),
-      lat: Number(resolvedXY[0]),
-      lng: Number(resolvedXY[1]),
+      lat: resolvedXY ? Number(resolvedXY[0]) : null,
+      lng: resolvedXY ? Number(resolvedXY[1]) : null,
       locUpdatedAtMs: now
     };
-    if (!POS) {
+    if (!POS && resolvedXY) {
       POS = { lat: Number(resolvedXY[0]), lng: Number(resolvedXY[1]), acc: 2500, cityFallback: true };
       store.set('wasla_pos', JSON.stringify(POS));
     }
@@ -1170,6 +1309,7 @@ const STS = {
   completed: 'تم ومكتمل ✓',
   cancelled: 'ملغي'
 };
+const MAX_REQUEST_OFFERS = 5;
 
 let RAWR: any[] = [], RAWP: any[] = [], RAWT: any[] = [], RAWW: any[] = [];
 let REQS: any[] = [], PROV: any[] = [], REVIEWS: any[] = [], NOTIFS: any[] = [], SERVER_NOTIFS: any[] = [], CHATS: any[] = [];
@@ -1178,7 +1318,8 @@ let PROV_WORKS: Record<string, any[]> = {}, EXTRA_PROV: Record<string, any> = {}
 let OFFER_LIM: Record<string, number> = {}; // عدد العروض المعروضة لكل طلب (يبدأ بـ 3 ويزيد 3 مع زر المزيد)
 let _worksUnsub: any = null;
 let UNREAD = 0;
-let liveReqsReady = false, liveProvsReady = false, liveRevsReady = false, authReady = !HAS_FB;
+let liveReqsReady = false, liveProvsReady = false, liveProvsTimedOut = false, liveRevsReady = false, authReady = !HAS_FB;
+const LIVE_PROV_READY_FALLBACK_MS = 7000;
 let MY_SENT_OFFERS = new Set<string>();
 let _offerUnsubs: Record<string, any> = {};
 let _notifUnsub: any = null;
@@ -1352,27 +1493,27 @@ const provHorizSkels = (n = 4) => Array.from({ length: n }, () => `
   </div>`).join('');
 
 let _quotaCdTimer: any = null;
-function openModal(html: string, opts?: { sheet?: boolean; cls?: string }) {
+function openModal(html: string, opts?: { sheet?: boolean; cls?: string; closeButton?: boolean }) {
   closeModal();
   const m = document.createElement('div');
   m.className = 'md' + (opts?.sheet ? ' md-sheet' : '');
   m.id = 'md';
   const mcCls = 'mc' + (opts?.cls ? ' ' + opts.cls : '');
   const grab = opts?.sheet ? '<div class="sheet-grab" aria-hidden="true"><i></i></div>' : '';
-  m.innerHTML = `<div class="${mcCls}">${grab}<button class="mx mx-back" data-a="x" type="button" aria-label="${esc(t('back_aria'))}" title="${esc(t('back_aria'))}">${ic('back', 19)}</button>${html}</div>`;
+  const closeButton = opts?.closeButton === false ? '' : `<button class="mx mx-back" data-a="x" type="button" aria-label="${esc(t('back_aria'))}">${ic('back', 19)}</button>`;
+  m.innerHTML = `<div class="${mcCls}">${grab}${closeButton}${html}</div>`;
   m.addEventListener('click', e => { if (e.target === m) closeModal(); });
   document.body.appendChild(m);
+  requestAnimationFrame(() => syncBackArrowDirections(m));
   if (typeof enhanceVoiceInputs === 'function') enhanceVoiceInputs(m);
-  if (typeof syncBackTrap === 'function') syncBackTrap();
-}
+  if (typeof syncBackTrap === 'function') syncBackTrap();}
 function closeModal() {
   if (_quotaCdTimer) { clearInterval(_quotaCdTimer); _quotaCdTimer = null; }
   const m = $('#md');
   if (m) {
     if (typeof _voiceEl !== 'undefined' && _voiceEl && m.contains(_voiceEl) && typeof stopVoice === 'function') stopVoice();
     m.remove();
-  }
-}
+  }}
 const mbtns = (okAct, okTxt, okCls = 'mint') =>
   `<div class="meta" style="margin-top:6px"><button class="btn ${okCls}" style="flex:1" type="button" data-a="${okAct}">${okTxt}</button><button class="btn white" type="button" data-a="x">${esc(t('cancel_btn'))}</button></div>`;
 
@@ -1407,6 +1548,46 @@ function pickImg(max: number, sq: boolean, cb: any, cap?: boolean) {
       im.src = String(r.result || '');
     };
     r.readAsDataURL(f);
+  };
+  i.click();
+}
+
+function pickImgs(max: number, maxCount: number, cb: (urls: string[]) => void) {
+  if (maxCount <= 0) return;
+  const i = document.createElement('input');
+  i.type = 'file';
+  i.accept = 'image/*';
+  i.multiple = true;
+  i.onchange = async () => {
+    const all = Array.from(i.files || []).filter(f => /^image\//i.test(f.type || '') || !f.type);
+    if (!all.length) return;
+    if (all.length > maxCount) {
+      toast(t('wiz_images_limit', { n: MAX_REQ_IMGS, m: maxCount }));
+    }
+    const chosen = all.slice(0, maxCount);
+    const readOne = (f: File) => new Promise<string | null>(resolve => {
+      const r = new FileReader();
+      r.onerror = () => resolve(null);
+      r.onload = () => {
+        const im = new Image();
+        im.onerror = () => resolve(null);
+        im.onload = () => {
+          const c = document.createElement('canvas'), x = c.getContext('2d')!;
+          x.imageSmoothingEnabled = true;
+          (x as any).imageSmoothingQuality = 'high';
+          const k = Math.min(1, max / Math.max(im.width, im.height));
+          c.width = Math.round(im.width * k);
+          c.height = Math.round(im.height * k);
+          x.drawImage(im, 0, 0, c.width, c.height);
+          const webp = c.toDataURL('image/webp', 0.78);
+          resolve(webp && webp.startsWith('data:image/webp') ? webp : c.toDataURL('image/jpeg', 0.76));
+        };
+        im.src = String(r.result || '');
+      };
+      r.readAsDataURL(f);
+    });
+    const out = (await Promise.all(chosen.map(readOne))).filter((u): u is string => Boolean(u));
+    if (out.length) cb(out);
   };
   i.click();
 }
@@ -1601,6 +1782,7 @@ function rebuildProv() {
         ok: d.available !== false,
         photo: d.photoURL || '',
         preset: d.preset || '',
+         phone: d.phone || d.mobile || '',
         xy: d.lat != null && d.lng != null ? [d.lat, d.lng] : xyOf(d.gov || govOf(d.city || ''), d.city || '')
       };
     });
@@ -1836,6 +2018,12 @@ function startLive() {
   if (!db || _liveStarted) return;
   _liveStarted = true;
   rebuildWarnings();
+  const provReadyFallback = window.setTimeout(() => {
+    if (liveProvsReady) return;
+    liveProvsReady = true;
+    liveProvsTimedOut = true;
+    softRender();
+  }, LIVE_PROV_READY_FALLBACK_MS);
   db.collection('requests').orderBy('createdAt', 'desc').limit(120).onSnapshot(
     sn => {
       liveReqsReady = true;
@@ -1851,14 +2039,18 @@ function startLive() {
   );
   db.collection('providers').limit(120).onSnapshot(
     sn => {
+      window.clearTimeout(provReadyFallback);
       liveProvsReady = true;
+      liveProvsTimedOut = false;
       RAWP = sn.docs.map(x => ({ id: x.id, ...x.data() }));
       rebuildProv();
       checkDeepLink();
     },
     err => {
+      window.clearTimeout(provReadyFallback);
       console.warn('providers listener:', err);
       liveProvsReady = true;
+      liveProvsTimedOut = true;
       softRender();
     }
   );
@@ -1905,7 +2097,7 @@ function rebuildSmartNotifs() {
       isServer: true,
       kind: 'server',
       ico: 'bellring',
-      bg: 'var(--peach)',
+      bg: '#f4d9d1',
       txt: n.txt,
       sub: '',
       ts: n.ts || Date.now(),
@@ -1924,7 +2116,7 @@ function rebuildSmartNotifs() {
         kind: 'offer',
         reqId: r.id,
         ico: 'money',
-        bg: 'var(--mint)',
+        bg: '#dcece7',
         txt: t('notif_offer_t', { p: o.pr, n: o.p, t: r.t }),
         sub: o.msg ? cleanInput(o.msg, 90) : tNeed(o.when || 'في أقرب وقت'),
         ts,
@@ -1950,8 +2142,8 @@ function rebuildSmartNotifs() {
       id: nid,
       kind: 'chat',
       cid: c.cid,
-      ico: 'mail',
-      bg: 'var(--sky)',
+      ico: 'messageBubble',
+      bg: '#d6e8f6',
       txt: (c.u || 0) > 1 ? t('notif_msg_multi', { c: c.u, n: c.w }) : t('notif_msg_one', { n: c.w }),
       sub: preview,
       ts,
@@ -1967,7 +2159,7 @@ function rebuildSmartNotifs() {
       id: nid,
       kind: 'review',
       ico: 'star',
-      bg: 'var(--sun)',
+      bg: '#f6e5bd',
       txt: t('notif_rev_t', { s: rv.stars, n: rv.by }),
       sub: rv.comment ? cleanInput(rv.comment, 90) : t('notif_rev_s'),
       ts,
@@ -2044,24 +2236,38 @@ function visitorOfferBtnHtml(r, fullWidth = false) {
   if (r.rawStatus === 'accepted') {
     return `<button class="btn ${fullWidth ? '' : 'sm '}agreed-state"${stStyle} type="button" disabled>${ic('check', 15)} ${esc(t('st_accepted'))}</button>`;
   }
+  if (!r.sent && (r.offers || []).length >= MAX_REQUEST_OFFERS) {
+    return `<button class="btn ${fullWidth ? '' : 'sm '}white"${stStyle} type="button" disabled>${ic('lock', 15)} اكتمل الحد الأقصى للعروض (${MAX_REQUEST_OFFERS})</button>`;
+  }
   return `<button class="btn ${fullWidth ? '' : 'sm '}${r.sent ? 'white' : 'mint'}"${stStyle} type="button" data-a="offer" data-i="${esc(r.id)}" ${r.sent ? 'disabled' : ''}>${r.sent ? esc(t('sent_offer_btn')) : esc(t('send_offer_btn'))}</button>`;
 }
 
 function reqCard(r) {
   const d = dist(r);
+  const offerCount = Array.isArray(r.offers) ? r.offers.length : 0;
   const dt = !r.mine && d < 9000 ? `<span class="tag sky">${ic('pin', 12)} ${esc(distTxt(d))}</span>` : '';
   const stCls = r.rawStatus === 'cancelled' ? 'cancelled' : r.rawStatus === 'completed' ? 'mint' : 'st';
   const saved = SAVED_IDS.has(r.id);
   const wTag = warnTagHtml(r.ownerId);
   const ownerBtns = `
-    ${r.rawStatus !== 'cancelled' && r.rawStatus !== 'completed' ? `<button class="btn sm mint" type="button" data-a="done" data-i="${esc(r.id)}">${ic('check', 14)} ${esc(t('mark_done_btn'))}</button>` : ''}
-    <button class="btn sm white" type="button" data-a="editReq" data-i="${esc(r.id)}">${ic('edit', 14)} ${esc(t('edit_btn'))}</button>
-    ${r.rawStatus !== 'cancelled' && r.rawStatus !== 'completed' ? `<button class="btn sm peach" type="button" data-a="cancelReq" data-i="${esc(r.id)}">${ic('ban', 14)} ${esc(t('cancel_btn'))}</button>` : ''}
-    ${r.rawStatus === 'cancelled' ? `<button class="btn sm mint" type="button" data-a="reopenReq" data-i="${esc(r.id)}">${esc(t('reopen_btn'))}</button>` : ''}
-    <button class="btn sm danger" type="button" data-a="delReq" data-i="${esc(r.id)}">${ic('trash', 14)} ${esc(t('del_btn'))}</button>
+    ${(r.rawStatus === 'accepted' || r.rawStatus === 'completed')
+      ? `<button class="btn sm mint" type="button" data-a="trackReq" data-i="${esc(r.id)}">${ic('nav', 14)} تتبع الطلب</button>`
+      : `<button class="btn sm mint" type="button" data-a="editReq" data-i="${esc(r.id)}">${ic('edit', 14)} ${esc(t('edit_btn'))}</button>`}
+    <details class="wm-card-menu">
+      <summary>${ic('more', 17)} ${esc(tView('المزيد'))}</summary>
+      <div class="wm-card-menu-items">
+        ${(r.rawStatus === 'accepted' || r.rawStatus === 'completed') ? `<button type="button" data-a="editReq" data-i="${esc(r.id)}">${ic('edit', 14)} ${esc(t('edit_btn'))}</button>` : ''}
+        ${r.rawStatus !== 'cancelled' && r.rawStatus !== 'completed' ? `<button type="button" data-a="done" data-i="${esc(r.id)}">${ic('check', 14)} ${esc(t('mark_done_btn'))}</button>
+          <button type="button" data-a="cancelReq" data-i="${esc(r.id)}">${ic('ban', 14)} ${esc(t('cancel_btn'))}</button>` : ''}
+        ${r.rawStatus === 'cancelled' ? `<button type="button" data-a="reopenReq" data-i="${esc(r.id)}">${esc(t('reopen_btn'))}</button>` : ''}
+        <button class="is-danger" type="button" data-a="delReq" data-i="${esc(r.id)}">${ic('trash', 14)} ${esc(t('del_btn'))}</button>
+      </div>
+    </details>
   `;
   const visitorBtns = `
     ${visitorOfferBtnHtml(r, false)}
+    ${(!r.mine && user && isProviderLinkedToReq(r, user.uid) && (r.rawStatus === 'accepted' || r.rawStatus === 'completed'))
+      ? `<button class="btn sm teal" type="button" data-a="trackReq" data-i="${esc(r.id)}">${ic('nav', 14)} تتبع</button>` : ''}
     ${(!r.mine && user && isProviderLinkedToReq(r, user.uid) && !r.providerDone && (r.rawStatus === 'accepted' || r.rawStatus === 'completed'))
       ? `<button class="btn sm mint" type="button" data-a="provDone" data-i="${esc(r.id)}">${ic('shieldCheck', 14)} ${esc(t('confirm_job_btn'))}</button>`
       : ''}
@@ -2070,30 +2276,34 @@ function reqCard(r) {
   `;
   const trId = `req_${r.id}`;
   const trp = trPrep(trId, [r.t || '', r.d || '']);
-  return `<article class="it${r.rawStatus === 'completed' ? ' is-done' : ''}">
-    ${whoHtml(r)}
+  return `<article class="it wm-request-post${r.rawStatus === 'completed' ? ' is-done' : ''}">
+    <div class="wm-post-head">
+      ${whoHtml(r)}
+      <div class="wm-post-head-actions">
+        <button class="icon-act${saved ? ' saved' : ''}" type="button" data-a="saveReq" data-i="${esc(r.id)}" aria-label="${saved ? 'إزالة من المحفوظات' : 'حفظ المنشور'}">${ic('bookmark', 16, saved)}</button>
+        <button class="icon-act" type="button" data-a="shareReq" data-i="${esc(r.id)}" aria-label="${esc(t('share_h'))}">${ic('share', 16)}</button>
+      </div>
+    </div>
+    <h4><button class="wm-card-title tr-target" type="button" data-trid="${esc(trId)}" data-tridx="0" data-a="reqDet" data-i="${esc(r.id)}">${esc(trp.disp[0])}</button></h4>
     <div class="meta">
-      <span class="tag" style="background:${(CATS[r.c] || CATS[0])[2]}">${cic(r.c)} ${esc(tCat(r.c))}</span>
+      <span class="tag tag-cat">${cic(r.c)} ${esc(tCat(r.c))}</span>
       ${r.sub ? `<span class="tag">${esc(tSub(r.c, r.sub))}</span>` : ''}
       <span class="tag ${stCls}">${esc(tStatus(r.rawStatus))}</span>
       ${r.need === 'مستعجل النهاردة' && r.rawStatus !== 'completed' && r.rawStatus !== 'cancelled' ? `<span class="tag coral">${esc(t('urgent_badge'))}</span>` : ''}
-      ${r.offers && r.offers.length ? `<span class="tag lav">${esc(t('offers_cnt', { n: r.offers.length }))}</span>` : ''}
+       ${r.mine ? `<span class="tag lav wm-offer-capacity">${ic('money', 12)} عروض ${offerCount}/${MAX_REQUEST_OFFERS}</span>` : ''}
       ${mutualBadgeHtml(r)}
       ${dt}
       ${wTag}
     </div>
-    <h4 class="tr-target" data-trid="${esc(trId)}" data-tridx="0" data-a="reqDet" data-i="${esc(r.id)}" style="cursor:pointer">${esc(trp.disp[0])}</h4>
-    ${r.d ? `<p class="desc tr-target" data-trid="${esc(trId)}" data-tridx="1">${esc(trp.disp[1])}</p>` : ''}
+    ${r.d ? `<p class="desc tr-target" data-trid="${esc(trId)}" data-tridx="1">${esc(trp.disp[1])}</p>${trp.show || String(r.d).length > 85 ? `<div class="wm-post-text-tools">${trBtnHtml(trId, trp)}${String(r.d).length > 85 ? `<button class="wm-post-readmore" type="button" data-a="reqDet" data-i="${esc(r.id)}">${esc(t('post_full_btn'))}</button>` : ''}</div>` : ''}` : ''}
     ${rImgs(r)}
-    <div class="meta">
+     <div class="meta wm-request-meta">
       <span>${ic('money', 15)} ${esc(t('budget_lbl'))} <b>${esc(tBud(r.bud))}</b></span>
       ${r.need ? `<span>· ${ic('clock', 14)} ${esc(tNeed(r.need))}</span>` : ''}
     </div>
+     ${r.rawStatus !== 'completed' && r.rawStatus !== 'cancelled' && r.mine ? `<div class="wm-offer-progress"><span class="wm-op-track" aria-hidden="true"><i style="width:${Math.min(100, (offerCount / MAX_REQUEST_OFFERS) * 100)}%"></i></span><small>${esc(offerCount >= MAX_REQUEST_OFFERS ? t('offer_slots_full') : t('offer_slots_left', { n: MAX_REQUEST_OFFERS - offerCount }))}</small></div>` : ''}
     <div class="req-actions">
       ${r.mine ? ownerBtns : visitorBtns}
-      ${trBtnHtml(trId, trp)}
-      <button class="icon-act${saved ? ' saved' : ''}" type="button" data-a="saveReq" data-i="${esc(r.id)}" title="${esc(saved ? t('st_new') : t('share_h'))}">${ic('bookmark', 16, saved)}</button>
-      <button class="icon-act" style="margin-inline-start:0" type="button" data-a="shareReq" data-i="${esc(r.id)}" title="${esc(t('share_h'))}">${ic('share', 16)}</button>
     </div>
   </article>`;
 }
@@ -2109,7 +2319,7 @@ function provCard(p, idx) {
     <div class="who who-link" data-a="prof" data-uid="${esc(p.uid)}" data-n="${esc(p.n)}" data-ph="${esc(p.photo || '')}" data-pr="${esc(p.preset || '')}" data-i="${idx}">
       ${avH(46, { name: p.n, photo: p.photo, preset: p.preset, bg: (CATS[p.c] || CATS[0])[2] })}
       <div>
-        <h4>${esc(p.n)} ${p.v ? `<span style="color:#12806E">${ic('seal', 16)}</span>` : ''}</h4>
+        <h4 title="${esc(p.n)}">${esc(String(p.n || '').trim().split(/\s+/)[0])} ${p.v ? `<span class="ver-seal">${ic('seal', 16)}</span>` : ''}</h4>
         <small>${cic(p.c)} ${p.spec ? `<span class="tr-target" data-trid="${esc(trId)}" data-tridx="0">${esc(trp.disp[0])}</span> · ${esc(tCat(p.c))}` : esc(roleDisp)}</small>
       </div>
     </div>
@@ -2125,7 +2335,7 @@ function provCard(p, idx) {
       <button class="btn sm mint" type="button" data-a="prof" data-uid="${esc(p.uid)}" data-n="${esc(p.n)}" data-i="${idx}">${ic('user', 14)} ${esc(t('pro_card_btn'))}</button>
       ${isMe
         ? `<button class="btn sm white" type="button" data-a="bp">${esc(t('edit_btn'))}</button>`
-        : `<button class="btn sm white" type="button" data-a="chat" data-n="${esc(p.n)}" data-uid="${esc(p.uid)}">${esc(t('msg_him_btn'))}</button>`}
+        : `<button class="btn sm white" type="button" data-a="chat" data-n="${esc(p.n)}" data-uid="${esc(p.uid)}">${esc(t('msg_him_btn'))}</button>${whatsAppBtn(p.phone, p.n)}`}
       ${trBtnHtml(trId, trp)}
     </div>
   </article>`;
@@ -2158,7 +2368,7 @@ function offerRow(r, o) {
       if (!o.msg) return '';
       const oidKey = `ofr_${r.id}_${o.oid || o.providerId || '0'}`;
       const trp = trPrep(oidKey, [o.msg]);
-      return `<div class="tr-wrap"><p class="tr-target" data-trid="${esc(oidKey)}" data-tridx="0" style="font-size:.86rem;color:#3E3832">${esc(trp.disp[0])}</p>${trBtnHtml(oidKey, trp)}</div>`;
+      return `<div class="tr-wrap"><p class="tr-target" data-trid="${esc(oidKey)}" data-tridx="0" style="font-size:.86rem;color:var(--wm-text-2)">${esc(trp.disp[0])}</p>${trBtnHtml(oidKey, trp)}</div>`;
     })()}
     ${o.s === 0 && (r.rawStatus === 'new' || r.rawStatus === 'open')
       ? `<div class="meta"><button class="btn sm mint" type="button" data-a="acc" data-i="${esc(r.id)}" data-oid="${esc(o.oid)}">${esc(t('accept_offer'))}</button><button class="btn sm white" type="button" data-a="rej" data-i="${esc(r.id)}" data-oid="${esc(o.oid)}">${esc(t('reject_offer'))}</button>${profBtn}${chatBtn}</div>`
@@ -2171,91 +2381,110 @@ function offerRow(r, o) {
 /* ====== الصفحات الرئيسية ====== */
 const VIEWS: Record<string, () => string> = {};
 
-/* 1. الرئيسية: الأقسام + مقدمو خدمة قريبون منك (تحميل تدريجي) + آخر اللي اتنشر حواليك (من الأحدث للأقدم + تحميل تدريجي بشيمر فضي) */
-VIEWS['الرئيسية'] = () => {
-  const firstName = isIn() ? profile.first : (user && user.displayName ? user.displayName.split(' ')[0] : t('hero_guest_name'));
-  const activeReqs = REQS.filter(r => r.rawStatus !== 'cancelled' && (homeCatF < 0 || r.c === homeCatF));
-  const shownReqs = activeReqs.slice(0, homeReqLim);
-  const moreReqs = activeReqs.length > homeReqLim;
+function syncInlineClearBtn(id: string, val: string) {
+  const btn = document.querySelector(`[data-a="clrInlineQ"][data-t="${id}"]`) as HTMLElement | null;
+  if (btn) btn.style.display = val ? 'grid' : 'none';
+}
 
-  const nearProvs = byNear(PROV.filter(p => p.ok));
-  const shownProvs = nearProvs.slice(0, homeProvLim);
-  const moreProvs = nearProvs.length > homeProvLim;
+function inlineSearchHtml(id: string, ph: string, val = '', opts: { voice?: boolean; autoPanelId?: string; locBtn?: boolean } = {}) {
+  return `<div class="wm-inline-search${opts.voice ? ' has-voice' : ''}">
+    <span class="wm-is-ic" aria-hidden="true">${ic('search', 18)}</span>
+    <input id="${id}" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" data-lpignore="true" data-form-type="other" value="${esc(val)}" placeholder="${esc(ph)}" aria-label="${esc(ph)}">
+    <button class="wm-is-clr" type="button" data-a="clrInlineQ" data-t="${id}" aria-label="${esc(t('clear_search'))}" style="display:${val ? 'grid' : 'none'}">${ic('x', 13)}</button>
+    ${opts.voice ? `<button class="wm-is-mic" id="${id}-mic" type="button" data-a="hdrVoice" data-t="${id}" aria-label="بحث صوتي">${ic('mic', 17)}</button>` : ''}
+    ${opts.autoPanelId ? `<div id="${opts.autoPanelId}" class="wm-auto-panel" style="display:none"></div>` : ''}
+  </div>`;
+}
+
+function subHeadHtml(title: string, opts: { act?: string; kicker?: string; extra?: string; sub?: string } = {}) {
+  const act = opts.act || 'backView';
+  return `<div class="wm-sub-head">
+    <button class="wm-back-btn" type="button" data-a="${act}" aria-label="${esc(t('back_aria'))}">${ic('back', 20)}</button>
+    <div class="wm-sub-head-tx">
+      ${opts.kicker ? `<span class="wm-social-kicker">${esc(opts.kicker)}</span>` : ''}
+      <h2>${esc(title)}</h2>
+      ${opts.sub ? `<p>${esc(opts.sub)}</p>` : ''}
+    </div>
+    ${opts.extra || ''}
+  </div>`;
+}
+
+/* 1. الرئيسية — واجهة marketplace حديثة ومتطورة (بيانات حقيقية 100% + ترتيب ثابت طوال الجلسة) */
+VIEWS['الرئيسية'] = () => {
+  const activeReqs = REQS.filter(r => r.rawStatus !== 'cancelled');
+
+  let homePool = [...activeReqs];
+  homePool.sort((a, b) => (reqStatusRank(a) - reqStatusRank(b)) || (homeStableHash(a.id) - homeStableHash(b.id)));
+  const shownReqs = homePool.slice(0, homeReqLim);
+  const moreReqs = homePool.length > homeReqLim;
+
+  const rankedProvs = rankProvidersByMatch(PROV, _homeRadiusKm, getPlatformMean()).slice(0, 6);
 
   return `
-    <div class="hh">
-      <div class="hh-txt">
-        <small>${esc(t('hero_sub'))}</small>
-        <h2>${esc(t('hero_hi', { name: firstName }))}</h2>
-        <div class="hh-actions">
-          <button class="btn sm coral" type="button" data-a="nw">${ic('plus', 15)} ${esc(t('post_free'))}</button>
-          ${MY.on ? '' : `<button class="btn sm white" type="button" data-a="bp">${ic('seal', 15)} ${esc(t('work_pro'))}</button>`}
+    <div class="wm-home-grid">
+      <div class="wm-col-main">
+        <div class="wm-home-top-mob">
+          ${inlineSearchHtml('wm-home-q', t('search_service_ph'), '', { voice: true, autoPanelId: 'wm-home-auto-panel' })}
         </div>
+
+        <section>
+          ${secH(t('cats_sec'))}
+          <div class="wm-cats-grid">
+            ${CATS.map((c, i) => `
+              <button class="wm-cat-card" type="button" data-a="postCat" data-i="${i}" aria-label="${esc(tCat(i))}">
+                <span class="wm-cat-media" style="background-image:url('${CAT_IMAGES[i]}')" aria-hidden="true"></span>
+                <span class="wm-cat-meta">
+                  <b>${esc(tCat(i))}</b>
+                </span>
+              </button>
+            `).join('')}
+          </div>
+        </section>
+
+        <section>
+          ${secH('منشورات وطلبات قريبة', `<button class="lnk" type="button" data-a="allPosts">عرض الكل ${ic('chev', 12)}</button>`)}
+          ${!liveReqsReady
+            ? `<div class="list">${reqSkels(4)}</div>`
+            : shownReqs.length
+            ? `<div class="list" id="home-req-list">
+                ${shownReqs.map(reqCard).join('')}
+                ${moreReqs ? `<div class="feed-more" id="home-req-more"></div>` : ''}
+              </div>`
+            : `<div class="empty2 wm-empty-plain">
+                ${bear(68, 'mint')}
+                <h3>${esc(t('no_reqs_here'))}</h3>
+                <p>${esc(t('be_first_req'))}</p>
+                <button class="btn coral" type="button" data-a="nw">${ic('plus', 16)} ${esc(t('post_first_req'))}</button>
+              </div>`}
+        </section>
       </div>
-      <div class="hh-art">${bear(76, 'orange')}</div>
-    </div>
 
-    <div class="hero2">
-      <input id="hs" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" data-lpignore="true" data-form-type="other" placeholder="${esc(t('search_home_ph'))}">
-      <button class="btn coral" type="button" data-a="search">${ic('search', 18)} ${esc(t('search_btn'))}</button>
+      <aside class="wm-col-side-b wm-tablet-up">
+        <div class="wm-panel">
+          <div class="wm-panel-head">
+            <h3>${ic('seal', 17)} مقدمو خدمة متميزون</h3>
+            <button class="lnk" type="button" data-a="tab" data-n="مقدمو الخدمة">الكل</button>
+          </div>
+          ${!liveProvsReady
+            ? reqSkels(2)
+            : rankedProvs.length
+            ? rankedProvs.map(p => `
+                <div class="wm-pro-mini">
+                  ${avH(42, { name: p.n, photo: p.photo, preset: p.preset })}
+                  <div class="wm-pro-mini-info">
+                    <b>${esc(p.n)} ${p.v ? `<span class="ver-seal">${ic('seal', 13)}</span>` : ''}</b>
+                    <small class="wm-nums">${esc(p.spec || tCat(p.c))}${p.rc > 0 ? ` · ${p.r.toFixed(1)}★ (${p.rc})` : ''}${dist(p) < 900 ? ` · ${esc(kmTxt(dist(p)))}` : ''}</small>
+                  </div>
+                  <div class="meta" style="flex-wrap:nowrap;gap:4px">
+                    <button class="btn sm white" type="button" data-a="prof" data-uid="${esc(p.uid)}" aria-label="الملف">ملف</button>
+                    <button class="btn sm mint" type="button" data-a="chat" data-n="${esc(p.n)}" data-uid="${esc(p.uid)}" aria-label="تواصل">راسل</button>
+                  </div>
+                </div>
+              `).join('')
+            : `<small style="color:var(--wm-muted)">لا يوجد مقدمو خدمة مسجّلون بعد في منطقتك.</small>`}
+        </div>
+      </aside>
     </div>
-
-    <div class="radar-strip">
-      <div class="radar-stats">
-        <span class="r-live-dot"></span>
-        <span><b>${activeReqs.length}</b> ${esc(t('req_avail_lbl'))}</span>
-        <span class="r-sep">·</span>
-        <span><b>${nearProvs.length}</b> ${esc(t('pro_avail_lbl'))}</span>
-      </div>
-      <div class="radar-tools">
-        <button class="btn sm white" type="button" data-a="openRadar">${ic('radar', 14)} ${esc(t('radar_btn'))}</button>
-        <button class="btn sm white" type="button" data-a="openEstimator">${ic('calc', 14)} ${esc(t('calc_btn'))}</button>
-        ${activeReqs.length ? `<button class="btn sm sun" type="button" data-a="nearestJump">${ic('lightning', 14)} ${esc(t('nearest_btn'))}</button>` : ''}
-      </div>
-    </div>
-
-    ${secH(t('cats_sec'))}
-    <div class="cats">
-      ${CATS.map((c, i) => `<button class="cat" type="button" style="--c:${c[2]}" data-a="cat" data-i="${i}"><span>${ic(c[1], 24)}</span>${esc(tCat(i))}</button>`).join('')}
-    </div>
-
-    ${secH(t('near_provs_sec'), lnk('مقدمو الخدمة', t('all_provs_lnk')))}
-    ${!liveProvsReady
-      ? `<div class="hs">${provHorizSkels(4)}</div>`
-      : nearProvs.length
-      ? `<div class="hs" id="home-prov-hs">
-          ${shownProvs.map(p => `<button class="pc" type="button" data-a="prof" data-uid="${esc(p.uid)}">
-            ${avH(50, { name: p.n, photo: p.photo, preset: p.preset, bg: (CATS[p.c] || CATS[0])[2] })}
-            <b>${esc(p.n)}</b>
-            <small>${esc(p.spec || tCat(p.c))}</small>
-            ${p.rc > 0 ? `<span class="tag st">${ic('star', 11)} ${p.r.toFixed(1)}</span>` : `<span class="tag mint">${esc(t('avail_tag'))}</span>`}
-            ${dist(p) < 9000 ? `<small>${esc(kmTxt(dist(p)))}</small>` : `<small>${esc(tLocText(p.loc))}</small>`}
-          </button>`).join('')}
-          ${moreProvs ? `<div id="home-prov-more" style="display:flex;gap:10px;min-width:16px;align-items:stretch"></div>` : ''}
-        </div>`
-      : `<div class="ofr" style="flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap">
-          <span>${esc(t('no_near_provs'))}</span>
-          <button class="btn sm mint" type="button" data-a="bp">${esc(t('reg_pro_btn'))}</button>
-        </div>`}
-
-    ${secH(t('latest_reqs_sec'), lnk('طلبات قريبة', t('closest_to_u')))}
-    <div class="fq">
-      ${chipBtn(homeCatF < 0, 'hcat', -1, t('all_reqs_chip'))}
-      ${CATS.map((_, i) => chipBtn(homeCatF === i, 'hcat', i, cic(i) + ' ' + tCat(i))).join('')}
-    </div>
-    ${!liveReqsReady
-      ? `<div class="list">${reqSkels(4)}</div>`
-      : shownReqs.length
-      ? `<div class="list" id="home-req-list">
-          ${shownReqs.map(reqCard).join('')}
-          ${moreReqs ? `<div class="feed-more" id="home-req-more"></div>` : ''}
-        </div>`
-      : `<div class="empty2">
-          ${bear(76, 'mint')}
-          <h3>${esc(t('no_reqs_here'))}</h3>
-          <p>${esc(t('be_first_req'))}</p>
-          <button class="btn coral" type="button" data-a="nw">${ic('plus', 16)} ${esc(t('post_first_req'))}</button>
-        </div>`}
   `;
 };
 
@@ -2265,7 +2494,8 @@ VIEWS['طلبات قريبة'] = () => {
   const shown = list.slice(0, nearReqLim);
   const more = list.length > nearReqLim;
   return `
-    ${!MY.on ? `<div class="ofr" style="margin-bottom:12px;background:var(--sun);border-style:solid;flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap">
+    ${subHeadHtml(tView('طلبات قريبة'))}
+    ${!MY.on ? `<div class="ofr wm-soft-callout" style="margin-bottom:12px;flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap">
       <span><b>${esc(t('near_pro_banner_b'))}</b> ${esc(t('near_pro_banner_s'))}</span>
       <button class="btn sm white" type="button" data-a="bp">${esc(t('reg_pro_btn'))}</button>
     </div>` : ''}
@@ -2274,7 +2504,7 @@ VIEWS['طلبات قريبة'] = () => {
       ? `<div class="list">${reqSkels(4)}</div>`
       : shown.length
       ? `<div class="list">${shown.map(reqCard).join('')}${more ? `<div class="feed-more" id="near-req-more"></div>` : ''}</div>`
-      : `<div class="empty2">
+      : `<div class="empty2 wm-empty-plain">
           ${bear(72, 'sun')}
           <h3>${esc(t('near_empty_h'))}</h3>
           <p>${esc(t('near_empty_p'))}</p>
@@ -2283,16 +2513,76 @@ VIEWS['طلبات قريبة'] = () => {
   `;
 };
 
+/* صفحة المنشورات الكاملة للقسم: منشورات فقط، مرتبة بالأقرب للمستخدم */
+VIEWS['منشورات القسم'] = () => {
+  const catIdx = postCat >= 0 ? postCat : -1;
+  const list = [...REQS]
+    .filter(r => r.rawStatus !== 'cancelled' && (catIdx < 0 || r.c === catIdx))
+    .sort((a, b) => (dist(a) - dist(b)) || (reqStatusRank(a) - reqStatusRank(b)) || ((b.ts || 0) - (a.ts || 0)));
+  const title = catIdx >= 0 ? `منشورات ${tCat(catIdx)}` : 'كل المنشورات والطلبات';
+  return `
+    <div class="wm-posts-page">
+      ${subHeadHtml(title, { kicker: 'الأقرب ليك أولاً', sub: 'طلبات حقيقية من الناس القريبة منك.' })}
+      ${!liveReqsReady
+        ? `<div class="list">${reqSkels(4)}</div>`
+        : list.length
+        ? `<div class="list wm-post-feed">${list.slice(0, nearReqLim).map(reqCard).join('')}</div>`
+        : `<div class="empty2 wm-post-empty">${bear(72, 'mint')}<h3>مفيش منشورات في القسم ده دلوقتي</h3><p>ارجع بعد شوية أو اختار قسم تاني.</p></div>`}
+    </div>`;
+};
+
+VIEWS['تفاصيل المنشور'] = () => {
+  const r = REQS.find(x => x.id === _detailReqId);
+  if (!r) return `<div class="empty2">${bear(72, 'lav')}<h3>المنشور مش متاح</h3><button class="btn white" type="button" data-a="backView">رجوع</button></div>`;
+  const stCls = r.rawStatus === 'cancelled' ? 'cancelled' : r.rawStatus === 'completed' ? 'mint' : 'st';
+  const owner = r.ownerId ? PROV.find(p => p.uid === r.ownerId) : null;
+  const trId = `reqpage_${r.id}`;
+  const trp = trPrep(trId, [r.t || '', r.d || '']);
+  const canTrack = r.mine || (user && isProviderLinkedToReq(r, user.uid)) || r.rawStatus === 'accepted' || r.rawStatus === 'completed';
+  return `
+    <div class="wm-post-detail-page">
+      ${subHeadHtml('تفاصيل المنشور', { extra: `<div class="wm-post-head-actions"><button class="icon-act${SAVED_IDS.has(r.id) ? ' saved' : ''}" type="button" data-a="saveReq" data-i="${esc(r.id)}" aria-label="حفظ">${ic('bookmark', 17, SAVED_IDS.has(r.id))}</button><button class="icon-act" type="button" data-a="shareReq" data-i="${esc(r.id)}" aria-label="${esc(t('share_h'))}">${ic('share', 17)}</button></div>` })}
+      <article class="wm-post-detail-card">
+        ${whoHtml(r)}
+        <div class="meta">
+          <span class="tag tag-cat">${cic(r.c)} ${esc(tCat(r.c))}</span>
+          ${r.sub ? `<span class="tag">${esc(tSub(r.c, r.sub))}</span>` : ''}
+          <span class="tag ${stCls}">${esc(tStatus(r.rawStatus))}</span>
+          <span class="tag sky">${ic('pin', 12)} ${esc(distTxt(dist(r)))}</span>
+        </div>
+        <h1>${esc(trp.disp[0])}</h1>
+        ${r.d ? `<p class="wm-post-detail-desc tr-target" data-trid="${esc(trId)}" data-tridx="1">${esc(trp.disp[1])}</p>${trBtnHtml(trId, trp)}` : ''}
+        ${rImgs(r)}
+        <div class="wm-post-detail-facts">
+          <span>${ic('pin', 15)} ${esc(tLocText(r.loc))}</span>
+          <span>${ic('money', 15)} ${esc(t('budget_lbl'))}: <b>${esc(tBud(r.bud))}</b></span>
+          <span>${ic('clock', 15)} ${esc(tNeed(r.need))}</span>
+        </div>
+        <div class="wm-post-detail-actions">
+          ${visitorOfferBtnHtml(r, true)}
+          ${canTrack ? `<button class="btn sm teal" type="button" data-a="trackReq" data-i="${esc(r.id)}">${ic('nav', 14)} تتبع مباشر</button>` : ''}
+          ${r.ownerId ? `<button class="btn sm white" type="button" data-a="prof" data-uid="${esc(r.ownerId)}" data-n="${esc(r.by)}" data-ph="${esc(r.ownerPhoto || '')}" data-pr="${esc(r.ownerPreset || '')}">${ic('user', 14)} الملف الشخصي</button>` : ''}
+          ${r.ownerId && r.rawStatus !== 'completed' ? `<button class="btn sm white" type="button" data-a="chat" data-n="${esc(r.by)}" data-uid="${esc(r.ownerId)}">${ic('messageBubble', 15)} رسالة</button>` : ''}
+          ${owner?.phone ? whatsAppBtn(owner.phone, r.by) : ''}
+        </div>
+      </article>
+    </div>`;
+};
+
 /* 3. طلباتي: مدمجة مباشرة في الموقع من غير حاويات + تعديل وإلغاء ومسح كامل + تأكيد الطرفين للشغلانات */
 VIEWS['طلباتي'] = () => {
   if (!isIn()) return gatePanel(t('gate_req_title'), t('mine_empty_p'));
+  const mineQ = AN(_myReqQ);
+  const matchesMine = (r: any) => !mineQ || AN([r.t, r.d, r.loc, tCat(r.c), r.sub ? tSub(r.c, r.sub) : ''].join(' ')).includes(mineQ);
   const allMine = REQS.filter(r => r.mine);
   const myJobs = getProviderAssignedJobs();
+  const visibleMine = allMine.filter(matchesMine);
+  const visibleJobs = myJobs.filter(matchesMine);
   const pendingJobConfirm = myJobs.filter(r => !r.providerDone);
   const showingJobs = mineTab === 'jobs';
   const filtered = showingJobs
-    ? myJobs
-    : allMine.filter(r => {
+    ? visibleJobs
+    : visibleMine.filter(r => {
         if (mineTab === 'active') return r.rawStatus === 'new' || r.rawStatus === 'open';
         if (mineTab === 'agreed') return r.rawStatus === 'accepted';
         if (mineTab === 'done') return r.rawStatus === 'completed';
@@ -2301,19 +2591,19 @@ VIEWS['طلباتي'] = () => {
       });
 
   return `
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px">
-      <div class="fq" style="margin:0;flex:1">
-        ${chipBtn(mineTab === 'all', 'mtab', 'all', t('mine_all', { n: allMine.length }))}
-        ${chipBtn(mineTab === 'active', 'mtab', 'active', t('mine_active'))}
-        ${chipBtn(mineTab === 'agreed', 'mtab', 'agreed', t('mine_agreed'))}
-        ${chipBtn(mineTab === 'done', 'mtab', 'done', t('mine_done'))}
-        ${chipBtn(mineTab === 'cancelled', 'mtab', 'cancelled', t('mine_cancelled'))}
-        ${(MY.on || myJobs.length) ? chipBtn(mineTab === 'jobs', 'mtab', 'jobs', t('mine_jobs', { n: myJobs.length })) : ''}
-      </div>
-      <button class="btn sm coral" type="button" data-a="nw">${ic('plus', 15)} ${esc(t('mine_new_btn'))}</button>
+    ${subHeadHtml(tView('طلباتي'), { extra: (allMine.length || myJobs.length) ? `<button class="btn sm coral" type="button" data-a="nw">${ic('plus', 15)} ${esc(t('mine_new_btn'))}</button>` : '' })}
+    <div class="wm-mine-search-wrap">${inlineSearchHtml('wm-mine-q', t('search_my_requests_ph'), _myReqQ)}</div>
+    <div class="fq" style="margin:0 0 12px">
+      ${chipBtn(mineTab === 'all', 'mtab', 'all', t('mine_all', { n: allMine.length }))}
+      ${chipBtn(mineTab === 'active', 'mtab', 'active', t('mine_active'))}
+      ${chipBtn(mineTab === 'agreed', 'mtab', 'agreed', t('mine_agreed'))}
+      ${chipBtn(mineTab === 'done', 'mtab', 'done', t('mine_done'))}
+      ${chipBtn(mineTab === 'cancelled', 'mtab', 'cancelled', t('mine_cancelled'))}
+      ${(MY.on || myJobs.length) ? chipBtn(mineTab === 'jobs', 'mtab', 'jobs', t('mine_jobs', { n: myJobs.length })) : ''}
     </div>
+    <div id="mine-list-host">
     ${pendingJobConfirm.length && !showingJobs ? `
-      <div class="ofr" style="margin-bottom:12px;background:var(--mint-soft);border-style:solid">
+      <div class="ofr" style="margin-bottom:12px;background:var(--wm-primary-soft);border:1px solid var(--wm-primary-border)">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;width:100%">
           <span>${ic('shieldCheck', 16)} <b>${pendingJobConfirm.length}</b> ${esc(t('confirm_job_btn'))}</span>
           <button class="btn sm mint" type="button" data-a="mtab" data-i="jobs">${esc(t('confirm_job_btn'))}</button>
@@ -2325,24 +2615,24 @@ VIEWS['طلباتي'] = () => {
       : showingJobs
       ? (filtered.length
           ? `<div class="list single">${filtered.map(reqCard).join('')}</div>`
-          : `<div class="empty2">${bear(70, 'mint')}<h3>${esc(t('mine_empty_h1'))}</h3><p>${esc(t('mine_empty_p'))}</p></div>`)
+          : `<div class="empty2 wm-mine-empty">${bear(70, 'mint')}<h3>${esc(t('mine_empty_h1'))}</h3><p>${esc(t('mine_empty_p'))}</p></div>`)
       : filtered.length
       ? `<div class="list single">${filtered.map(r => {
           const stCls = r.rawStatus === 'cancelled' ? 'cancelled' : r.rawStatus === 'completed' ? 'mint' : 'st';
           const myReqTrId = `myreq_${r.id}`;
           const trp = trPrep(myReqTrId, [r.t || '', r.d || '']);
-          return `<article class="it${r.rawStatus === 'completed' ? ' is-done' : ''}">
+          return `<article class="it wm-request-post${r.rawStatus === 'completed' ? ' is-done' : ''}">
+            <div class="wm-post-head-actions wm-post-head-actions-alone"><button class="icon-act" type="button" data-a="shareReq" data-i="${esc(r.id)}" aria-label="${esc(t('share_h'))}">${ic('share', 16)}</button></div>
             <div class="meta">
               <span class="tag ${stCls}">${esc(tStatus(r.rawStatus))}</span>
               ${mutualBadgeHtml(r)}
-              <span class="tag" style="background:${(CATS[r.c] || CATS[0])[2]}">${cic(r.c)} ${esc(tCat(r.c))}</span>
+              <span class="tag tag-cat">${cic(r.c)} ${esc(tCat(r.c))}</span>
               ${r.sub ? `<span class="tag">${esc(tSub(r.c, r.sub))}</span>` : ''}
               <span class="tag lav">${esc(t('offers_cnt', { n: r.offers.length }))}</span>
               <small style="margin-inline-start:auto">${esc(tAgo(r.ts))}</small>
             </div>
-            <h4 class="tr-target" data-trid="${esc(myReqTrId)}" data-tridx="0">${esc(trp.disp[0])}</h4>
-            ${r.d ? `<p class="desc tr-target" data-trid="${esc(myReqTrId)}" data-tridx="1" style="-webkit-line-clamp:6">${esc(trp.disp[1])}</p>` : ''}
-            ${trp.show ? `<div style="display:flex;justify-content:flex-end;margin-top:2px">${trBtnHtml(myReqTrId, trp)}</div>` : ''}
+            <h4><button class="wm-card-title tr-target" type="button" data-trid="${esc(myReqTrId)}" data-tridx="0" data-a="reqDet" data-i="${esc(r.id)}">${esc(trp.disp[0])}</button></h4>
+            ${r.d ? `<p class="desc tr-target" data-trid="${esc(myReqTrId)}" data-tridx="1">${esc(trp.disp[1])}</p>${trp.show || String(r.d).length > 85 ? `<div class="wm-post-text-tools">${trBtnHtml(myReqTrId, trp)}${String(r.d).length > 85 ? `<button class="wm-post-readmore" type="button" data-a="reqDet" data-i="${esc(r.id)}">${esc(t('post_full_btn'))}</button>` : ''}</div>` : ''}` : ''}
             ${rImgs(r)}
             <div class="meta">
               <span>${ic('pin', 14)} ${esc(tLocText(r.loc))}</span>
@@ -2372,61 +2662,115 @@ VIEWS['طلباتي'] = () => {
               ${r.rawStatus !== 'cancelled' && r.rawStatus !== 'completed' ? `<button class="btn sm peach" type="button" data-a="cancelReq" data-i="${esc(r.id)}">${ic('ban', 14)} ${esc(t('cancel_req_btn'))}</button>` : ''}
               ${r.rawStatus === 'cancelled' ? `<button class="btn sm mint" type="button" data-a="reopenReq" data-i="${esc(r.id)}">${esc(t('reopen_req_btn'))}</button>` : ''}
               <button class="btn sm danger" type="button" data-a="delReq" data-i="${esc(r.id)}">${ic('trash', 14)} ${esc(t('del_forever_btn'))}</button>
-              <button class="icon-act" type="button" data-a="shareReq" data-i="${esc(r.id)}" title="${esc(t('share_h'))}">${ic('share', 16)}</button>
             </div>
           </article>`;
         }).join('')}</div>`
-      : `<div class="empty2">
+      : `<div class="empty2 wm-mine-empty">
           ${bear(76, 'lav')}
           <h3>${allMine.length ? esc(t('mine_empty_h1')) : esc(t('mine_empty_h0'))}</h3>
           <p>${esc(t('mine_empty_p'))}</p>
           <button class="btn coral" type="button" data-a="nw">${ic('plus', 16)} ${esc(t('post_free'))}</button>
         </div>`}
+    </div>
   `;
 };
 
-/* 4. مقدمو الخدمة: مرتبين بالأقرب مع تحميل تدريجي وشيمر رمادي فضي */
+/* 4. مقدمو الخدمة: بحث ذكي + فلاتر + ترتيب بالمطابقة الذكية + تبديل قائمة/خريطة */
+function getFilteredProviders() {
+  const qNorm = normalizeArabic(qS);
+  const meanR = getPlatformMean();
+  const filtered = PROV.filter(p => {
+    if (catF >= 0 && p.c !== catF) return false;
+    if (_provFilterAvail && !p.ok) return false;
+    if (_provFilterVerified && !p.v) return false;
+    if (!locOK(p.loc, p.gov)) return false;
+    if (qNorm) {
+      return normalizeArabic(p.n).includes(qNorm);
+    }
+    return true;
+  });
+  if (_provSortBy === 'match') return rankProvidersByMatch(filtered, 20, meanR);
+  return filtered.sort((a, b) => {
+    if (_provSortBy === 'near') return dist(a) - dist(b);
+    if (_provSortBy === 'rating') return bayesianRating(b.r || 0, b.rc || 0, meanR) - bayesianRating(a.r || 0, a.rc || 0, meanR);
+    return 0;
+  });
+}
+
 function provResultsHtml() {
-  const q = AN(qS);
-  const list = byNear(PROV).filter(p =>
-    (catF < 0 || p.c === catF) &&
-    (!q || AN(p.n + ' ' + (p.spec || '') + ' ' + tCat(p.c) + ' ' + (p.bio || '')).includes(q)) &&
-    locOK(p.loc, p.gov)
-  );
+  const list = getFilteredProviders();
   const shown = list.slice(0, provPageLim);
   const more = list.length > provPageLim;
   if (!liveProvsReady) return `<div class="list">${reqSkels(4)}</div>`;
+  if (liveProvsTimedOut && !PROV.length) return `<div class="empty2">
+    ${bear(64, 'sky')}
+    <h3>${esc(t('prov_load_error'))}</h3>
+    <p>${esc(t('prov_load_error_sub'))}</p>
+    <button class="btn sm white" type="button" data-a="provRetry">${esc(t('retry_btn'))}</button>
+  </div>`;
+  if (_provViewMode === 'map') {
+    return `<div class="wm-map-box wm-map-tall" id="wm-prov-map"></div>`;
+  }
   if (shown.length) return `<div class="list" id="prov-page-list">${shown.map((p, idx) => provCard(p, idx)).join('')}${more ? `<div class="feed-more" id="prov-page-more"></div>` : ''}</div>`;
   return `<div class="empty2">
     ${bear(72, 'sky')}
-    <h3>${esc(t('near_empty_h'))}</h3>
+    <h3>${esc(t('no_matching_pros'))}</h3>
     <p>${esc(t('no_near_provs'))}</p>
     <div class="meta">
-      ${(catF >= 0 || fG || fC || qS) ? `<button class="btn sm white" type="button" data-a="clr">${esc(t('clear_filters'))}</button>` : ''}
+      ${(catF >= 0 || fG || fC || qS || _provFilterAvail || _provFilterVerified) ? `<button class="btn sm white" type="button" data-a="clr">${esc(t('clear_filters'))}</button>` : ''}
       <button class="btn sm mint" type="button" data-a="bp">${esc(t('reg_pro_btn'))}</button>
     </div>
   </div>`;
 }
 
-VIEWS['مقدمو الخدمة'] = () => `
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-    <span style="font-size:.86rem;color:var(--muted)">${esc(t('pro_sort_note'))}</span>
+VIEWS['مقدمو الخدمة'] = () => {
+  if (_provViewMode === 'map') return `<div class="pro-map-screen">
+    <div class="pro-map-head">
+      <button class="btn sq white" type="button" data-a="provMode" data-m="list" aria-label="${esc(t('back_aria'))}">${ic('back', 20)}</button>
+      <strong>${esc(tView('مقدمو الخدمة'))}</strong>
+      <button class="btn sm white" type="button" data-a="provMode" data-m="list">${ic('list', 16)} ${esc(t('pro_list_view'))}</button>
+    </div>
+    <div class="wm-map-box wm-map-tall" id="wm-prov-map"></div>
+  </div>`;
+  return `
+  <div class="pro-page-head">
+    <button class="btn sq white" type="button" data-a="backView" aria-label="${esc(t('back_aria'))}">${ic('back', 20)}</button>
+    <h2>${esc(tView('مقدمو الخدمة'))}</h2>
+  </div>
+  <div class="pro-page-tools">
+    <div class="wm-toggle-pill" role="tablist" aria-label="${esc(t('pro_view_mode'))}">
+      <button type="button" class="on" data-a="provMode" data-m="list">${ic('list', 14)} ${esc(t('pro_list_view'))}</button>
+      <button type="button" data-a="provMode" data-m="map">${ic('pin', 14)} ${esc(t('pro_map_view'))}</button>
+    </div>
     <div class="meta">
       ${MY.on ? `<button class="btn sm ${MY.ok !== false ? 'mint' : 'peach'}" type="button" data-a="toggleAvail">${ic('lightning', 14)} ${MY.ok !== false ? esc(t('my_stat_avail')) : esc(t('my_stat_busy'))}</button>` : ''}
-      ${MY.on ? `<button class="btn sm" type="button" data-a="myProf">${ic('star', 14)} ${esc(t('my_page_revs'))}</button>` : ''}
+      ${MY.on ? `<button class="btn sm white" type="button" data-a="myProf">${ic('star', 14)} ${esc(t('my_page_revs'))}</button>` : ''}
       <button class="btn sm ${MY.on ? 'white' : 'mint'}" type="button" data-a="bp">${MY.on ? esc(t('edit_my_svc')) : esc(t('plus_reg_pro'))}</button>
     </div>
   </div>
-  <div class="hero2" style="margin-bottom:12px">
-    <input id="ps-q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" data-lpignore="true" data-form-type="other" value="${esc(qS)}" placeholder="${esc(t('pro_search_ph'))}">
+  <div class="pro-search-field">
+    ${inlineSearchHtml('ps-q', t('pro_search_ph'), qS, { voice: true })}
   </div>
-  <div class="fq">
+  <details class="pro-filters" ${_provFiltersOpen ? 'open' : ''}>
+    <summary>${ic('sliders', 17)} <span>${esc(t('filter_sort'))}</span><small>${esc(catF >= 0 ? tCat(catF) : t('all_specs_chip'))}</small></summary>
+  <div class="pro-filter-content">
+  <div class="fq pro-filter-row" aria-label="${esc(t('filter_sort'))}">
+    <button class="chip${_provFilterAvail ? ' on' : ''}" type="button" data-a="provToggleAvail">${esc(t('pro_available'))}</button>
+    <button class="chip${_provFilterVerified ? ' on' : ''}" type="button" data-a="provToggleVer">${esc(t('pro_verified_filter'))}</button>
+    <button class="chip${_provSortBy === 'match' ? ' on' : ''}" type="button" data-a="provSort" data-s="match">${esc(t('pro_best_match'))}</button>
+    <button class="chip${_provSortBy === 'rating' ? ' on' : ''}" type="button" data-a="provSort" data-s="rating">${esc(t('pro_top_rated'))}</button>
+    <button class="chip${_provSortBy === 'near' ? ' on' : ''}" type="button" data-a="provSort" data-s="near">${esc(t('pro_nearest'))}</button>
+  </div>
+  <div class="fq pro-filter-row pro-category-row" aria-label="${esc(t('all_specs_chip'))}">
     ${chipBtn(catF < 0, 'pf', -1, t('all_specs_chip'))}
     ${CATS.map((_, i) => chipBtn(catF === i, 'pf', i, cic(i) + ' ' + tCat(i))).join('')}
   </div>
   ${locFilter()}
+  </div>
+  </details>
   <div id="prov-res-wrap">${provResultsHtml()}</div>
 `;
+};
 
 const STAR_LABELS_REF = () => trStarLabels();
 function starPickerHtml(act, val) {
@@ -2437,7 +2781,7 @@ function starPickerHtml(act, val) {
   </div>`;
 }
 
-/* 4-ب. الصفحة الشخصية الموحدة لأي مستخدم (مقدم خدمة أو عميل صاحب طلبات — معاملات + تقييمات + علامة تحذير) */
+/* 4-ب. الملف الشخصي المتكامل للصنايعي والحجز (4 تبويبات + لوحة حجز ثابتة + بدون بيانات وهمية) */
 VIEWS['ملف مقدم الخدمة'] = () => {
   const uid = curProvUid;
   if (!uid) {
@@ -2460,9 +2804,8 @@ VIEWS['ملف مقدم الخدمة'] = () => {
     return `<div class="prov-page">${reqSkels(2)}</div>`;
   }
 
-  const catInfo = p ? (CATS[p.c] || CATS[0]) : null;
-  const catTitle = p ? tCat(p.c) : '';
-  const coverBg = catInfo ? catInfo[2] : 'var(--sky)';
+  const catIdx = p ? p.c : 1;
+  const catTitle = p ? tCat(p.c) : tView('ملف مقدم الخدمة');
   const d = p ? dist(p) : 99999;
   const pRevs = p ? REVIEWS.filter(x => x.providerId === uid) : [];
   const totalRevs = pRevs.length;
@@ -2470,111 +2813,187 @@ VIEWS['ملف مقدم الخدمة'] = () => {
   const shownCount = p ? (totalRevs || p.rc) : 0;
   const works = p ? (PROV_WORKS[uid] || []) : [];
   const verifiedProvDeals = pRevs.filter(x => x.verifiedDeal).length;
-
+  const isGold = !!(p && p.v && avgVal >= 4.5 && shownCount >= 5);
+  const serviceNames = p?.spec ? [p.spec] : [catTitle];
   const bioTrId = `pvbio_${uid}`;
   const bioTrp = p ? trPrep(bioTrId, [p.bio || '', p.spec || '']) : { show: false, on: false, disp: ['', ''] };
-  const roleLabel = p
-    ? `${cic(p.c)} ${p.spec ? `<span class="tr-target" data-trid="${esc(bioTrId)}" data-tridx="1">${esc(bioTrp.disp[1])}</span> (${esc(catTitle)})` : esc(catTitle)}`
-    : `${ic('user', 13)} ${esc(tView('ملف مقدم الخدمة'))}`;
+  const wc = getWarnCount(uid);
+  const rawScore = 52 + (p && p.v ? 18 : 0) + Math.min(18, (completedReqs + verifiedProvDeals) * 4) + (shownCount > 0 ? Math.round((avgVal / 5) * 12) : 4) - (wc >= 3 ? Math.min(45, wc * 12) : 0);
+  const trustScore = Math.max(15, Math.min(99, rawScore));
+  const tone = trustScore >= 82 ? 'var(--wm-success)' : trustScore >= 58 ? 'var(--wm-gold)' : 'var(--wm-danger)';
 
-  return `<div class="prov-page">
-    <div class="prov-cover" style="background:${coverBg}">
-      <span class="tag" style="background:var(--paper)">${roleLabel}</span>
-      <button class="btn sm white" type="button" data-a="shareProv" data-uid="${esc(uid)}">${ic('share', 14)} ${esc(t('share_page_btn'))}</button>
-    </div>
+  const breadcrumb = `<div class="wm-prof-top-nav">
+    <button class="wm-back-btn" type="button" data-a="backView" aria-label="${esc(t('back_aria'))}">${ic('back', 20)}</button>
+    <nav class="wm-crumb" aria-label="مسار التنقل">
+      <button type="button" data-a="tab" data-n="الرئيسية">${esc(tView('الرئيسية'))}</button>
+      <span class="wm-crumb-sep" aria-hidden="true">${ic('chev', 12)}</span>
+      <button type="button" data-a="tab" data-n="مقدمو الخدمة">${esc(tView('مقدمو الخدمة'))}</button>
+      ${p ? `<span class="wm-crumb-sep" aria-hidden="true">${ic('chev', 12)}</span><button type="button" data-a="cat" data-i="${p.c}">${esc(catTitle)}</button>` : ''}
+      <span class="wm-crumb-sep" aria-hidden="true">${ic('chev', 12)}</span>
+      <b>${esc(person.name)}</b>
+    </nav>
+  </div>`;
 
-    <div class="prov-hero">
-      <div class="ring" style="background:var(--paper)">${avH(90, { name: person.name, photo: person.photo, preset: person.preset, bg: coverBg })}</div>
-      <h2>${esc(person.name)} ${p && p.v ? `<span style="color:#12806E">${ic('seal', 20)}</span>` : ''}</h2>
-      <div class="meta" style="justify-content:center">
-        ${p ? `<span class="tag ${p.ok ? 'mint' : 'coral'}">${p.ok ? esc(t('avail_now')) : esc(t('busy_now'))}</span>` : `<span class="tag lav">${esc(tView('حسابي'))}</span>`}
-        ${person.loc ? `<span class="tag">${ic('pin', 12)} ${esc(tLocText(person.loc))}${d < 9000 ? ' (' + esc(kmTxt(d)) + ')' : ''}</span>` : ''}
-        ${p && !p.bio && bioTrp.show ? trBtnHtml(bioTrId, bioTrp) : ''}
+  const heroCard = `<div class="wm-panel silver-gleam wm-profile-hero" style="margin-bottom:16px">
+    <div class="wm-profile-hero-top" style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap">
+      <div class="wm-profile-summary" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;min-width:0;flex:1">
+        <div style="position:relative;flex-shrink:0">
+          ${avH(86, { name: person.name, photo: person.photo, preset: person.preset })}
+          ${p ? `<span class="tag ${p.ok ? 'mint' : 'coral'}" style="position:absolute;bottom:-6px;inset-inline-start:50%;transform:translateX(50%);white-space:nowrap;font-size:.66rem!important;padding:2px 8px">${esc(t(p.ok ? 'pro_available' : 'pro_busy'))}</span>` : ''}
+        </div>
+        <div style="min-width:0;flex:1">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <h2 style="margin:0;font-size:clamp(1.2rem,2.4vw,1.55rem)">${esc(person.name)}</h2>
+            ${p && p.v ? `<span class="ver-seal" title="حساب موثق بالهوية">${ic('seal', 19)}</span>` : ''}
+          </div>
+          <div style="color:var(--wm-text-2);font-size:.9rem;margin-top:4px;font-weight:600">
+            ${p ? `${cic(p.c)} ${p.spec ? `<span class="tr-target" data-trid="${esc(bioTrId)}" data-tridx="1">${esc(bioTrp.disp[1])}</span> · ` : ''}${esc(catTitle)}` : `${ic('user', 14)} عضو في وصلة`}
+          </div>
+          <div class="meta wm-nums" style="margin-top:8px">
+            ${p && shownCount > 0 ? `<span class="tag st">${ic('star', 12, true)} ${avgVal.toFixed(1)} (${shownCount} تقييم)</span>` : ''}
+            ${p && p.y > 0 ? `<span class="tag">${esc(t('years_exp', { n: p.y }))}</span>` : ''}
+            ${person.loc ? `<span class="tag">${ic('pin', 12)} ${esc(tLocText(person.loc))}${d < 9000 ? ' · ' + esc(kmTxt(d)) : ''}</span>` : ''}
+            <span class="tag">${completedReqs + verifiedProvDeals} طلب مكتمل</span>
+          </div>
+          ${p ? `<div class="meta" style="margin-top:8px">
+            ${p.v ? `<span class="tag sky">${ic('shieldCheck', 12)} موثّق بالهوية</span>` : ''}
+            ${isGold ? `<span class="tag st">${ic('crown', 12)} عضوية ذهبية</span>` : ''}
+          </div>` : ''}
+        </div>
       </div>
-      <div class="meta" style="justify-content:center;margin-top:4px">
+      <div class="meta wm-profile-actions" style="align-items:center">
+        <button class="btn sm white" type="button" data-a="shareProv" data-uid="${esc(uid)}">${ic('share', 14)} ${esc(t('share_page_btn'))}</button>
         ${isMe
           ? `${p ? `<button class="btn sm mint" type="button" data-a="bp">${ic('edit', 14)} ${esc(t('edit_my_svc'))}</button>
-                    <button class="btn sm" type="button" data-a="addWork">${ic('camera', 15)} ${esc(t('add_work_btn'))}</button>`
+                    <button class="btn sm white" type="button" data-a="addWork">${ic('camera', 14)} ${esc(t('add_work_btn'))}</button>`
                  : `<button class="btn sm mint" type="button" data-a="edit">${ic('edit', 14)} ${esc(t('acc_edit_row'))}</button>
                     <button class="btn sm white" type="button" data-a="bp">${ic('seal', 14)} ${esc(t('reg_pro_btn'))}</button>`}`
-          : `<button class="btn mint" type="button" data-a="chat" data-n="${esc(person.name)}" data-uid="${esc(uid)}">${ic('mail', 17)} ${esc(t('msg_him_btn'))}</button>
-             <button class="btn sm ${alreadyWarned ? 'white' : 'peach'}" type="button" data-a="warnUser" data-uid="${esc(uid)}" data-n="${esc(person.name)}">${ic('warn', 15)} ${alreadyWarned ? esc(t('warn_done_btn')) : esc(t('warn_btn'))}</button>`}
+           : `<button class="btn sm mint" type="button" data-a="chat" data-n="${esc(person.name)}" data-uid="${esc(uid)}">${ic('messageBubble', 15)} ${esc(t('msg_him_btn'))}</button>${whatsAppBtn(p?.phone, person.name)}
+             <button class="btn sm ${alreadyWarned ? 'white' : 'danger'}" type="button" data-a="warnUser" data-uid="${esc(uid)}" data-n="${esc(person.name)}">${ic('warn', 14)} ${alreadyWarned ? esc(t('warn_done_btn')) : esc(t('warn_btn'))}</button>`}
       </div>
     </div>
+  </div>`;
 
-    ${warnBannerHtml(uid)}
+  const bookingPanel = p && !isMe ? `<aside class="wm-panel wm-sticky-booking silver-gleam wm-gleam-slow">
+    <div class="wm-panel-head"><h3>${ic('deal', 17)} احجز أو اطلب عرض سعر</h3></div>
+    <div class="wm-toggle-pill" style="width:100%;margin-bottom:12px">
+      <button type="button" style="flex:1" class="${_profBookMode === 'urgent' ? 'on' : ''}" data-a="profBookMode" data-m="urgent">فوري (طوارئ)</button>
+      <button type="button" style="flex:1" class="${_profBookMode === 'scheduled' ? 'on' : ''}" data-a="profBookMode" data-m="scheduled">تحديد موعد</button>
+    </div>
+    <div class="field" style="margin-bottom:10px">
+      <label for="pb-svc">الخدمة المطلوبة</label>
+      <select id="pb-svc">
+        ${serviceNames.map(name => `<option value="${esc(name)}">${esc(name)}</option>`).join('')}
+      </select>
+    </div>
+    <div class="field" style="margin-bottom:12px">
+      <label for="pb-note">وصف سريع للمشكلة</label>
+      <textarea id="pb-note" rows="3" placeholder="اكتب تفاصيل المشكلة أو الموعد المناسب..."></textarea>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button class="btn mint" type="button" data-a="bookFromProf" data-uid="${esc(uid)}" data-n="${esc(person.name)}">${ic('check', 16)} ${_profBookMode === 'urgent' ? 'اطلب تنفيذ فوري' : 'احجز موعد الزيارة'}</button>
+       <button class="btn white" type="button" data-a="chat" data-n="${esc(person.name)}" data-uid="${esc(uid)}">${ic('messageBubble', 16)} ابدأ محادثة فورية</button>
+       ${whatsAppBtn(p?.phone, person.name)}
+    </div>
+    <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--wm-border);font-size:.76rem;color:var(--wm-muted);display:flex;align-items:center;gap:6px">
+      ${ic('pin', 14)}
+      <span>نطاق التغطية: ${esc(tLocText(person.loc || 'حسب الاتفاق'))}</span>
+    </div>
+  </aside>` : `<aside class="wm-panel wm-sticky-booking">
+    <div class="wm-panel-head"><h3>${ic('shieldCheck', 17)} ${esc(t('trust_meter_h'))}</h3><b class="wm-nums" style="color:${tone}">${trustScore}%</b></div>
+    <div class="tm-bar" style="margin-bottom:10px"><i style="width:${trustScore}%;background:${tone}"></i></div>
+    <small style="display:block;color:var(--wm-muted);line-height:1.6">${esc(t('trust_deals_c', { n: completedReqs + verifiedProvDeals }))} · ${wc >= 3 ? `(${wc})` : esc(t('trust_clean'))}</small>
+    ${(isMe || (p && p.v)) ? `<div class="tm-code" style="margin-top:10px"><span>ID:</span>${cpSpoilerHtml('ID', 4, 'WSL-' + uid.slice(0, 6).toUpperCase(), { cls: 'ltr' })}</div>` : ''}
+  </aside>`;
 
-    ${(() => {
-      const wc = getWarnCount(uid);
-      const rawScore = 52 + (p && p.v ? 18 : 0) + Math.min(18, (completedReqs + verifiedProvDeals) * 4) + (shownCount > 0 ? Math.round((avgVal / 5) * 12) : 4) - (wc >= 3 ? Math.min(45, wc * 12) : 0);
-      const score = Math.max(15, Math.min(99, rawScore));
-      const tone = score >= 82 ? 'var(--mint)' : score >= 58 ? 'var(--sun)' : 'var(--coral)';
-      return `<div class="trust-meter">
-        <div class="tm-top"><span>${ic('shieldCheck', 16)} ${esc(t('trust_meter_h'))}</span><b>${score}%</b></div>
-        <div class="tm-bar"><i style="width:${score}%;background:${tone}"></i></div>
-        <small>${esc(t('trust_deals_c', { n: completedReqs + verifiedProvDeals }))} · ${wc >= 3 ? `(${wc})` : esc(t('trust_clean'))}</small>
-        ${(isMe || (p && p.v)) ? `<div class="tm-code"><span>ID:</span>${cpSpoilerHtml('ID', 4, 'WSL-' + uid.slice(0, 6).toUpperCase(), { cls: 'ltr' })}</div>` : ''}
-      </div>`;
-    })()}
+  const tabBar = `<div class="wm-tabs-bar" role="tablist">
+    <button type="button" class="wm-tab-btn${_profTab === 'about' ? ' on' : ''}" data-a="profTab" data-t="about">${p ? 'عن الفني' : 'الملف الشخصي'}</button>
+    ${p ? `<button type="button" class="wm-tab-btn${_profTab === 'services' ? ' on' : ''}" data-a="profTab" data-t="services">الخدمات</button>` : ''}
+    ${p ? `<button type="button" class="wm-tab-btn${_profTab === 'works' ? ' on' : ''}" data-a="profTab" data-t="works">معرض الأعمال (${works.length})</button>` : ''}
+    <button type="button" class="wm-tab-btn${_profTab === 'reviews' ? ' on' : ''}" data-a="profTab" data-t="reviews">آراء العملاء (${p ? shownCount : writtenRevs.length})</button>
+  </div>`;
 
-    ${p ? `
-      <div class="stats">
-        <div><b>${shownCount > 0 ? avgVal.toFixed(1) + ' ★' : t('new_badge')}</b><small>${esc(t('acc_rate'))} (${shownCount})</small></div>
-        <div><b>${completedReqs + verifiedProvDeals + userReqs.length}</b><small>${esc(t('acc_reqs'))}</small></div>
-        <div><b>${p.y > 0 ? t('years_exp', { n: p.y }) : t('avail_tag')}</b><small>${esc(catTitle)}</small></div>
+  const aboutTab = `<div class="wm-panel">
+    <div class="stats" style="margin-bottom:12px">
+      <div><b class="wm-nums">${p ? (shownCount > 0 ? avgVal.toFixed(1) + ' ★' : t('new_badge')) : userReqs.length}</b><small>${p ? `${esc(t('acc_rate'))} (${shownCount})` : esc(t('acc_reqs'))}</small></div>
+      <div><b class="wm-nums">${p ? (completedReqs + verifiedProvDeals + userReqs.length) : (completedReqs + agreedReqs)}</b><small>${p ? esc(t('acc_reqs')) : esc(t('mine_done'))}</small></div>
+      <div><b class="wm-nums">${trustScore}%</b><small>${esc(t('trust_meter_h'))}</small></div>
+    </div>
+    ${p && p.bio ? `<div class="prov-bio-box" style="margin-bottom:12px"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px"><b style="font-size:.86rem;color:var(--wm-muted)">${esc(t('bio_sec_h'))}</b>${trBtnHtml(bioTrId, bioTrp)}</div><p class="tr-target" data-trid="${esc(bioTrId)}" data-tridx="0" style="margin:0;line-height:1.7">${esc(bioTrp.disp[0])}</p></div>` : `<small style="color:var(--wm-muted)">${p ? 'لم يضف مقدم الخدمة نبذة تفصيلية بعد.' : 'ملف عضو موثق على منصة وصلة.'}</small>`}
+    ${(userReqs.length || !p) ? `
+      <div style="margin-top:16px">
+        ${secH(`${esc(t('acc_reqs'))} (${userReqs.length})`)}
+        ${userReqs.length
+          ? `<div class="list single">${userReqs.slice(0, 8).map(reqCard).join('')}</div>`
+          : `<div class="ofr"><small>${esc(t('no_reqs_here'))}</small></div>`}
       </div>
-      ${p.bio ? `<div class="prov-bio-box"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px"><b style="font-size:.86rem;color:var(--muted)">${esc(t('bio_sec_h'))}</b>${trBtnHtml(bioTrId, bioTrp)}</div><p class="tr-target" data-trid="${esc(bioTrId)}" data-tridx="0">${esc(bioTrp.disp[0])}</p></div>` : ''}
-    ` : `
-      <div class="stats">
-        <div><b>${userReqs.length}</b><small>${esc(t('acc_reqs'))}</small></div>
-        <div><b>${completedReqs + agreedReqs}</b><small>${esc(t('mine_done'))}</small></div>
-        <div><b>${writtenRevs.length}</b><small>${esc(t('acc_rate'))}</small></div>
-      </div>
-    `}
+    ` : ''}
+  </div>`;
 
-    ${(p && (works.length || isMe)) ? `
-      ${secH(t('works_sec_h'), isMe ? `<button class="lnk" type="button" data-a="addWork">+ ${esc(t('add_photo_tile'))}</button>` : '')}
-      ${works.length ? `<div class="works-grid">
-        ${works.map((w: any) => {
-          const safeWk = safeImgUrl(w.img);
-          if (!safeWk) return '';
-          const wTrId = `work_${w.id}`;
-          const wTrp = w.title ? trPrep(wTrId, [w.title]) : { show: false, on: false, disp: [''] };
-          return `<div class="work-item">
-          <img src="${esc(safeWk)}" alt="" data-a="zoom">
+  const servicesTab = `<div class="wm-panel">
+    <div class="wm-panel-head"><h3>${ic('list', 17)} الخدمات</h3></div>
+    ${serviceNames.map(name => `<p><b>${esc(name)}</b></p>`).join('')}
+    <p style="font-size:.82rem;color:var(--wm-muted)">اطلب عرض سعر حسب تفاصيل شغلك.</p>
+  </div>`;
+
+  const worksTab = `<div class="wm-panel">
+    <div class="wm-panel-head">
+      <h3>${ic('gallery', 17)} ${esc(t('works_sec_h'))}</h3>
+      ${isMe ? `<button class="btn sm white" type="button" data-a="addWork">+ ${esc(t('add_photo_tile'))}</button>` : ''}
+    </div>
+    ${works.length ? `<div class="works-grid">
+      ${works.map((w: any) => {
+        const safeWk = safeImgUrl(w.img);
+        if (!safeWk) return '';
+        const wTrId = `work_${w.id}`;
+        const wTrp = w.title ? trPrep(wTrId, [w.title]) : { show: false, on: false, disp: [''] };
+        return `<div class="work-item">
+          <img src="${esc(safeWk)}" alt="" loading="lazy" data-a="zoom">
           ${w.title ? `<span class="tr-target" data-trid="${esc(wTrId)}" data-tridx="0">${esc(wTrp.disp[0])}</span>` : ''}
           ${wTrp.show ? trBtnHtml(wTrId, wTrp, 'tr-work-btn') : ''}
           ${isMe ? `<button class="work-del" type="button" data-a="delWork" data-i="${esc(w.id)}">${ic('x', 12)}</button>` : ''}
         </div>`;
-        }).join('')}
-      </div>` : ''}
-    ` : ''}
+      }).join('')}
+    </div>` : `<div class="empty2">${bear(56, 'sky')}<h3>لا توجد صور أعمال بعد</h3><p>سيتم عرض الأعمال الحقيقية المرفوعة من صاحب الحساب هنا.</p>${isMe ? `<button class="btn sm mint" type="button" data-a="addWork">${ic('camera', 14)} أضف أول عمل</button>` : ''}</div>`}
+  </div>`;
 
-    ${(userReqs.length || !p) ? `
-      ${secH(`${esc(t('acc_reqs'))} (${userReqs.length})`)}
-      ${userReqs.length
-        ? `<div class="list single">${userReqs.slice(0, 8).map(reqCard).join('')}</div>`
-        : `<div class="ofr"><small>${esc(t('no_reqs_here'))}</small></div>`}
-    ` : ''}
+  const reviewsTab = p
+    ? `<div id="react-verified-reviews-root"></div>`
+    : `<div class="wm-panel">
+        ${writtenRevs.length ? `<div class="list single">
+          ${writtenRevs.slice(0, 10).map(rv => {
+            const tp = PROV.find(x => x.uid === rv.providerId);
+            const rvTrId = `wrev_${rv.id || (rv.providerId + '_' + (rv.ts || ''))}`;
+            const rvTrp = rv.comment ? trPrep(rvTrId, [rv.comment]) : { show: false, on: false, disp: [''] };
+            return `<article class="rev-card">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                <small><b class="who-link" data-a="prof" data-uid="${esc(rv.providerId)}">${esc(tp ? tp.n : '')}</b> · ${esc(rv.ts ? tAgo(rv.ts) : rv.ago)}</small>
+                <span class="tag st wm-nums">${'★'.repeat(rv.stars)} (${rv.stars}/5)</span>
+              </div>
+              ${rv.comment ? `<p class="tr-target" data-trid="${esc(rvTrId)}" data-tridx="0">${esc(rvTrp.disp[0])}</p>` : ''}
+              ${rvTrp.show ? `<div style="margin-top:6px;display:flex;justify-content:flex-end">${trBtnHtml(rvTrId, rvTrp)}</div>` : ''}
+            </article>`;
+          }).join('')}
+        </div>` : `<small style="color:var(--wm-muted)">لا توجد تقييمات مكتوبة بعد.</small>`}
+      </div>`;
 
-    ${p ? `<div id="react-verified-reviews-root"></div>` : (writtenRevs.length ? `
-      ${secH(t('rev_sec_h'))}
-      <div class="list single">
-        ${writtenRevs.slice(0, 6).map(rv => {
-          const tp = PROV.find(x => x.uid === rv.providerId);
-          const rvTrId = `wrev_${rv.id || (rv.providerId + '_' + (rv.ts || ''))}`;
-          const rvTrp = rv.comment ? trPrep(rvTrId, [rv.comment]) : { show: false, on: false, disp: [''] };
-          return `<article class="rev-card">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-              <small><b class="who-link" data-a="prof" data-uid="${esc(rv.providerId)}">${esc(tp ? tp.n : '')}</b> · ${esc(rv.ts ? tAgo(rv.ts) : rv.ago)}</small>
-              <span class="tag st">${'★'.repeat(rv.stars)} (${rv.stars}/5)</span>
-            </div>
-            ${rv.comment ? `<p class="tr-target" data-trid="${esc(rvTrId)}" data-tridx="0">${esc(rvTrp.disp[0])}</p>` : ''}
-            ${rvTrp.show ? `<div style="margin-top:6px;display:flex;justify-content:flex-end">${trBtnHtml(rvTrId, rvTrp)}</div>` : ''}
-          </article>`;
-        }).join('')}
+  const activeContent =
+    _profTab === 'services' && p ? servicesTab :
+    _profTab === 'works' && p ? worksTab :
+    _profTab === 'reviews' ? reviewsTab :
+    aboutTab;
+
+  return `<div class="prov-page">
+    ${breadcrumb}
+    ${heroCard}
+    ${warnBannerHtml(uid)}
+    <div class="wm-prof-grid">
+      ${bookingPanel}
+      <div style="min-width:0">
+        ${tabBar}
+        ${activeContent}
       </div>
-    ` : '')}
+    </div>
   </div>`;
 };
 
@@ -2758,8 +3177,8 @@ function cpResolveLocalLink(url: string): any {
     const sameApp = (u.origin === window.location.origin) || /wasla/i.test(u.hostname);
     if (sameApp) {
       const langNow = curLang();
-      const qReq = u.searchParams.get('req') || '';
-      const qProv = u.searchParams.get('prov') || '';
+      const qReq = u.searchParams.get('req') || u.searchParams.get('r') || '';
+      const qProv = u.searchParams.get('prov') || u.searchParams.get('p') || '';
       const rm = !qReq && u.hash ? u.hash.match(/#req=([^&]+)/) : null;
       const rid = qReq || (rm ? decodeURIComponent(rm[1]) : '');
       if (rid) {
@@ -3012,12 +3431,45 @@ function cpHydrateLinkCards() {
 }
 
 const cpIsLocked = (c: any) => !!(c && c.cid && (cpLoad().locked || []).includes(c.cid));
+const cpIncomingRequest = (c: any) => !!(user && c?.requestStatus === 'pending' && c.requestTo === user.uid);
+const cpOutgoingRequest = (c: any) => !!(user && c?.requestStatus === 'pending' && c.requestFrom === user.uid);
+const CHAT_REQUEST_LIMIT = 5;
 const cpIsOpen = (c: any) => !cpIsLocked(c) || _cpUnlocked.has(c.cid);
 const cpIsPinned = (c: any) => !!(c && c.cid && (c.pinned || (cpLoad().pinned || []).includes(c.cid)));
 const cpPinnedMsgOf = (c: any) => (c && (c.pinnedMsg || (cpLoad().pinnedMsgs && cpLoad().pinnedMsgs[c.cid]))) || null;
 const cpBlockedByMe = (c: any) => !!(c && user && (c.blockedBy || []).includes(user.uid));
 const cpBlockedByOther = (c: any) => !!(c && user && (c.blockedBy || []).some((u: string) => u !== user.uid));
-const cpHidden = (c: any) => !!(c && c.clearedAt && c.clearedAt >= (c.updatedAtMs || 0) && !(c.m && c.m.length));
+const cpHidden = (c: any) => {
+  if (!c) return false;
+  const st = cpLoad();
+  const hiddenMap = st.hiddenChats && !Array.isArray(st.hiddenChats) && typeof st.hiddenChats === 'object' ? st.hiddenChats : {};
+  const hiddenAt = Number(hiddenMap[c.cid]) || 0;
+  const legacyHidden = Array.isArray(st.hiddenChats) && st.hiddenChats.includes(c.cid);
+  const hidden = !!hiddenAt || legacyHidden;
+  if (hidden) {
+    // A fresh message can start the conversation again unless this person is blocked.
+    const hasFreshMessage = hiddenAt > 0 && Array.isArray(c.m) && c.m.some((m: any) => {
+      const msgAt = Number(m?.[5]?._serverMs || tMillis(m?.[5]?.createdAt)) || 0;
+      return msgAt > hiddenAt;
+    });
+    if (!cpBlockedByMe(c) && hasFreshMessage) {
+      delete hiddenMap[c.cid];
+      st.hiddenChats = hiddenMap;
+      cpSave(st);
+      return false;
+    }
+    return true;
+  }
+  return !!(c.clearedAt && c.clearedAt >= (c.updatedAtMs || 0) && !(c.m && c.m.length));
+};
+function cpHideChatLocal(cid: string, hiddenAt = Date.now()) {
+  if (!cid) return;
+  const st = cpLoad();
+  const current = st.hiddenChats && !Array.isArray(st.hiddenChats) && typeof st.hiddenChats === 'object' ? st.hiddenChats : {};
+  const entries = Object.entries(current).sort((a: any, b: any) => Number(a[1]) - Number(b[1])).slice(-299);
+  st.hiddenChats = { ...Object.fromEntries(entries), [cid]: hiddenAt };
+  cpSave(st);
+}
 const cpCanEditMsg = (m: any) => {
   if (!m || !m[0] || !m[1] || cpParseDealMsg(m[1])) return false;
   const d = m[5] || {};
@@ -3093,7 +3545,7 @@ function cpSpoilerHtml(ariaLabel: string, units = 5, revealText = '', opts?: { c
   const inner = `<span class="tg-spoiler-txt" aria-hidden="true">${dummy}</span><span class="tg-spoiler-dust" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>`;
   const extraCls = opts && opts.cls ? ' ' + esc(opts.cls) : '';
   if (revealText) {
-    return `<button type="button" class="tg-spoiler is-tap${extraCls}" data-a="revealSpoiler" data-val="${esc(revealText)}" data-open="0" aria-label="${esc(ariaLabel)}" title="${esc(t('spoiler_tap'))}">${inner}</button>`;
+    return `<button type="button" class="tg-spoiler is-tap${extraCls}" data-a="revealSpoiler" data-val="${esc(revealText)}" data-open="0" aria-label="${esc(ariaLabel)}">${inner}</button>`;
   }
   return `<span class="tg-spoiler${extraCls}" aria-label="${esc(ariaLabel)}">${inner}</span>`;
 }
@@ -3134,6 +3586,8 @@ function buildLangFogVeil(): HTMLElement {
 function applyLanguageLiveState(nextLang: LangCode) {
   setStoredLang(nextLang);
   const meta = getLangMeta(nextLang);
+  const mobileGateLang = $('#mobile-only-lang-label');
+  if (mobileGateLang) mobileGateLang.textContent = meta.nativeName;
   try { if (auth) auth.languageCode = meta.fbCode; } catch {}
   try { rebuildReq(); } catch {}
   try { rebuildProv(); } catch {}
@@ -3358,10 +3812,10 @@ async function switchLanguageWithMorph(nextLang: LangCode) {
   await nextRaf();
   veil.classList.add('is-solid');
 
-  // المرحلة 1: تفتيت سريع للواجهة القديمة على الديسكتوب
+  // المرحلة 1: تفتيت سريع للواجهة القديمة على الديسكتوب (Obsidian Noir · Bronze · Silver)
   if (activeScr && ctx) {
-    const uiPalette = ['#FAF4EC', '#1B1B1B', '#4BD4BE', '#FFE26A', '#FA6B63', '#9C89FF', '#55B9DB', '#FFFDF9'];
-    await runScreenDisintegrateWave(activeScr, ctx, vw, vh, prevDir === 'ltr', 760, uiPalette, ['#4BD4BE', '#FFE26A'], 'startSlow', true);
+    const uiPalette = ['#000000', '#181310', '#2c2017', '#b5a392', '#cbd5e1', '#f8fafc', '#0d0b09', '#241b14'];
+    await runScreenDisintegrateWave(activeScr, ctx, vw, vh, prevDir === 'ltr', 760, uiPalette, ['#b5a392', '#f8fafc'], 'startSlow', true);
   } else {
     await waitMs(150);
   }
@@ -3381,8 +3835,8 @@ async function switchLanguageWithMorph(nextLang: LangCode) {
   // المرحلة 2: كشف الواجهة الجديدة بنعومة وسرعة
   const nextDir = getLangMeta(nextLang).dir;
   if (ctx) {
-    const veilPalette = ['#161B29', '#4BD4BE', '#55B9DB', '#FFE26A', '#9C89FF', '#FAF4EC', '#FFFFFF'];
-    await runScreenDisintegrateWave(veil, ctx, vw, vh, nextDir === 'ltr', 820, veilPalette, ['#9C89FF', '#4BD4BE'], 'endSlow', false);
+    const veilPalette = ['#050404', '#1a1410', '#2e2218', '#b5a392', '#cbd5e1', '#f1f5f9', '#0d0b09'];
+    await runScreenDisintegrateWave(veil, ctx, vw, vh, nextDir === 'ltr', 820, veilPalette, ['#cbd5e1', '#b5a392'], 'endSlow', false);
   } else {
     veil.style.opacity = '0';
     await waitMs(160);
@@ -3408,13 +3862,12 @@ const SHARE_GALLERY_ITEMS: Array<{ id: string; slug: string; img: string; cat?: 
   { id: 'cleaning', slug: 'cleaning', img: 'craft-cleaning.png', cat: 4, sub: 'نظافة شقق ومنازل' },
   { id: 'moving', slug: 'moving', img: 'cat-moving.png', cat: 0 },
   { id: 'maintenance', slug: 'maintenance', img: 'cat-maintenance.png', cat: 1 },
-  { id: 'tutoring', slug: 'tutoring', img: 'cat-tutoring.png', cat: 2 },
+  { id: 'digital', slug: 'digital', img: 'cat-services.png', cat: 2 },
   { id: 'market', slug: 'market', img: 'cat-market.png', cat: 3 },
   { id: 'services', slug: 'services', img: 'cat-services.png', cat: 4 },
   { id: 'wholesale', slug: 'wholesale', img: 'cat-wholesale.png', cat: 5 },
   { id: 'radar', slug: 'radar', img: 'feat-radar.png', labelKey: 'radar_short' },
   { id: 'quotes', slug: 'quotes', img: 'feat-quotes.png', labelKey: 'mine_offers_hdr' },
-  { id: 'estimator', slug: 'estimator', img: 'feat-estimator.png', labelKey: 'est_h2' },
   { id: 'chat', slug: 'chat', img: 'feat-chat.png', viewKey: 'الرسائل' },
   { id: 'vault', slug: 'vault', img: 'feat-vault.png', labelKey: 'cset_lock_t' },
   { id: 'reviews', slug: 'reviews', img: 'feat-reviews.png', labelKey: 'rev_sec_h' },
@@ -3445,10 +3898,11 @@ function baseAppUrl(): string {
 }
 
 function buildLocalizedShareUrl(slug: string, queryParam = '', lang: LangCode = curLang()): string {
-  const safeLang = isValidLang(lang) ? lang : 'ar';
-  const effSlug = slug || 'home';
-  const q = queryParam ? '?' + queryParam : '';
-  return `${baseAppUrl()}s/${safeLang}/${effSlug}/${q}`;
+  const params = new URLSearchParams(queryParam);
+  const req = params.get('req');
+  const prov = params.get('prov');
+  const short = req ? 'r=' + encodeURIComponent(req) : prov ? 'p=' + encodeURIComponent(prov) : '';
+  return baseAppUrl() + (short ? '?' + short : '');
 }
 
 const CRAFT_SHARE_RULES: Array<[RegExp, string, string]> = [
@@ -3464,7 +3918,7 @@ const CRAFT_SHARE_RULES: Array<[RegExp, string, string]> = [
 const CAT_SHARE_MAP: Array<{ slug: string; file: string }> = [
   { slug: 'moving', file: 'cat-moving.png' },
   { slug: 'maintenance', file: 'cat-maintenance.png' },
-  { slug: 'tutoring', file: 'cat-tutoring.png' },
+  { slug: 'digital', file: 'cat-services.png' },
   { slug: 'market', file: 'cat-market.png' },
   { slug: 'services', file: 'cat-services.png' },
   { slug: 'wholesale', file: 'cat-wholesale.png' }
@@ -3514,44 +3968,41 @@ function buildLocalizedShareBanner(d: any): string {
     const isRtl = getLangMeta(lang).dir === 'rtl';
     const ff = canvasFontStack(lang);
 
-    ctx.fillStyle = '#F6EFE2';
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#f4f4ef');
+    bg.addColorStop(1, '#dbe9e3');
+    ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#141414';
-    canvasRoundRect(ctx, 28, 30, 1148, 574, 24); ctx.fill();
-    ctx.fillStyle = '#FFFBF2';
-    ctx.strokeStyle = '#141414'; ctx.lineWidth = 4;
-    canvasRoundRect(ctx, 22, 22, 1148, 574, 24); ctx.fill(); ctx.stroke();
-
-    ctx.fillStyle = '#FFE169';
-    canvasRoundRect(ctx, isRtl ? 22 : 890, 22, 280, 310, 20); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#FAC2C2';
-    canvasRoundRect(ctx, isRtl ? 900 : 22, 392, 270, 204, 20); ctx.fill(); ctx.stroke();
-
-    const cx = W / 2;
-    ctx.fillStyle = '#FFFFFF';
-    ctx.strokeStyle = '#141414'; ctx.lineWidth = 2.5;
-    canvasRoundRect(ctx, cx - 190, 108, 380, 42, 999); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#141414';
+    ctx.fillStyle = '#ffffff';
+    canvasRoundRect(ctx, 28, 28, W - 56, H - 56, 34); ctx.fill();
+    ctx.fillStyle = '#172823';
+    canvasRoundRect(ctx, 48, 48, W - 96, 120, 24); ctx.fill();
+    ctx.direction = isRtl ? 'rtl' : 'ltr';
+    ctx.textAlign = isRtl ? 'right' : 'left';
+    const edge = isRtl ? W - 86 : 86;
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 34px ' + ff;
+    ctx.fillText(t('brand_name'), edge, 124);
+    ctx.fillStyle = '#315b48';
+    ctx.font = '700 22px ' + ff;
+    const tag = String(d?.tag || t('story_banner_pill')).slice(0, 55);
+    ctx.fillText(tag, isRtl ? W - 86 : 86, 225, W - 172);
+    ctx.fillStyle = '#18221e';
+    ctx.font = '800 45px ' + ff;
     ctx.textAlign = 'center';
-    ctx.font = `800 18px ${ff}`;
-    ctx.fillText(`${t('story_brand_hdr')} · ${String(d?.tag || t('story_banner_pill')).slice(0, 22)}`, cx, 136);
-
-    ctx.fillStyle = '#141414';
-    ctx.font = `900 44px ${ff}`;
-    const nextY = drawCanvasWrapped(ctx, String(d?.title || t('share_app_title')), cx, 244, 580, 56, 2);
-
+    const nextY = drawCanvasWrapped(ctx, String(d?.title || t('share_app_title')), W / 2, 310, W - 180, 55, 2);
     if (d?.sub) {
-      ctx.fillStyle = '#555049';
-      ctx.font = `700 22px ${ff}`;
-      drawCanvasWrapped(ctx, String(d.sub), cx, Math.max(nextY + 12, 344), 560, 34, 2);
+      ctx.fillStyle = '#4b5751';
+      ctx.font = '600 25px ' + ff;
+      drawCanvasWrapped(ctx, String(d.sub), W / 2, Math.max(nextY + 34, 410), W - 200, 34, 2);
     }
-
-    ctx.fillStyle = '#48D1BD';
-    ctx.strokeStyle = '#141414'; ctx.lineWidth = 3;
-    canvasRoundRect(ctx, cx - 220, 466, 440, 58, 999); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#141414';
-    ctx.font = `900 21px ${ff}`;
-    ctx.fillText(t('story_direct_cta').slice(0, 34), cx, 502);
+    if (d?.loc) {
+      ctx.fillStyle = '#e5eee8';
+      canvasRoundRect(ctx, 78, 510, W - 156, 66, 24); ctx.fill();
+      ctx.fillStyle = '#294b3c';
+      ctx.font = '700 23px ' + ff;
+      ctx.fillText(String(d.loc), W / 2, 551, W - 210);
+    }
 
     return cv.toDataURL('image/png');
   } catch {
@@ -3565,27 +4016,17 @@ function openShareSheet(d: any) {
   _shareData = { ...d, lang };
   const targets = CHATS
     .map((c, i) => ({ c, i }))
-    .filter(x => !cpHidden(x.c) && !cpBlockedByMe(x.c) && !cpBlockedByOther(x.c) && !cpIsLocked(x.c))
+    .filter(x => !cpHidden(x.c) && !cpBlockedByMe(x.c) && !cpBlockedByOther(x.c) && !cpIsLocked(x.c) && !cpIncomingRequest(x.c) && x.c.requestStatus !== 'declined')
     .slice(0, 8);
   const encUrl = encodeURIComponent(_shareData.url || '');
   const encTxt = encodeURIComponent(_shareData.shareText || _shareData.title || '');
   const shortUrl = String(_shareData.url || '').replace(/^https?:\/\//, '');
   const hasPhoto = !!safeImgUrl(_shareData.photo);
-  const autoSrc = hasPhoto ? safeImgUrl(_shareData.photo) : (_shareData.defaultBanner || buildLocalizedShareBanner(_shareData));
+  const autoSrc = buildLocalizedShareBanner(_shareData);
   _shareData._autoSrc = autoSrc;
-  const heroSrc = _shareData.selectedBanner || autoSrc;
+  _shareData.coverPhoto = false;
+  const heroSrc = autoSrc;
   const brand = t('brand_name');
-
-  const curSlug = String(_shareData.slug || '');
-  const chips = SHARE_GALLERY_ITEMS.filter(it => {
-    if (it.id === 'auto') return true;
-    if (_shareData.kind === 'app') return it.id !== 'pro' && it.id !== 'req';
-    return true;
-  });
-  if (curSlug && !chips.some(c => c.slug === curSlug)) {
-    const extra = SHARE_GALLERY_ITEMS.find(c => c.slug === curSlug);
-    if (extra) chips.splice(1, 0, extra);
-  }
 
   const sh = document.createElement('div');
   sh.id = 'share-sheet';
@@ -3598,28 +4039,21 @@ function openShareSheet(d: any) {
         <b>${esc(t('share_h'))}</b>
         <button class="ss-close" type="button" data-a="shareClose" aria-label="${esc(t('close'))}">${ic('x', 16)}</button>
       </div>
-      <div class="ss-hero${hasPhoto && !_shareData.selectedBanner ? ' has-photo' : ''}" id="sh-hero-box">
+      <div class="ss-hero" id="sh-hero-box">
         <img class="ss-hero-img" id="sh-hero-img" src="${esc(heroSrc)}" alt="${esc(d.title || brand)}">
         <div class="ss-hero-bar">
-          ${hasPhoto ? `<img class="ss-hero-logo" src="./assets/icon-192.png" alt="${esc(brand)}">` : ''}
+          <img class="ss-hero-logo" src="./assets/icon-192.png" alt="${esc(brand)}">
           ${d.tag ? `<span class="tag st">${esc(d.tag)}</span>` : ''}
           ${d.loc ? `<span class="ss-hero-loc">${ic('pin', 11)} ${esc(d.loc)}</span>` : ''}
         </div>
       </div>
-      <div class="sh-themes-wrap">
+      ${hasPhoto ? `<div class="sh-themes-wrap">
         <span class="sh-themes-lbl">${esc(t('share_theme_lbl'))}</span>
         <div class="sh-themes-row" id="sh-themes-row">
-          ${chips.map(it => {
-            const locImg = it.img ? localizedShareImgPath(it.img, lang) : '';
-            const thumb = locImg || autoSrc;
-            const isOn = it.id === 'auto' ? !_shareData.selectedBanner : (_shareData.selectedBanner === locImg);
-            return `<button class="sh-theme-chip${isOn ? ' on' : ''}" type="button" data-a="shareThemePick" data-id="${esc(it.id)}" data-slug="${esc(it.slug)}" data-img="${esc(locImg)}">
-              <img src="${esc(thumb)}" alt="" loading="lazy">
-              <span>${esc(shareThemeChipLabel(it))}</span>
-            </button>`;
-          }).join('')}
+          <button class="sh-theme-chip on" type="button" data-a="shareCover" data-cover="card" aria-pressed="true">${esc(t('share_cover_card'))}</button>
+          <button class="sh-theme-chip" type="button" data-a="shareCover" data-cover="photo" aria-pressed="false">${esc(t('share_cover_photo'))}</button>
         </div>
-      </div>
+      </div>` : ''}
       <div class="ss-meta ss-meta-top">
         <b>${esc(d.title || '')}</b>
         ${d.sub ? `<small>${esc(d.sub)}</small>` : ''}
@@ -3643,8 +4077,8 @@ function openShareSheet(d: any) {
         <a class="ss-act" id="sh-wa-a" href="https://wa.me/?text=${encTxt}" target="_blank" rel="noopener noreferrer"><i style="background:#DCF8C6;color:#128C7E">${ic('wa', 21)}</i><span>${esc(t('wa_lbl'))}</span></a>
         <a class="ss-act" id="sh-tg-a" href="https://t.me/share/url?url=${encUrl}&text=${encTxt}" target="_blank" rel="noopener noreferrer"><i style="background:#D8F0FC;color:#0088CC">${ic('tg', 21)}</i><span>${esc(t('tg_lbl'))}</span></a>
         <a class="ss-act" id="sh-fb-a" href="https://www.facebook.com/sharer/sharer.php?u=${encUrl}" target="_blank" rel="noopener noreferrer"><i style="background:#E7F0FF;color:#1877F2">${ic('share', 20)}</i><span>${esc(t('fb_lbl'))}</span></a>
-        <button class="ss-act" type="button" data-a="shareCardPng"><i style="background:var(--sun);color:#1B1B1B">${ic('card', 20)}</i><span>${esc(t('story_lbl'))}</span></button>
-        <button class="ss-act" type="button" data-a="shareNative"><i style="background:var(--lav);color:#1B1B1B">${ic('arrowup', 20)}</i><span>${esc(tView('المزيد'))}</span></button>
+        <button class="ss-act" type="button" data-a="shareCardPng"><i style="background:#e5eee8;color:#294b3c">${ic('card', 20)}</i><span>${esc(t('story_lbl'))}</span></button>
+        <button class="ss-act" type="button" data-a="shareNative"><i style="background:#e8e8e3;color:#303630">${ic('arrowup', 20)}</i><span>${esc(tView('المزيد'))}</span></button>
       </div>
     </div>
   `;
@@ -3658,7 +4092,7 @@ function cpPreview(m: any): string {
   const deal = cpParseDealMsg(m[1]);
   if (deal) return `🤝 ${deal.title} (${deal.price})`;
   if (m[1]) return m[1];
-  if (d.audio) return '🎤 ' + t('msg_audio_lbl', { d: fmtDur(d.dur) });
+  if (d.audio) return t('msg_audio_lbl', { d: fmtDur(d.dur) });
   if (d.loc) return '📍 ' + t('msg_loc_lbl');
   if (m[3] || (d.imgs && d.imgs.length)) return '🖼 ' + t('msg_img_alt');
   return '';
@@ -3695,11 +4129,11 @@ function cpLocHtml(lat: number, lng: number, timeHtml = '') {
 
   return `
     <div class="glow glow-silver">
-      <div class="loc-map-box" data-a="openloc" data-lat="${lat}" data-lng="${lng}" title="${esc(t('msg_open_map'))}">
+    <button type="button" class="loc-map-box" data-a="openloc" data-lat="${lat}" data-lng="${lng}" aria-label="${esc(t('msg_open_map'))}">
         <div class="loc-tiles" style="transform:translate(${-mx}px,${-my}px)">${tiles}</div>
         <div class="loc-pin-marker">${ic('pin', 34)}</div>
         ${timeHtml}
-      </div>
+      </button>
     </div>
   `;
 }
@@ -3733,12 +4167,12 @@ function bubHtml(m: any, idx = -1, chatObj?: any) {
   const mAttr = (id ? ` data-mid="${esc(id)}" data-a="msgmenu"` : '') + ` data-sig="${sig}"`;
   const side = mine ? 'bm' : 'bt';
   const seen = isMsgSeenByOther(m, c);
-  const chk = mine ? `<span class="chk${seen ? ' seen' : ''}" title="${esc(t(seen ? 'msg_seen' : 'msg_sent'))}">${ic(seen ? 'checks' : 'check', 14)}</span>` : '';
+  const chk = mine ? `<span class="chk${seen ? ' seen' : ''}" aria-label="${esc(t(seen ? 'msg_seen' : 'msg_sent'))}">${ic(seen ? 'checks' : 'check', 14)}</span>` : '';
   const ed = d.editedAt ? `<em class="ed-lbl">${esc(t('msg_edited'))}</em>` : '';
   const time = `<small class="mt">${ed}${esc(m[2] || '')}${chk}</small>`;
   const rqHtml = (quoteTxt?: string, trId = '', trIdx = 1) =>
     d.replyTo
-      ? `<div class="rq" data-a="rqgo" data-mid="${esc(d.replyTo.id || '')}"><b>${esc(d.replyTo.name || '')}</b><span${trId ? ` class="tr-target" data-trid="${esc(trId)}" data-tridx="${trIdx}"` : ''}>${esc(quoteTxt !== undefined ? quoteTxt : (d.replyTo.text || ''))}</span></div>`
+      ? `<div class="rq" data-a="rqgo" data-mid="${esc(d.replyTo.id || '')}"><b dir="auto">${esc(d.replyTo.name || '')}</b><span dir="auto"${trId ? ` class="tr-target" data-trid="${esc(trId)}" data-tridx="${trIdx}"` : ''}>${esc(quoteTxt !== undefined ? quoteTxt : (d.replyTo.text || ''))}</span></div>`
       : '';
 
   /* رسالة صوتية: حاوية بمقاس ثابت مدمج لا يتغير أبداً، والرد والتفاعلات خارج جسم الفقاعة */
@@ -3780,7 +4214,7 @@ function bubHtml(m: any, idx = -1, chatObj?: any) {
     const capId = `msg_${id || sig}_cap`;
     const capParts = m[1] ? (d.replyTo && d.replyTo.text ? [m[1], String(d.replyTo.text)] : [m[1]]) : [];
     const capTrp = capParts.length ? trPrep(capId, capParts) : { show: false, on: false, disp: [''] };
-    const cap = m[1] ? `<div class="bb mcap ${side}"><span class="tr-target" data-trid="${esc(capId)}" data-tridx="0" data-tr-fmt="msg">${cpFormatMsgHtml(capTrp.disp[0])}</span><div class="tr-msg-foot">${trBtnHtml(capId, capTrp, 'in-msg')}${time}</div></div>` : '';
+    const cap = m[1] ? `<div class="bb mcap ${side}"><span class="tr-target" dir="auto" data-trid="${esc(capId)}" data-tridx="0" data-tr-fmt="msg">${cpFormatMsgHtml(capTrp.disp[0])}</span><div class="tr-msg-foot">${trBtnHtml(capId, capTrp, 'in-msg')}${time}</div></div>` : '';
     return `<div class="mg ${side}"${mAttr}>${rqHtml(d.replyTo && d.replyTo.text && capParts.length > 1 ? capTrp.disp[1] : undefined, capParts.length > 1 ? capId : '', 1)}
       <div class="glow"><div class="gl gl${imgs.length}">${imgs.map(u => `<img src="${esc(u)}" alt="${esc(t('msg_img_alt'))}" data-a="zoom" loading="eager" decoding="async">`).join('')}</div>
       ${m[1] ? '' : `<small class="gt">${esc(m[2] || '')}${chk}</small>`}</div>
@@ -3809,11 +4243,11 @@ function bubHtml(m: any, idx = -1, chatObj?: any) {
     ? ''
     : isLong
     ? `<div class="mtxt-wrap${isOpen ? ' is-open' : ''}">
-        <div class="mtxt-in"${isOpen ? ' style="max-height:none"' : ''}><span class="mtxt tr-target" data-trid="${esc(msgTrId)}" data-tridx="0" data-tr-fmt="msg">${cpFormatMsgHtml(msgTrp.disp[0])}</span></div>
+        <div class="mtxt-in"${isOpen ? ' style="max-height:none"' : ''}><span class="mtxt tr-target" dir="auto" data-trid="${esc(msgTrId)}" data-tridx="0" data-tr-fmt="msg">${cpFormatMsgHtml(msgTrp.disp[0])}</span></div>
         <div class="mtxt-veil" aria-hidden="true"><span></span></div>
         <button class="mtxt-more" type="button" data-a="msgMore" data-mid="${esc(id)}"><span class="mtxt-m-ic">${ic('down', 12)}</span><span class="mtxt-m-lbl">${esc(t(isOpen ? 'msg_read_less' : 'msg_read_more'))}</span></button>
       </div>`
-    : `<span class="mtxt tr-target" data-trid="${esc(msgTrId)}" data-tridx="0" data-tr-fmt="msg">${cpFormatMsgHtml(msgTrp.disp[0])}</span>`;
+    : `<span class="mtxt tr-target" dir="auto" data-trid="${esc(msgTrId)}" data-tridx="0" data-tr-fmt="msg">${cpFormatMsgHtml(msgTrp.disp[0])}</span>`;
   return `<div class="mg mg-t ${side}"${mAttr}><div class="bb ${side}${lpHtml ? ' has-lp' : ''}">${rqDisp}
   ${bodyHtml}
   ${lpHtml}
@@ -3851,11 +4285,11 @@ function cpDisintegrateEl(el: HTMLElement, onDone: () => void) {
   const isMine = el.classList.contains('bm');
   const fromLeft = isMine;
   const cs = getComputedStyle(el);
-  const bgCol = (cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)') ? cs.backgroundColor : (isMine ? '#d7f9e5' : '#fffdf9');
-  const inkCol = cs.color || '#1b1b1b';
+  const bgCol = (cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)') ? cs.backgroundColor : (isMine ? '#241b14' : '#120e0b');
+  const inkCol = cs.color || '#f5f3f0';
   const palette = isMine
-    ? [bgCol, '#9ce8be', inkCol, '#4bd4be', '#ffffff', '#63c5da']
-    : [bgCol, '#f3d85d', inkCol, '#ff8e72', '#ffffff', '#e6ddd1'];
+    ? [bgCol, '#b5a392', inkCol, '#2e2218', '#f8fafc', '#8a8178']
+    : [bgCol, '#cbd5e1', inkCol, '#1f1915', '#f5f3f0', '#9a7d65'];
 
   // التقاط مواضع النصوص والعناصر الداخلية علشان التفتيت يخرج من جسم الكلام والحدود نفسها
   const hitRects: Array<{ x: number; y: number; w: number; h: number; isInk: boolean }> = [];
@@ -3957,7 +4391,7 @@ function cpDisintegrateEl(el: HTMLElement, onDone: () => void) {
         const sy = pad + ((s + 0.5) / 10) * r.height + Math.sin(dt * 0.03 + s) * 3;
         const sx = frontX + (Math.random() - 0.5) * 8;
         ctx.globalAlpha = 0.45 * (1 - lin * 0.35);
-        ctx.fillStyle = s % 2 ? '#ffffff' : (isMine ? '#4bd4be' : '#f3d85d');
+        ctx.fillStyle = s % 2 ? '#ffffff' : (isMine ? '#176b59' : '#94c0b1');
         ctx.fillRect(sx - 1.2, sy - 1.2, 2.4, 2.4);
       }
     }
@@ -4065,17 +4499,17 @@ function cpAuSync() {
   });
 }
 
-/* شعار الأمان البيومتري المتطور 2026 للدردشة المقفولة وإعداد الرمز */
+/* شعار الأمان المحدّث للخزنة والدردشة المقفولة متناسق مع هوية Pearl + Emerald */
 function cpVaultEmblemSvg(size = 64): string {
   return `<svg class="lk-emblem-svg" width="${size}" height="${size}" viewBox="0 0 72 72" fill="none" aria-hidden="true">
-    <circle class="lk-orbit" cx="36" cy="36" r="33" stroke="#1B1B1B" stroke-opacity=".18" stroke-width="1.6" stroke-dasharray="5 5"/>
-    <path d="M12 20V12h8M52 12h8v8M60 52v8h-8M20 60h-8v-8" stroke="#1B1B1B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M36 12L54 20v14c0 12.8-7.8 22.8-18 26-10.2-3.2-18-13.2-18-26V20l18-8Z" fill="#FFFDF9" stroke="#1B1B1B" stroke-width="2.6" stroke-linejoin="round"/>
-    <path d="M36 17.5L49 23.3V33.6c0 9.4-5.4 17.1-13 20.1-7.6-3-13-10.7-13-20.1V23.3L36 17.5Z" fill="#E9FAF4"/>
-    <g class="lk-scan-beam"><line x1="22" y1="34" x2="50" y2="34" stroke="#0EA5E9" stroke-width="2" stroke-linecap="round" stroke-opacity=".75"/></g>
-    <circle cx="36" cy="34" r="9" fill="#4BD4BE" stroke="#1B1B1B" stroke-width="2.3"/>
-    <circle cx="36" cy="34" r="3" fill="#1B1B1B"/>
-    <circle cx="52" cy="19" r="3.2" fill="#F3D85D" stroke="#1B1B1B" stroke-width="1.8"/>
+    <circle class="lk-orbit" cx="36" cy="36" r="32" stroke="#176b59" stroke-opacity=".24" stroke-width="1.4" stroke-dasharray="4.5 4.5"/>
+    <path d="M13 21v-7h7M52 14h7v7M59 51v7h-7M20 58h-7v-7" stroke="#8cbcab" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M36 12.5 53.5 20v14c0 12.6-7.6 22.3-17.5 25.5-9.9-3.2-17.5-12.9-17.5-25.5V20L36 12.5Z" fill="#dcece7" stroke="#176b59" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M36 18 48.5 23.4v10.1c0 9.1-5.2 16.5-12.5 19.4-7.3-2.9-12.5-10.3-12.5-19.4V23.4L36 18Z" fill="#f9f9f6"/>
+    <g class="lk-scan-beam"><line x1="23" y1="34" x2="49" y2="34" stroke="#176b59" stroke-width="1.8" stroke-linecap="round" stroke-opacity=".55"/></g>
+    <circle cx="36" cy="34" r="8.5" fill="#d5ece4" stroke="#176b59" stroke-width="1.9"/>
+    <circle cx="36" cy="34" r="2.8" fill="#176b59"/>
+    <circle cx="51.5" cy="19.5" r="3" fill="#10b981" stroke="#f9f9f6" stroke-width="1.8"/>
   </svg>`;
 }
 
@@ -4279,6 +4713,7 @@ function cpRenderThread(c: any, removed: string[] = []) {
       }
     });
   }
+  syncThreadDownButton(th);
   cpAuSync();
   cpHydrateLinkCards();
 }
@@ -4290,8 +4725,12 @@ function cpComposerHtml(c: any) {
   if (cpBlockedByOther(c)) {
     return `<div class="cblocked"><span>${ic('block', 17)} ${esc(t('chat_blocked_other'))}</span></div>`;
   }
+  if (c.requestStatus === 'declined') return `<div class="message-request-notice">${esc(t('message_request_wait'))}</div>`;
+  if (cpOutgoingRequest(c) && Number(c.requestCount) >= CHAT_REQUEST_LIMIT) {
+    return `<div class="message-request-notice">${esc(t('message_request_wait'))}</div>`;
+  }
   const ed = _cpEdit
-    ? `<div class="rbar ebanner"><span class="rbx" style="background:var(--sun)">${ic('edit', 15)}</span><div><b>${esc(t('edit_btn'))}</b><small>${esc(_cpEdit.text)}</small></div><button type="button" class="cb" data-a="meditx" aria-label="${esc(t('cancel'))}">${ic('x', 14)}</button></div>`
+    ? `<div class="rbar ebanner"><span class="rbx" style="background:#f6e5bd;color:#624414">${ic('edit', 15)}</span><div><b>${esc(t('edit_btn'))}</b><small>${esc(_cpEdit.text)}</small></div><button type="button" class="cb" data-a="meditx" aria-label="${esc(t('cancel'))}">${ic('x', 14)}</button></div>`
     : '';
   const rp = (!_cpEdit && _cpReply)
     ? `<div class="rbar"><span class="rbx">${ic('reply', 16)}</span><div><b>${esc(_cpReply.name)}</b><small>${esc(_cpReply.text)}</small></div><button type="button" class="cb" data-a="creplyx" aria-label="${esc(t('cancel'))}">${ic('x', 14)}</button></div>`
@@ -4299,7 +4738,7 @@ function cpComposerHtml(c: any) {
   return `${ed || rp}
     <div class="comp-bar${_cmExpanded ? ' is-expanded' : ''}" id="cbox">
       <div class="cm-exp-head" id="cm-exp-head">
-        <button class="cm-min-btn" type="button" data-a="cmExpand" title="${esc(t('cm_minimize'))}" aria-label="${esc(t('cm_minimize'))}">
+        <button class="cm-min-btn" type="button" data-a="cmExpand" aria-label="${esc(t('cm_minimize'))}">
           <span class="cm-min-ic">${ic('compress', 14)}</span>
           <span>${esc(t('cm_minimize'))}</span>
         </button>
@@ -4308,33 +4747,33 @@ function cpComposerHtml(c: any) {
         </div>
       </div>
       <div class="cm-row">
-        <button class="cb cb-img" type="button" data-a="cattach" aria-label="${esc(t('cm_attach'))}" title="${esc(t('cm_attach'))}">${ic('plus', 20)}</button>
+        <button class="cb cb-img" type="button" data-a="cattach" aria-label="${esc(t('cm_attach'))}">${ic('plus', 20)}</button>
         <div class="cm-inp-col">
           <div class="cm-mirror" id="cm-mirror" aria-hidden="true"></div>
-          <textarea id="cm" rows="1" maxlength="${MSG_MAX_CHARS}" placeholder="${esc(_cpEdit ? t('cm_edit_ph') : t('cm_msg_ph'))}" autocomplete="off"></textarea>
+          <textarea id="cm" dir="auto" rows="1" maxlength="${MSG_MAX_CHARS}" placeholder="${esc(_cpEdit ? t('cm_edit_ph') : t('cm_msg_ph'))}" autocomplete="off"></textarea>
         </div>
         <div class="cm-end-acts">
-          <button class="cm-exp-btn" id="cm-exp-btn" type="button" data-a="cmExpand" title="${esc(t('cm_expand_aria'))}" aria-label="${esc(t('cm_expand_aria'))}">${ic('expand', 14)}</button>
+          <button class="cm-exp-btn" id="cm-exp-btn" type="button" data-a="cmExpand" aria-label="${esc(t('cm_expand_aria'))}">${ic('expand', 14)}</button>
           <span class="cm-cnt" id="cm-cnt" aria-live="polite"></span>
           <button class="csend c-act mode-mic" type="button" id="c-act" data-a="cact" aria-label="${esc(t('cm_mic_title'))}">${ic('mic', 20)}</button>
         </div>
       </div>
     </div>
     <div class="rec-bar" id="rec-bar">
-      <button class="cb rec-x" type="button" data-a="vcancel" aria-label="${esc(t('cancel'))}" title="${esc(t('cancel'))}">${ic('trash', 18)}</button>
-      <button class="cb rec-p" id="rec-p" type="button" data-a="vpause" aria-label="${esc(t('pause_lbl'))}" title="${esc(t('pause_lbl'))}">${ic('pause', 16)}</button>
+      <button class="cb rec-x" type="button" data-a="vcancel" aria-label="${esc(t('cancel'))}">${ic('trash', 18)}</button>
+      <button class="cb rec-p" id="rec-p" type="button" data-a="vpause" aria-label="${esc(t('pause_lbl'))}">${ic('pause', 16)}</button>
       <span class="rec-dot"></span><span class="rec-t" id="rec-t">0:00</span>
       <div class="rec-w" id="rec-w">${'<i></i>'.repeat(44)}</div>
-      <button class="csend rec-s" type="button" data-a="vsend" aria-label="${esc(t('cm_send_title'))}" title="${esc(t('cm_send_title'))}">${ic('arrowup', 19)}</button>
+      <button class="csend rec-s" type="button" data-a="vsend" aria-label="${esc(t('cm_send_title'))}">${ic('arrowup', 19)}</button>
     </div>`;
 }
 
 function cpTopHtml(c: any) {
   if (!c || !cpIsOpen(c)) {
-    return `<span class="tb-ico on" title="${esc(t('chat_locked_sub'))}" aria-hidden="true">${ic('shieldCheck', 18)}</span>`;
+    return `<span class="tb-ico on" aria-label="${esc(t('chat_locked_sub'))}" aria-hidden="true">${ic('shieldCheck', 18)}</span>`;
   }
-  return `<button class="tb-ico${_chSearchOpen ? ' on' : ''}" type="button" data-a="chsearch" title="${esc(t('chat_search_title'))}" aria-label="${esc(t('chat_search_title'))}">${ic('search', 18)}</button>
-    <button class="tb-ico tb-menu modern-gear" type="button" data-a="chmenu" title="${esc(t('chat_options'))}" aria-label="${esc(t('chat_options'))}">${ic('sliders', 19)}</button>`;
+  return `<button class="tb-ico${_chSearchOpen ? ' on' : ''}" type="button" data-a="chsearch" aria-label="${esc(t('chat_search_title'))}">${ic('search', 18)}</button>
+    <button class="tb-ico tb-menu modern-gear" type="button" data-a="chmenu" aria-label="${esc(t('chat_options'))}">${ic('sliders', 19)}</button>`;
 }
 
 function cpSyncTopHeader(c: any) {
@@ -4359,8 +4798,8 @@ function cpSyncTopHeader(c: any) {
           <small id="ch-search-cnt" class="tss-cnt"></small>
           <button class="tss-clr" id="ch-search-clr" type="button" data-a="chSearchClr" aria-label="${esc(t('clear_search'))}" style="display:${_chSearchQ ? 'inline-flex' : 'none'}">${ic('x', 13)}</button>
           <div class="tss-nav">
-            <button type="button" data-a="chSearchNav" data-d="-1" aria-label="${esc(t('prev_lbl'))}">${ic('chev', 14)}</button>
-            <button type="button" data-a="chSearchNav" data-d="1" aria-label="${esc(t('next_lbl'))}" style="transform:rotate(180deg)">${ic('chev', 14)}</button>
+            <button type="button" data-a="chSearchNav" data-d="-1" aria-label="${esc(t('prev_lbl'))}">${ic('chevPrev', 14)}</button>
+            <button type="button" data-a="chSearchNav" data-d="1" aria-label="${esc(t('next_lbl'))}">${ic('chevNext', 14)}</button>
           </div>`;
         topEl.appendChild(ts);
       } else {
@@ -4426,7 +4865,7 @@ function cpLockScreenHtml(c: any) {
       <div class="otp-row" id="otp-row">${boxes}</div>
       <div class="otp-meter" id="otp-meter" aria-hidden="true">${pips}</div>
       <div class="lk-ctrls">
-        <button class="otp-reveal-pill${_otpReveal ? ' on' : ''}" type="button" data-a="otpEye" title="${esc(visTxt)}" aria-label="${esc(t('otp_toggle_aria'))}" aria-pressed="${_otpReveal ? 'true' : 'false'}">
+        <button class="otp-reveal-pill${_otpReveal ? ' on' : ''}" type="button" data-a="otpEye" aria-label="${esc(t('otp_toggle_aria'))}" aria-pressed="${_otpReveal ? 'true' : 'false'}">
           <span class="orp-ic">${ic(_otpReveal ? 'eyeOff' : 'eye', 15)}</span>
           <span class="orp-lbl">${esc(visTxt)}</span>
           <span class="orp-dot" aria-hidden="true"></span>
@@ -4438,24 +4877,33 @@ function cpLockScreenHtml(c: any) {
   </div>`;
 }
 
-VIEWS['الرسائل'] = () => {
-  if (!isIn()) return gatePanel(tView('الرسائل'), t('gate_msg_sub'));
-  const shown = CHATS.map((c, i) => ({ c, i })).filter(x => !cpHidden(x.c))
-    .sort((a, b) => (Number(cpIsPinned(b.c)) - Number(cpIsPinned(a.c))) || ((b.c.updatedAtMs || 0) - (a.c.updatedAtMs || 0)));
+function lmAiLaunch() {
+  return `<button class="lm-launch" type="button" data-lm-open aria-label="LM AI">
+    ${ic('sparkle', 21)}<span>LM AI</span></button>`;
+}
+
+function renderMsgListInner() {
+  const messageQ = AN(_messageListQ);
+  const shown = CHATS.map((c, i) => ({ c, i })).filter(x => {
+    if (cpIncomingRequest(x.c) || x.c.requestStatus === 'declined' || cpHidden(x.c)) return false;
+    if (!messageQ) return true;
+    const msgsText = Array.isArray(x.c.m) ? x.c.m.map((m: any) => String(m?.[1] || '')).join(' ') : '';
+    return AN(`${x.c.w || ''} ${x.c.lastText || ''} ${msgsText}`).includes(messageQ);
+  }).sort((a, b) => (Number(cpIsPinned(b.c)) - Number(cpIsPinned(a.c))) || ((b.c.updatedAtMs || 0) - (a.c.updatedAtMs || 0)));
   const archN = shown.filter(x => x.c.archived).length;
   const rows = shown.filter(({ c }) => _cpShowArch ? !!c.archived : !c.archived);
 
   if (!shown.length) {
-    return `<div class="empty2 chero">
+    return `<div class="empty2 wm-msg-empty">
       ${heroStage()}
-      <h2>${esc(t('empty_chats_h'))}</h2>
-      <p>${esc(t('empty_chats_p'))}</p>
-      <button class="btn mint" type="button" data-a="tab" data-n="مقدمو الخدمة">${ic('search', 17)} ${esc(t('see_provs_btn'))}</button>
+      <h2>${esc(messageQ ? 'مفيش رسائل مطابقة' : t('empty_chats_h'))}</h2>
+      <p>${esc(messageQ ? 'جرّب كلمة تانية أو امسح البحث.' : t('empty_chats_p'))}</p>
+      ${messageQ ? '' : `<button class="btn mint" type="button" data-a="tab" data-n="مقدمو الخدمة">${ic('search', 17)} ${esc(t('see_provs_btn'))}</button>`}
     </div>`;
   }
 
   const archBanner = (_cpShowArch || archN > 0)
-    ? `<button class="arch-row${_cpShowArch ? ' active' : ''}" type="button" data-a="archview">
+    ? `<button class="arch-row wm-msg-arch${_cpShowArch ? ' active' : ''}" type="button" data-a="archview">
         <span class="arch-ic">${ic(_cpShowArch ? 'back' : 'archive', 18)}</span>
         <span class="arch-txt"><b>${esc(_cpShowArch ? t('chat_arch_back') : t('chat_arch_lbl'))}</b><small>${esc(_cpShowArch ? t('chat_arch_cnt', { n: archN }) : t('chat_arch_sub'))}</small></span>
         ${!_cpShowArch ? `<em class="arch-cnt">${archN}</em>` : ''}
@@ -4472,28 +4920,83 @@ VIEWS['الرسائل'] = () => {
         const draftTxt = !locked ? cpGetDraft(c.cid).trim() : '';
         const rawPreview = draftTxt ? draftTxt : (last ? cpPreview(last) : (c.lastText || t('start_talk_now')));
         const nameHtml = locked ? cpMaskNameHtml(c.w) : esc(c.w);
+        const isAudioPreview = !draftTxt && !!(last && last[5]?.audio);
         const prevHtml = locked
           ? `<span class="lk-prev">${cpSpoilerHtml(t('spoiler_hidden'), 7)} <em>${esc(t('chat_locked_row'))}</em></span>`
-          : (draftTxt ? `<em class="draft-tag">${esc(t('chat_draft_tag'))}</em> ${esc(rawPreview)}` : esc(rawPreview));
+          : (draftTxt ? `<em class="draft-tag">${esc(t('chat_draft_tag'))}</em> ${esc(rawPreview)}` : isAudioPreview ? `<span class="wm-audio-preview">${ic('mic', 14)} ${esc(rawPreview)}</span>` : esc(rawPreview));
         const tm = locked ? '' : (last ? last[2] : (c.lastTime || ''));
 
-        return `<button class="chrow${locked ? ' is-locked' : ''}" type="button" data-a="ch" data-i="${i}">
-          <span class="chrow-av">${avH(46, { name: c.w, photo: c.photo })}${locked ? `<em class="chrow-lk">${ic('shieldCheck', 11)}</em>` : ''}</span>
+        return `<div class="wm-chat-row-wrap">
+        <button class="chrow wm-chat-row${locked ? ' is-locked' : ''}${(!locked && c.u > 0) ? ' is-unread' : ''}" type="button" data-a="ch" data-i="${i}">
+          <span class="chrow-av">${avH(48, { name: c.w, photo: c.photo })}${locked ? `<em class="chrow-lk">${ic('shieldCheck', 11)}</em>` : ''}</span>
           <span class="cht">
-            <b>
-              ${pinned ? `<span class="pin-dot" title="${esc(t('pinned_lbl'))}">${ic('pinMsg', 12)}</span>` : ''}
-              ${nameHtml}
-              ${blocked ? `<span class="tag cancelled" style="font-size:.66rem;padding:1px 6px">${esc(t('chat_blocked_tag'))}</span>` : ''}
-              ${(!locked && wc >= 3) ? `<span class="tag warn" style="font-size:.66rem;padding:1px 6px">${esc(t('warn_tag_cnt', { n: wc }))}</span>` : ''}
-            </b>
-            <small>${prevHtml}</small>
+            <span class="cht-top">
+              <b class="cht-name">
+                ${pinned ? `<span class="pin-dot" aria-label="${esc(t('pinned_lbl'))}">${ic('pinMsg', 12)}</span>` : ''}
+                ${nameHtml}
+                ${blocked ? `<span class="tag cancelled" style="font-size:.64rem;padding:1px 6px">${esc(t('chat_blocked_tag'))}</span>` : ''}
+                ${(!locked && wc >= 3) ? `<span class="tag warn" style="font-size:.64rem;padding:1px 6px">${esc(t('warn_tag_cnt', { n: wc }))}</span>` : ''}
+              </b>
+              <span class="chm-time wm-nums">${esc(tm)}</span>
+            </span>
+            <span class="cht-bot">
+              <small dir="auto">${prevHtml}</small>
+              ${(!locked && c.u > 0) ? `<em class="bdg wm-msg-bdg wm-nums">${c.u}</em>` : ''}
+            </span>
           </span>
-          <span class="chm">${esc(tm)}${(!locked && c.u > 0) ? `<em class="bdg">${c.u}</em>` : ''}</span>
-        </button>`;
+        </button>
+        <button class="wm-chat-row-more" type="button" data-a="chatRowMenu" data-i="${i}" aria-label="${esc(t('chat_row_options'))}" title="${esc(t('chat_row_options'))}">${ic('more', 19)}</button>
+        </div>`;
       }).join('')
-    : `<div class="empty2" style="padding:36px 14px">${bear(64, 'lav')}<h3>${esc(_cpShowArch ? t('arch_empty') : t('arch_all'))}</h3>${!_cpShowArch && archN ? `<button class="btn sm white" type="button" data-a="archview">${esc(t('arch_open', { n: archN }))}</button>` : ''}</div>`;
+    : `<div class="empty2 wm-msg-empty">${bear(64, 'lav')}<h3>${esc(_cpShowArch ? t('arch_empty') : t('arch_all'))}</h3>${!_cpShowArch && archN ? `<button class="btn sm white" type="button" data-a="archview">${esc(t('arch_open', { n: archN }))}</button>` : ''}</div>`;
 
-  return `<div class="list single msg-list">${archBanner}${listHtml}</div>`;
+  return `<div class="wm-msg-stream">${archBanner}${listHtml}</div>`;
+}
+
+VIEWS['الرسائل'] = () => {
+  const inboxHead = `<div class="wm-inbox-head">
+    <button class="wm-back-btn" type="button" data-a="backView" aria-label="${esc(t('back_aria'))}">${ic('back', 20)}</button>
+    <h2>${esc(tView('الرسائل'))}</h2>
+    ${lmAiLaunch()}
+  </div>`;
+  if (!isIn()) return `<div class="wm-inbox-page">${inboxHead}${gatePanel(tView('الرسائل'), t('gate_msg_sub'))}</div>`;
+  const incomingCount = CHATS.filter(cpIncomingRequest).length;
+  const requestEntry = incomingCount ? `<button class="message-request-entry wm-req-strip" type="button" data-a="messageRequests">
+    <span class="wm-req-ic">${ic('messageBubble', 18)}</span>
+    <span class="r2t"><b>${esc(t('message_requests'))}</b></span>
+    <em class="bdg wm-msg-bdg wm-nums">${incomingCount}</em>
+    ${ic('chev', 16)}
+  </button>` : `<button class="wm-req-subtle" type="button" data-a="messageRequests">
+    <span class="wm-req-ic" aria-hidden="true">${ic('messageBubble', 17)}</span>
+    <span class="wm-req-subtle-label">${esc(t('message_requests'))}</span>
+    ${ic('chev', 14)}
+  </button>`;
+
+  return `<div class="wm-inbox-page">
+    ${inboxHead}
+    ${inlineSearchHtml('wm-msg-q', t('search_messages_ph'), _messageListQ)}
+    ${requestEntry}
+    <div id="msg-list-rows">${renderMsgListInner()}</div>
+  </div>`;
+};
+
+function messageRequestActions(c: any) {
+  return `<div class="message-request-actions">
+    <button class="btn sm mint" type="button" data-a="acceptMessageRequest" data-cid="${esc(c.cid)}">${esc(t('message_request_accept'))}</button>
+    <button class="btn sm white" type="button" data-a="ignoreMessageRequest" data-cid="${esc(c.cid)}">${esc(t('message_request_ignore'))}</button>
+  </div>`;
+}
+
+VIEWS['طلبات الرسائل'] = () => {
+  const incoming = CHATS.filter(cpIncomingRequest).sort((a, b) => (b.updatedAtMs || 0) - (a.updatedAtMs || 0));
+  return `<section class="message-requests">
+    <div class="pro-page-head"><button class="btn sq white" type="button" data-a="backView" aria-label="${esc(t('back_aria'))}">${ic('back', 20)}</button><h2>${esc(t('message_requests'))}</h2></div>
+    ${incoming.length ? incoming.map(c => `<article class="message-request-card">
+      <div class="who">${avH(42, { name: c.w })}<div><b>${esc(c.w)}</b><small>${esc(c.lastTime || '')}</small></div></div>
+      ${c.lastText ? `<p>${esc(c.lastText)}</p>` : ''}
+      ${messageRequestActions(c)}
+    </article>`).join('') : `<div class="empty2 wm-msg-empty"><h3>${esc(t('message_requests_empty'))}</h3></div>`}
+  </section>`;
 };
 
 function chatThreadInnerHtml(c) {
@@ -4502,7 +5005,8 @@ function chatThreadInnerHtml(c) {
     ? `<div class="chat-warn-strip"><span>${ic('warn', 15)} ${esc(t('chat_warn_msg'))} (${warnPeopleTxt(wc)})</span><button class="btn sm white" type="button" data-a="prof" data-uid="${esc(c.uid)}" data-n="${esc(c.w)}">${esc(t('view_his_page'))}</button></div>`
     : '';
   const dealStrip = cpChatDealStripHtml(c);
-  if (c.m.length) return strip + dealStrip + c.m.map((m, idx) => bubHtml(m, idx, c)).join('');
+  if (c.m.length) return strip + dealStrip + c.m.map((m, idx) => bubHtml(m, idx, c)).join('') +
+    `<button id="thr-down" class="thr-down" type="button" data-a="thrDown" aria-label="${esc(t('thr_down_aria'))}" style="display:none">${ic('down', 18)}</button>`;
   return strip + dealStrip + `
     <div class="chero">
       ${heroStage()}
@@ -4512,19 +5016,37 @@ function chatThreadInnerHtml(c) {
         ${getQrChips().map(q => `<button class="qchip" type="button" data-a="qr" data-t="${esc(q[2])}">${ic(q[0], 15)} ${esc(q[1])}</button>`).join('')}
       </div>
     </div>
+    <button id="thr-down" class="thr-down" type="button" data-a="thrDown" aria-label="${esc(t('thr_down_aria'))}" style="display:none">${ic('down', 18)}</button>
   `;
+}
+
+function syncThreadDownButton(th: HTMLElement | null = document.querySelector('#thr')) {
+  if (!th) return;
+  const down = th.querySelector('#thr-down') as HTMLElement | null;
+  if (!down) return;
+  const distance = th.scrollHeight - th.scrollTop - th.clientHeight;
+  const visible = distance > 220;
+  down.style.display = visible ? 'flex' : 'none';
+  if (!visible) return;
+  const messages = th.querySelectorAll(':scope > [data-mid]');
+  const latest = messages[messages.length - 1] as HTMLElement | undefined;
+  down.style.alignSelf = latest?.classList.contains('bm') ? 'flex-end' : 'flex-start';
 }
 
 VIEWS['محادثة'] = () => {
   const c = CHATS[chat];
   if (!c) return VIEWS['الرسائل']();
   if (!cpIsOpen(c)) return cpLockScreenHtml(c);
+  if (cpIncomingRequest(c)) return `<section class="message-request-card">
+    <div class="who">${avH(42, { name: c.w })}<b>${esc(c.w)}</b></div>
+    ${c.lastText ? `<p>${esc(c.lastText)}</p>` : ''}
+    ${messageRequestActions(c)}
+  </section>`;
   return `
     ${cpFloatBarsHtml(c)}
     <div class="thr" id="thr">
       ${chatThreadInnerHtml(c)}
     </div>
-    <button id="thr-down" class="thr-down" type="button" data-a="thrDown" aria-label="${esc(t('thr_down_aria'))}" style="display:none">${ic('down', 18)}</button>
     <div class="cwrap" id="cwrap">${cpComposerHtml(c)}</div>
   `;
 };
@@ -4532,17 +5054,17 @@ VIEWS['محادثة'] = () => {
 /* 6. المحفوظات + الإشعارات + حسابي + المزيد + طلب جديد */
 VIEWS['المحفوظات'] = () => {
   const savedList = REQS.filter(r => SAVED_IDS.has(r.id));
-  return savedList.length
+  return subHeadHtml(tView('المحفوظات')) + (savedList.length
     ? `<div class="list">${savedList.map(reqCard).join('')}</div>`
-    : `<div class="empty2">${bear(72, 'sun')}<h3>${esc(t('saved_empty_h'))}</h3><p>${esc(t('saved_empty_p'))}</p></div>`;
+    : `<div class="empty2 wm-empty-plain">${bear(72, 'sun')}<h3>${esc(t('saved_empty_h'))}</h3><p>${esc(t('saved_empty_p'))}</p></div>`);
 };
 
 VIEWS['الإشعارات'] = () => {
-  if (!isIn()) return gatePanel(tView('الإشعارات'), t('gate_notifs_sub'));
-  return NOTIFS.length
+  if (!isIn()) return subHeadHtml(tView('الإشعارات')) + gatePanel(tView('الإشعارات'), t('gate_notifs_sub'));
+  return subHeadHtml(tView('الإشعارات')) + (NOTIFS.length
     ? `<div class="list single">${NOTIFS.map(n => `<button type="button" class="notif-row${n.read ? '' : ' unread'}" data-a="openNotif" data-id="${esc(n.id)}">
         <span class="notif-main">
-          <i class="tile" style="background:${n.bg || 'var(--peach)'}">${ic(n.ico || 'bellring', 19)}</i>
+          <i class="tile" style="background:${n.bg || '#f4d9d1'}">${ic(n.ico || 'bellring', 19)}</i>
           <span class="notif-txt">
             <b>${esc(n.txt)}</b>
             ${n.sub ? `<small>${esc(n.sub)}</small>` : ''}
@@ -4553,173 +5075,636 @@ VIEWS['الإشعارات'] = () => {
           ${ic('chev', 15)}
         </span>
       </button>`).join('')}</div>`
-    : `<div class="empty2">${bear(72, 'mint')}<h3>${esc(t('notif_empty_h'))}</h3><p>${esc(t('notif_empty_p'))}</p></div>`;
+    : `<div class="empty2 wm-empty-plain">${bear(72, 'mint')}<h3>${esc(t('notif_empty_h'))}</h3><p>${esc(t('notif_empty_p'))}</p></div>`);
 };
 
-const tileHtml = (n, c) => `<i class="tile" style="background:${c}">${ic(n, 19)}</i>`;
+const tileHtml = (n: string, c?: string) => `<i class="tile" style="background:${c || '#dcece7'};color:#174b3e">${ic(n, 19)}</i>`;
 const row2Html = (n: string, c: string, lbl: string, val: string, act?: string) =>
   `<${act ? 'button type="button"' : 'div'} class="row2"${act ? ` data-a="${act}"` : ''}>${tileHtml(n, c)}<span class="r2t"><small>${lbl}</small><b>${val}</b></span>${act ? ic('chev', 16) : ''}</${act ? 'button' : 'div'}>`;
 
 VIEWS['حسابي'] = () => {
-  if (!isIn()) return gatePanel(tView('حسابي'), t('gate_acc_sub'));
+  if (!isIn()) return subHeadHtml(tView('حسابي')) + gatePanel(tView('حسابي'), t('gate_acc_sub'));
   const nm = myDisplayName();
   const myCount = REQS.filter(r => r.mine).length;
-  return `<div class="pf">
+  return `${subHeadHtml(tView('حسابي'))}<div class="pf">
     <div class="cover"></div>
     <div class="pfh">
-      <div class="ring">${myAv(88)}<button class="cam" type="button" data-a="photo" aria-label="${esc(t('acc_cam_aria'))}">${ic('camera', 16)}</button></div>
+      <div class="ring">${myAv(88)}</div>
       <h2>${esc(nm)}</h2>
       <small>${ic('pin', 13)} ${esc(tLocText(profile.city || ''))}${profile.gov ? ' · ' + esc(tLocText(profile.gov)) : ''}</small>
     </div>
-    <div class="stats">
+    <div class="stats${MY.on ? ' is-provider' : ' is-customer'}">
       <div><b>${myCount}</b><small>${esc(t('acc_reqs'))}</small></div>
-      <div><b>${MY.on ? (MY.rc > 0 ? MY.r.toFixed(1) : esc(t('new_badge'))) : '—'}</b><small>${esc(t('acc_rate'))}</small></div>
+      ${MY.on ? `<div><b>${MY.rc > 0 ? MY.r.toFixed(1) : esc(t('new_badge'))}</b><small>${esc(t('acc_rate'))}</small></div>` : ''}
       <div><b>${CHATS.length}</b><small>${esc(t('acc_chats'))}</small></div>
-    </div>
-
-    ${secH(t('acc_av_sec'))}
-    <div class="pre">
-      ${PRE.map((p, i) => `<button class="pa${profile.avatar === 'p' + i && !profile.photo ? ' on' : ''}" type="button" data-a="preset" data-i="${i}" aria-label="Avatar ${i + 1}">${avH(48, { preset: 'p' + i })}</button>`).join('')}
-    </div>
-    <div class="meta" style="margin-bottom:4px">
-      <button class="btn sm mint" type="button" data-a="photo">${ic('camera', 15)} ${esc(t('acc_upload'))}</button>
-      ${profile.photo ? `<button class="btn sm white" type="button" data-a="rmphoto">${ic('trash', 14)} ${esc(t('acc_use_google_av'))}</button>` : ''}
     </div>
 
     ${secH(t('acc_info_sec'))}
     <div class="grp">
-      ${row2Html('phone', 'var(--mint)', esc(t('acc_phone')), profile.phone ? cpSpoilerHtml(t('spoiler_tap'), 6, profile.phone, { cls: 'ltr' }) : '<span class="ltr">—</span>')}
-      ${row2Html('pin', 'var(--sun)', esc(t('acc_loc')), esc((tLocText(profile.city || '') || '—') + (profile.gov ? ' · ' + tLocText(profile.gov) : '')))}
-      ${row2Html('seal', 'var(--lav)', esc(t('acc_role')), MY.on ? esc(t('acc_role_on', { n: MY.n })) : esc(t('acc_role_off')))}
+      ${row2Html('phone', '#dcece7', esc(t('acc_phone')), profile.phone ? cpSpoilerHtml(t('spoiler_tap'), 6, profile.phone, { cls: 'ltr' }) : '<span class="ltr">—</span>')}
+      ${row2Html('pin', '#f6e5bd', esc(t('acc_loc')), esc((tLocText(profile.city || '') || '—') + (profile.gov ? ' · ' + tLocText(profile.gov) : '')))}
+      ${row2Html('seal', '#e6dffc', esc(t('acc_role')), MY.on ? esc(t('acc_role_on', { n: MY.n })) : esc(t('acc_role_off')))}
     </div>
 
     ${secH(t('acc_ctrl_sec'))}
     <div class="grp">
-      ${MY.on ? row2Html('lightning', MY.ok !== false ? 'var(--mint)' : 'var(--peach)', esc(t('acc_req_toggle_lbl')), MY.ok !== false ? esc(t('acc_avail_tog')) : esc(t('acc_busy_tog')), 'toggleAvail') : ''}
-      ${row2Html('user', 'var(--sun)', esc(t('acc_pub_lbl')), MY.on ? esc(t('acc_pub_me')) : esc(t('acc_pub_usr')), 'myProf')}
-      ${row2Html('edit', 'var(--sun)', esc(t('acc_name_ph_addr')), esc(t('acc_edit_row')), 'edit')}
-      ${row2Html('seal', 'var(--mint)', esc(t('acc_work_lbl')), MY.on ? esc(t('acc_work_edit')) : esc(t('acc_work_reg')), 'bp')}
-      ${row2Html('out', 'var(--coral)', esc(t('acc_hdr')), esc(t('logout_row')), 'out')}
+      ${MY.on ? row2Html('lightning', MY.ok !== false ? '#dcece7' : '#f4d9d1', esc(t('acc_req_toggle_lbl')), MY.ok !== false ? esc(t('acc_avail_tog')) : esc(t('acc_busy_tog')), 'toggleAvail') : ''}
+      ${row2Html('user', '#d6e8f6', esc(t('acc_pub_lbl')), MY.on ? esc(t('acc_pub_me')) : esc(t('acc_pub_usr')), 'myProf')}
+      ${row2Html('edit', '#f6e5bd', esc(t('acc_name_ph_addr')), esc(t('acc_edit_row')), 'edit')}
+      ${row2Html('seal', '#dcece7', esc(t('acc_work_lbl')), MY.on ? esc(t('acc_work_edit')) : esc(t('acc_work_reg')), 'bp')}
+      ${row2Html('out', '#f4d9d1', esc(t('acc_hdr')), esc(t('logout_row')), 'out')}
     </div>
 
 
   </div>`;
 };
 
-const rqCatsHtml = () => `<div class="cats">${CATS.map((c, i) => `<button type="button" class="cat${RQ.c === i ? ' sel' : ''}" style="--c:${c[2]}" data-a="rcat" data-i="${i}"><span>${ic(c[1], 22)}</span>${esc(tCat(i))}</button>`).join('')}</div>`;
+const ORDER_DRAFT_K = 'wasla_order_draft_v2';
+const TRACK_META_K = 'wasla_track_meta_v1';
+
+function loadTrackMetaMap(): Record<string, { phase?: string; payMethod?: 'cash' | 'vodafone_cash' | 'card'; liveLat?: number; liveLng?: number; liveTs?: number }> {
+  try { return JSON.parse(store.get(TRACK_META_K) || '{}') || {}; } catch { return {}; }
+}
+function saveTrackMeta(rid: string, patch: { phase?: string; payMethod?: 'cash' | 'vodafone_cash' | 'card'; liveLat?: number; liveLng?: number; liveTs?: number }) {
+  if (!rid) return;
+  const map = loadTrackMetaMap();
+  map[rid] = { ...(map[rid] || {}), ...patch };
+  store.set(TRACK_META_K, JSON.stringify(map));
+}
+function getTrackMeta(rid: string) {
+  return loadTrackMetaMap()[rid] || {};
+}
+
+function validateWizStep(step: number): { ok: boolean; errField?: string; msg?: string } {
+  const title = String(RQ.title || '').trim();
+  const desc = String(RQ.desc || '').trim();
+  const customSub = String(RQ.customSub || '').trim();
+  const area = String(RQ.area || '').trim();
+  const rawBud = String(RQ.budget || '').replace(/[^\d.]/g, '').trim();
+
+  if (step === 1) {
+    if (title.length < REQ_TITLE_MIN) {
+      return { ok: false, errField: 'rt', msg: t('wiz_err_title_min', { n: REQ_TITLE_MIN }) };
+    }
+    if (title.length > REQ_TITLE_MAX) {
+      return { ok: false, errField: 'rt', msg: t('wiz_err_title_max', { n: REQ_TITLE_MAX }) };
+    }
+    if (typeof RQ.c !== 'number' || RQ.c < 0) {
+      return { ok: false, errField: 'rcats', msg: t('wiz_err_category') };
+    }
+    if (RQ.sub === '__custom__' && customSub.length < 2) {
+      return { ok: false, errField: 'rcust-sub', msg: t('wiz_err_custom') };
+    }
+    if (RQ.sub === '__custom__' && customSub.length > REQ_SUB_MAX) {
+      return { ok: false, errField: 'rcust-sub', msg: t('wiz_err_custom_max', { n: REQ_SUB_MAX }) };
+    }
+    if (desc.length < REQ_DESC_MIN) {
+      return { ok: false, errField: 'rd', msg: t('wiz_err_details_min', { n: REQ_DESC_MIN }) };
+    }
+    if (desc.length > REQ_DESC_MAX) {
+      return { ok: false, errField: 'rd', msg: t('wiz_err_details_max', { n: REQ_DESC_MAX }) };
+    }
+    return { ok: true };
+  }
+
+  if (step === 2) {
+    if (!String(RQ.need || '').trim()) {
+      return { ok: false, errField: 'rw', msg: t('wiz_err_time') };
+    }
+    if (rawBud) {
+      const n = Number(rawBud);
+      if (!Number.isFinite(n) || n <= 0 || n > 9999999) {
+        return { ok: false, errField: 'rb', msg: t('wiz_err_budget') };
+      }
+    }
+    return { ok: true };
+  }
+
+  if (step === 3) {
+    if (!LOC.rq.c && !RQ.xy) {
+      return { ok: false, errField: 'rq-loc-pick', msg: t('wiz_err_location') };
+    }
+    if (area.length > REQ_AREA_MAX) {
+      return { ok: false, errField: 'ra', msg: t('wiz_err_area_max', { n: REQ_AREA_MAX }) };
+    }
+    return { ok: true };
+  }
+
+  return { ok: true };
+}
+
+function firstIncompleteWizStep(): number {
+  for (let s = 1; s <= 3; s++) {
+    if (!validateWizStep(s).ok) return s;
+  }
+  return 4;
+}
+
+function focusWizError(errField?: string) {
+  if (!errField) return;
+  setTimeout(() => {
+    const el = $('#' + errField) as HTMLElement | null;
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (typeof (el as any).focus === 'function' && /INPUT|TEXTAREA|SELECT/.test(el.tagName)) {
+      try { (el as any).focus({ preventScroll: true }); } catch {}
+    }
+  }, 40);
+}
+
+function clearWizErrInline(fieldId?: string) {
+  if (!_wizErr && !_wizErrField) return;
+  if (fieldId && _wizErrField && _wizErrField !== fieldId) return;
+  _wizErr = '';
+  _wizErrField = '';
+  const errEl = $('#wiz-err');
+  if (errEl) { errEl.textContent = ''; errEl.style.display = 'none'; }
+  $$('.wm-wiz-open .is-invalid').forEach(el => el.classList.remove('is-invalid'));
+}
+
+function showWizErrInline(fieldId: string | undefined, msg: string) {
+  _wizErr = msg;
+  _wizErrField = fieldId || '';
+  const errEl = $('#wiz-err');
+  if (errEl) {
+    errEl.textContent = msg;
+    errEl.style.display = 'flex';
+  }
+  $$('.wm-wiz-open .is-invalid').forEach(el => el.classList.remove('is-invalid'));
+  if (fieldId) {
+    const el = $('#' + fieldId);
+    if (el) el.classList.add('is-invalid');
+  }
+  focusWizError(fieldId);
+}
+
+function handleWizBack() {
+  captureWizFields();
+  if (_wizStep > 1) {
+    _wizStep -= 1;
+    _wizErr = '';
+    _wizErrField = '';
+    saveOrderDraft();
+    render(true);
+    window.scrollTo(0, 0);
+    return;
+  }
+  goBackView();
+}
+
+function saveOrderDraft() {
+  try {
+    store.set(ORDER_DRAFT_K, JSON.stringify({
+      c: RQ.c,
+      sub: RQ.sub,
+      customSub: RQ.customSub || '',
+      title: String(RQ.title || '').slice(0, REQ_TITLE_MAX),
+      desc: String(RQ.desc || '').slice(0, REQ_DESC_MAX),
+      area: String(RQ.area || '').slice(0, REQ_AREA_MAX),
+      budget: RQ.budget || '',
+      need: RQ.need || 'في أقرب وقت',
+      locG: LOC.rq.g || '',
+      locC: LOC.rq.c || '',
+      xy: Array.isArray(RQ.xy) && RQ.xy.length === 2 ? RQ.xy : null,
+      wizStep: _wizStep,
+      wizNegotiable: _wizNegotiable,
+    }));
+  } catch {}
+}
+function loadOrderDraft() {
+  try {
+    const raw = JSON.parse(store.get(ORDER_DRAFT_K) || 'null');
+    if (!raw || typeof raw !== 'object') return;
+    if (typeof raw.c === 'number') RQ.c = raw.c;
+    if (typeof raw.sub === 'string') RQ.sub = raw.sub;
+    if (typeof raw.customSub === 'string') RQ.customSub = raw.customSub.slice(0, REQ_SUB_MAX);
+    if (typeof raw.title === 'string') RQ.title = raw.title.slice(0, REQ_TITLE_MAX);
+    if (typeof raw.desc === 'string') RQ.desc = raw.desc.slice(0, REQ_DESC_MAX);
+    if (typeof raw.area === 'string') RQ.area = raw.area.slice(0, REQ_AREA_MAX);
+    if (typeof raw.budget === 'string') RQ.budget = raw.budget;
+    if (typeof raw.need === 'string') RQ.need = raw.need;
+    if (typeof raw.locC === 'string' && raw.locC) {
+      LOC.rq = { g: typeof raw.locG === 'string' ? raw.locG : '', c: raw.locC };
+    }
+    if (Array.isArray(raw.xy) && raw.xy.length === 2 && Number.isFinite(raw.xy[0]) && Number.isFinite(raw.xy[1])) {
+      RQ.xy = [Number(raw.xy[0]), Number(raw.xy[1])];
+    }
+    if (typeof raw.wizNegotiable === 'boolean') _wizNegotiable = raw.wizNegotiable;
+    if (typeof raw.wizStep === 'number' && raw.wizStep >= 1 && raw.wizStep <= 4) {
+      _wizStep = raw.wizStep;
+    }
+  } catch {}
+}
+function clearOrderDraft() {
+  try { store.del(ORDER_DRAFT_K); } catch {}
+}
+
+function captureWizFields() {
+  const rt = $('#rt') as HTMLInputElement | null;
+  const rd = $('#rd') as HTMLTextAreaElement | null;
+  const ra = $('#ra') as HTMLInputElement | null;
+  const rb = $('#rb') as HTMLInputElement | null;
+  const rw = $('#rw') as HTMLSelectElement | null;
+  const rc = $('#rcust-sub') as HTMLInputElement | null;
+  if (rt) RQ.title = rt.value.slice(0, REQ_TITLE_MAX);
+  if (rd) RQ.desc = rd.value.slice(0, REQ_DESC_MAX);
+  if (ra) RQ.area = ra.value.slice(0, REQ_AREA_MAX);
+  if (rb) RQ.budget = rb.value;
+  if (rw) RQ.need = rw.value;
+  if (rc) RQ.customSub = rc.value.slice(0, REQ_SUB_MAX);
+  saveOrderDraft();
+}
+
+const rqCatsHtml = () => `<div class="wz-cats">${CATS.map((c, i) => `<button type="button" class="wz-cat${RQ.c === i ? ' sel' : ''}" data-a="rcat" data-i="${i}"><span>${ic(c[1], 19)}</span><b>${esc(tCat(i))}</b></button>`).join('')}</div>`;
 const rqSubsHtml = () => {
-  if (RQ.c < 0) return `<small>${esc(t('pick_cat_first'))}</small>`;
+  if (RQ.c < 0) return '';
   const baseSubs = SUBS[RQ.c] || [];
   const isCustom = RQ.sub === '__custom__';
-  return `<div class="fq">${[...baseSubs.map(s => chipBtn(RQ.sub === s, 'rsub', esc(s), esc(tSub(RQ.c, s)))), chipBtn(isCustom, 'rsub', '__custom__', t('custom_sub_chip'))].join('')}</div>` +
-    (isCustom ? `<div class="cust-sub-box"><small>${esc(t('custom_sub_lbl'))}</small><input id="rcust-sub" value="${esc(RQ.customSub || '')}" placeholder="${esc(t('custom_sub_ph'))}"></div>` : '');
+  return `<div class="wz-subs">${[...baseSubs.map(s => `<button type="button" class="wz-pill${RQ.sub === s ? ' on' : ''}" data-a="rsub" data-i="${esc(s)}">${esc(tSub(RQ.c, s))}</button>`), `<button type="button" class="wz-pill${isCustom ? ' on' : ''}" data-a="rsub" data-i="__custom__">${esc(t('wiz_other_service'))}</button>`].join('')}</div>` +
+    (isCustom ? `<div class="wz-sub-custom"><div class="wz-lbl-row"><label for="rcust-sub">${esc(t('wiz_custom_name'))}</label><small class="wz-cnt wm-nums" id="rcust-cnt">${(RQ.customSub || '').length}/${REQ_SUB_MAX}</small></div><input id="rcust-sub" maxlength="${REQ_SUB_MAX}" class="wz-input${_wizErrField === 'rcust-sub' ? ' is-invalid' : ''}" value="${esc(RQ.customSub || '')}" placeholder="${esc(t('wiz_custom_ph'))}"></div>` : '');
 };
-const rqImgsHtml = () => RQ.imgs.map((d: any, i: number) => {
-  const su = safeImgUrl(d);
-  return su ? `<div class="th"><img src="${esc(su)}" alt=""><button type="button" data-a="rimgx" data-i="${i}" aria-label="${esc(t('del_btn'))}">${ic('x', 13)}</button></div>` : '';
-}).join('') +
-  (RQ.imgs.length < 3 ? `<button type="button" class="th add" data-a="rimg">${ic('camera', 22)}<small>${esc(t('add_photo_tile'))}</small></button>` : '');
+const rqImgsHtml = () => {
+  const imgs = Array.isArray(RQ.imgs) ? RQ.imgs.slice(0, MAX_REQ_IMGS) : [];
+  return imgs.map((d: any, i: number) => {
+    const su = safeImgUrl(d);
+    return su ? `<div class="wz-thumb"><img src="${esc(su)}" alt=""><button type="button" data-a="rimgx" data-i="${i}" aria-label="${esc(t('del_btn'))}">${ic('x', 13)}</button></div>` : '';
+  }).join('') +
+  (imgs.length < MAX_REQ_IMGS
+    ? `<button type="button" class="wz-thumb-add" data-a="rimg" aria-label="${esc(t('add_photo_tile'))}">${ic('gallery', 20)}<span>${esc(t('add_photo_tile'))}</span></button>`
+    : '');
+};
 
+/* 4-ج. معالج إنشاء الطلب الجديد — تصميم مفتوح بدون حاويات + تحقق تسلسلي صارم */
 VIEWS['طلب جديد'] = () => {
-  if (!isIn()) return gatePanel(t('gate_post_title'), t('gate_post_sub'));
+  if (!isIn()) return subHeadHtml('طلب جديد') + gatePanel(t('gate_post_title'), t('gate_post_sub'));
   if (!LOC.rq.c && profile.city) LOC.rq = { g: profile.gov || '', c: profile.city };
-  return `<div class="form">
-    <div class="assist-box">
-      <div>${ic('sparkle', 20)}<b>${esc(t('assist_title'))}</b></div>
-      <small>${esc(t('assist_sub'))}</small>
-      <button class="btn sm white" type="button" data-a="smartAssist">${esc(t('assist_btn'))}</button>
+  if (RQ.area === undefined) RQ.area = profile.area || '';
+  if (!Array.isArray(RQ.imgs)) RQ.imgs = [];
+  if (RQ.imgs.length > MAX_REQ_IMGS) RQ.imgs = RQ.imgs.slice(0, MAX_REQ_IMGS);
+  const maxAllowed = firstIncompleteWizStep();
+  if (_wizStep > maxAllowed) _wizStep = maxAllowed;
+
+  const catIdx = RQ.c >= 0 ? RQ.c : -1;
+  const finalSubDisp = RQ.sub === '__custom__' ? (RQ.customSub || '') : (RQ.sub && catIdx >= 0 ? tSub(catIdx, RQ.sub) : '');
+  const titleLen = String(RQ.title || '').length;
+  const descLen = String(RQ.desc || '').length;
+  const areaLen = String(RQ.area || '').length;
+  const hasBud = String(RQ.budget || '').replace(/[^\d]/g, '').length > 0;
+
+  const stepMeta: Array<[number, string]> = [
+    [1, t('wiz_step_service')],
+    [2, t('wiz_step_schedule')],
+    [3, t('wiz_step_location')],
+    [4, t('wiz_step_review')],
+  ];
+  const stepHead = [t('wiz_head_service'), t('wiz_head_schedule'), t('wiz_head_location'), t('wiz_head_review')];
+
+  const errHtml = `<div class="wz-err" id="wiz-err" role="alert"${_wizErr ? '' : ' style="display:none"'}>${esc(_wizErr)}</div>`;
+
+  const headerHtml = `<div class="wz-top">
+    <button class="wm-back-btn" type="button" data-a="wizBack" aria-label="${esc(t('back_aria'))}">${ic('back', 20)}</button>
+    <div class="wz-top-tx">
+      <h2>${esc(stepHead[_wizStep - 1])}</h2>
+      <small class="wm-nums">${esc(t('wiz_progress', { step: _wizStep, total: 4, label: stepMeta[_wizStep - 1][1] }))}</small>
     </div>
-    <div class="field">
-      <label for="rt">${esc(t('post_title_lbl'))}</label>
-      <input id="rt" placeholder="${esc(t('post_title_ph'))}">
+  </div>
+  <div class="wz-progress" role="tablist" aria-label="${esc(t('wiz_steps_aria'))}">
+    ${stepMeta.map(([num, lbl]) => {
+      const done = _wizStep > num;
+      const active = _wizStep === num;
+      const locked = num > _wizStep;
+      return `<button type="button" class="wz-seg${active ? ' is-active' : ''}${done ? ' is-done' : ''}" data-a="wizStep" data-s="${num}"${locked ? ' disabled aria-disabled="true"' : ''} aria-current="${active ? 'step' : 'false'}">
+        <i class="wz-seg-bar" aria-hidden="true"></i>
+        <span>${done ? ic('check', 12) : ''}${esc(lbl)}</span>
+      </button>`;
+    }).join('')}
+  </div>`;
+
+  const step1Html = `<div class="wz-section">
+    <div class="wz-field">
+      <div class="wz-lbl-row">
+        <label for="rt">${esc(t('wiz_title_label'))} <em class="wz-req">*</em></label>
+        <small class="wz-cnt wm-nums" id="rt-cnt">${titleLen}/${REQ_TITLE_MAX}</small>
+      </div>
+      <input id="rt" class="wz-input${_wizErrField === 'rt' ? ' is-invalid' : ''}" maxlength="${REQ_TITLE_MAX}" value="${esc(RQ.title || '')}" placeholder="${esc(t('wiz_title_ph'))}">
     </div>
-    <div class="field">
-      <label>${esc(t('post_cat_lbl'))}</label>
-      <div id="rcats">${rqCatsHtml()}</div>
-      <div id="rsubs" style="margin-top:6px">${rqSubsHtml()}</div>
+
+    <div class="wz-field">
+      <div class="wz-lbl-row">
+        <label>${esc(t('wiz_category'))} <em class="wz-req">*</em></label>
+        <button class="wz-assist-link" type="button" data-a="smartAssist">${ic('sparkle', 14)} ${esc(t('wiz_suggest'))}</button>
+      </div>
+      <div id="rcats" class="${_wizErrField === 'rcats' ? 'is-invalid' : ''}">${rqCatsHtml()}</div>
+      <div id="rsubs">${rqSubsHtml()}</div>
     </div>
-    <div class="field">
-      <label for="rd">${esc(t('post_det_lbl'))}</label>
-      <textarea id="rd" placeholder="${esc(t('post_det_ph'))}"></textarea>
+
+    <div class="wz-field">
+      <div class="wz-lbl-row">
+        <label for="rd">${esc(t('wiz_details'))} <em class="wz-req">*</em></label>
+        <small class="wz-cnt wm-nums" id="rd-cnt">${descLen}/${REQ_DESC_MAX}</small>
+      </div>
+      <textarea id="rd" class="wz-input wz-ta${_wizErrField === 'rd' ? ' is-invalid' : ''}" rows="3" maxlength="${REQ_DESC_MAX}" placeholder="${esc(t('wiz_details_ph'))}">${esc(RQ.desc || '')}</textarea>
     </div>
-    <div class="field">
-      <label>${esc(t('post_imgs_lbl'))}</label>
-      <div class="imgs" id="rimgs">${rqImgsHtml()}</div>
+
+    <div class="wz-field is-last">
+      <div class="wz-lbl-row">
+        <label>${esc(t('wiz_photos'))}</label>
+        ${RQ.imgs.length ? `<small class="wz-cnt wm-nums" id="rimg-cnt">${RQ.imgs.length}/${MAX_REQ_IMGS}</small>` : ''}
+      </div>
+      <div class="wz-imgs" id="rimgs">${rqImgsHtml()}</div>
     </div>
-    <div class="field">
-      <label>${esc(t('post_loc_lbl'))}</label>
-      ${locBtn('rq')}
-      <button type="button" class="btn sm white" id="rloc" data-a="rloc" style="align-self:flex-start">${ic('nav', 14)} ${esc(RQ.xy ? t('gps_ok') : t('gps_use'))}</button>
+  </div>
+  ${errHtml}
+  <div class="wz-nav is-single">
+    <button class="wz-next" type="button" data-a="wizStep" data-s="2">
+      <span>${esc(t('next_lbl'))}</span>${ic('arrowNext', 18)}
+    </button>
+  </div>`;
+
+  const step2Html = `<div class="wz-section">
+    <div class="wz-field">
+      <div class="wz-lbl-row">
+        <label for="rw">${esc(t('wiz_when_label'))} <em class="wz-req">*</em></label>
+      </div>
+      <div class="wz-when-grid">
+        ${['مستعجل النهاردة', 'في أقرب وقت', 'خلال يومين تلاتة', 'وقتي مرن'].map(opt =>
+          `<button type="button" class="wz-when-opt${(RQ.need || 'في أقرب وقت') === opt ? ' on' : ''}" data-a="wizWhen" data-v="${esc(opt)}">${esc(tNeed(opt))}</button>`
+        ).join('')}
+      </div>
+      <select id="rw" class="wz-hidden-select" aria-hidden="true" tabindex="-1">
+        ${['مستعجل النهاردة', 'في أقرب وقت', 'خلال يومين تلاتة', 'وقتي مرن'].map(opt => `<option value="${esc(opt)}"${(RQ.need || 'في أقرب وقت') === opt ? ' selected' : ''}>${esc(tNeed(opt))}</option>`).join('')}
+      </select>
     </div>
-    <div class="field">
-      <label for="ra">${esc(t('post_area_lbl'))}</label>
-      <input id="ra" value="${esc(profile.area || '')}" placeholder="${esc(t('street_ph'))}">
+
+    <div class="wz-field is-last">
+      <div class="wz-lbl-row">
+        <label for="rb">${esc(t('wiz_budget_label'))} <small class="wz-opt">(${esc(t('wiz_optional'))})</small></label>
+      </div>
+      <div class="wz-bud-row">
+        <input id="rb" class="wz-input wm-nums${_wizErrField === 'rb' ? ' is-invalid' : ''}" type="number" inputmode="numeric" min="1" max="9999999" value="${esc(RQ.budget || '')}" placeholder="300">
+        <span class="wz-bud-unit">${esc(t('egp'))}</span>
+      </div>
+      <div class="wz-opt-pills">
+        <button type="button" class="wz-pill${!hasBud ? ' on' : ''}" data-a="wizOpenBud">${!hasBud ? ic('check', 13) : ''} ${esc(t('wiz_budget_open'))}</button>
+        <button type="button" class="wz-pill${_wizNegotiable ? ' on' : ''}" data-a="wizNeg">${_wizNegotiable ? ic('check', 13) : ''} ${esc(t('wiz_negotiable'))}</button>
+      </div>
     </div>
-    <div class="names" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">
-      <div class="field">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
-          <label for="rb">${esc(t('post_bud_lbl'))}</label>
-          <button class="btn sm white" type="button" data-a="openEstimator" style="padding:3px 9px;font-size:.74rem">${ic('calc', 13)} ${esc(t('calc_btn'))}</button>
+  </div>
+  ${errHtml}
+  <div class="wz-nav">
+    <button class="wz-prev" type="button" data-a="wizBack">${ic('chevPrev', 17)}<span>${esc(t('prev_lbl'))}</span></button>
+    <button class="wz-next" type="button" data-a="wizStep" data-s="3"><span>${esc(t('next_lbl'))}</span>${ic('arrowNext', 18)}</button>
+  </div>`;
+
+  const step3Html = `<div class="wz-section">
+    <div class="wz-field">
+      <div class="wz-lbl-row">
+        <label>${esc(t('wiz_location_label'))} <em class="wz-req">*</em></label>
+      </div>
+      <div id="rq-loc-pick" class="wz-loc-wrap${_wizErrField === 'rq-loc-pick' ? ' is-invalid' : ''}">
+        ${locBtn('rq')}
+      </div>
+      <button type="button" class="wz-gps-btn${RQ.xy ? ' on' : ''}" id="rloc" data-a="rloc">
+        ${ic('nav', 15)}
+        <span>${esc(RQ.xy ? t('wiz_gps_done') : t('wiz_gps_set'))}</span>
+        ${RQ.xy ? ic('check', 14) : ''}
+      </button>
+    </div>
+
+    <div class="wz-field is-last">
+      <div class="wz-lbl-row">
+        <label for="ra">${esc(t('wiz_area_label'))} <small class="wz-opt">(${esc(t('wiz_optional'))})</small></label>
+        <small class="wz-cnt wm-nums" id="ra-cnt">${areaLen}/${REQ_AREA_MAX}</small>
+      </div>
+      <input id="ra" class="wz-input${_wizErrField === 'ra' ? ' is-invalid' : ''}" maxlength="${REQ_AREA_MAX}" value="${esc(RQ.area || '')}" placeholder="${esc(t('wiz_area_ph'))}">
+    </div>
+  </div>
+  ${errHtml}
+  <div class="wz-nav">
+    <button class="wz-prev" type="button" data-a="wizBack">${ic('chevPrev', 17)}<span>${esc(t('prev_lbl'))}</span></button>
+    <button class="wz-next" type="button" data-a="wizStep" data-s="4"><span>${esc(t('wiz_step_review'))}</span>${ic('arrowNext', 18)}</button>
+  </div>`;
+
+  const revImgs = RQ.imgs.slice(0, MAX_REQ_IMGS).map((d: any) => safeImgUrl(d)).filter(Boolean);
+  const step4Html = `<div class="wz-review">
+    <div class="wz-rev-row">
+      <div class="wz-rev-body">
+        <small>${esc(t('wiz_review_request'))} · ${esc(t('wiz_category'))}</small>
+        <b>${esc(RQ.title)}</b>
+        <div class="wz-rev-tags">
+          ${catIdx >= 0 ? `<span>${cic(catIdx)} ${esc(tCat(catIdx))}</span>` : ''}
+          ${finalSubDisp ? `<span>${esc(finalSubDisp)}</span>` : ''}
         </div>
-        <input id="rb" type="number" inputmode="numeric" placeholder="${esc(t('post_bud_ph'))}">
+        <p>${esc(RQ.desc)}</p>
+        ${revImgs.length ? `<div class="wz-rev-imgs">${revImgs.map(u => `<img src="${esc(u)}" alt="">`).join('')}</div>` : ''}
       </div>
-      <div class="field">
-        <label for="rw">${esc(t('post_when_lbl'))}</label>
-        <select id="rw">
-          <option value="مستعجل النهاردة">${esc(t('need_urgent'))}</option>
-          <option value="في أقرب وقت" selected>${esc(t('need_asap'))}</option>
-          <option value="خلال يومين تلاتة">${esc(t('need_days'))}</option>
-          <option value="وقتي مرن">${esc(t('need_flex'))}</option>
-        </select>
-      </div>
+      <button type="button" class="wz-rev-edit" data-a="wizStep" data-s="1">${esc(t('edit_btn'))}</button>
     </div>
-    <button class="btn coral" type="button" data-a="post">${ic('plus', 17)} ${esc(t('post_submit'))}</button>
+
+    <div class="wz-rev-row">
+      <div class="wz-rev-body">
+        <small>${esc(t('wiz_review_schedule'))}</small>
+        <b class="wm-nums">${hasBud ? `${esc(String(RQ.budget).replace(/[^\d]/g, ''))} ${esc(t('egp'))}${_wizNegotiable ? ` · ${esc(t('wiz_negotiable'))}` : ''}` : esc(t('wiz_budget_open'))}</b>
+        <span>${ic('clock', 13)} ${esc(tNeed(RQ.need || 'في أقرب وقت'))}</span>
+      </div>
+      <button type="button" class="wz-rev-edit" data-a="wizStep" data-s="2">${esc(t('edit_btn'))}</button>
+    </div>
+
+    <div class="wz-rev-row is-last">
+      <div class="wz-rev-body">
+        <small>${esc(t('wiz_review_location'))}</small>
+        <b>${esc(LOC.rq.c || profile.city || t('wiz_gps_done'))}${LOC.rq.g ? ` · ${esc(LOC.rq.g)}` : ''}</b>
+        ${RQ.area ? `<span>${ic('pin', 13)} ${esc(RQ.area)}</span>` : ''}
+      </div>
+      <button type="button" class="wz-rev-edit" data-a="wizStep" data-s="3">${esc(t('edit_btn'))}</button>
+    </div>
+  </div>
+  ${errHtml}
+  <div class="wz-nav">
+    <button class="wz-prev" type="button" data-a="wizBack">${ic('chevPrev', 17)}<span>${esc(t('prev_lbl'))}</span></button>
+    <button class="wz-next is-submit" type="button" data-a="post">${ic('check', 18)}<span>${esc(t('post_submit'))}</span></button>
+  </div>`;
+
+  const mainStep = _wizStep === 2 ? step2Html : _wizStep === 3 ? step3Html : _wizStep === 4 ? step4Html : step1Html;
+  return `<div class="request-wizard wm-wiz-open">${headerHtml}${mainStep}</div>`;
+};
+
+/* 4-د. تتبع الطلب المباشر والمحادثة السريعة ورابط المشاركة العائلي */
+VIEWS['تتبع الطلب'] = () => {
+  const rid = _trackReqId;
+  const r = REQS.find(x => x.id === rid);
+  if (!r) {
+    return `<div class="empty2">
+      ${bear(68, 'sky')}
+      <h3>${liveReqsReady ? 'لم يتم العثور على هذا الطلب' : 'جاري تحميل بيانات الطلب...'}</h3>
+      <p>تأكد من رابط المتابعة أو ارجع لقائمة طلباتك.</p>
+      <button class="btn white" type="button" data-a="tab" data-n="الرئيسية">العودة للرئيسية</button>
+    </div>`;
+  }
+  const meta = getTrackMeta(r.id);
+  const payMethod = meta.payMethod || _trackPayMethod;
+  const orderState = fromFirestoreStatus(r.rawStatus, (r.offers || []).length, meta.phase);
+  const linkedProvUid = r.acceptedProviderId || r.completedProviderId || '';
+  const linkedProv = linkedProvUid ? (PROV.find(p => p.uid === linkedProvUid) || null) : null;
+  const isOwner = !!(user && r.ownerId === user.uid);
+  const isLinkedPro = !!(user && isProviderLinkedToReq(r, user.uid));
+  const acceptedOffer = (r.offers || []).find((o: any) => o.s === 1 || (linkedProvUid && o.providerId === linkedProvUid));
+  const agreedPrice = acceptedOffer && Number(acceptedOffer.pr) > 0 ? `${acceptedOffer.pr} ج.م` : 'لم يُتفق على سعر بعد';
+  const reqCoords: [number, number] = (Number.isFinite(r.lat) && Number.isFinite(r.lng)) ? [r.lat, r.lng] : (xyOf(r.gov, r.city) || getHomeMapCenter());
+  const proCoords: [number, number] | null = (Number.isFinite(meta.liveLat) && Number.isFinite(meta.liveLng))
+    ? [meta.liveLat!, meta.liveLng!]
+    : linkedProv && Number.isFinite(linkedProv.lat) && Number.isFinite(linkedProv.lng)
+    ? [linkedProv.lat, linkedProv.lng]
+    : linkedProv ? (xyOf(linkedProv.gov, linkedProv.loc) || null) : null;
+  const remainKm = proCoords ? haversineKm(reqCoords, proCoords) : null;
+  const etaMins = remainKm !== null ? estimateEtaMinutes(remainKm) : null;
+  const rankedOffers = sortOffersByPrice<any>(r.offers || []).map((o: any) => {
+    const pLive = o.providerId ? PROV.find(p => p.uid === o.providerId) : null;
+    return { ...o, _prov: pLive };
+  });
+
+  return `<div class="prov-page">
+    ${subHeadHtml('تتبع الطلب')}
+    <div class="wm-panel silver-gleam" style="margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <div>
+          <span class="tag sky wm-nums">${formatOrderCode(r.id)}</span>
+          <h2 style="margin:6px 0 2px;font-size:clamp(1.15rem,2.4vw,1.45rem)">${esc(r.t)}</h2>
+          <small style="color:var(--wm-muted)">${cic(r.c)} ${esc(tCat(r.c))} · ${esc(tLocText(r.loc))}</small>
+        </div>
+        <div class="meta">
+          ${isLinkedPro ? `<button class="btn sm ${_trackGpsWatchId !== null ? 'mint' : 'white'}" type="button" data-a="trackGpsToggle" data-i="${esc(r.id)}">${ic('nav', 14)} ${_trackGpsWatchId !== null ? 'إيقاف مشاركة موقعي' : 'مشاركة موقعي الحي'}</button>` : ''}
+          <button class="btn sm white" type="button" data-a="shareTrack" data-i="${esc(r.id)}">${ic('share', 14)} مشاركة مع العائلة</button>
+        </div>
+      </div>
+
+      ${renderOrderStepper(orderState)}
+
+      ${(isOwner || isLinkedPro) && r.rawStatus !== 'cancelled' && r.rawStatus !== 'completed' ? `
+        <div class="meta" style="margin-top:6px">
+          <button class="btn sm ${orderState === 'on_the_way' ? 'mint' : 'white'}" type="button" data-a="trackPhase" data-i="${esc(r.id)}" data-p="on_the_way">في الطريق</button>
+          <button class="btn sm ${orderState === 'in_progress' ? 'mint' : 'white'}" type="button" data-a="trackPhase" data-i="${esc(r.id)}" data-p="in_progress">قيد التنفيذ</button>
+          ${isOwner ? `<button class="btn sm coral" type="button" data-a="done" data-i="${esc(r.id)}">${ic('check', 14)} تأكيد الإتمام</button>` : `<button class="btn sm coral" type="button" data-a="provDone" data-i="${esc(r.id)}">${ic('shieldCheck', 14)} تأكيد الإنهاء</button>`}
+        </div>
+      ` : ''}
+    </div>
+
+    <div class="wm-wiz-grid">
+      <div style="display:flex;flex-direction:column;gap:14px;min-width:0">
+        <div class="wm-panel">
+          <div class="wm-panel-head">
+            <h3>${ic('pin', 17)} خريطة التتبع والمسار</h3>
+            ${remainKm !== null && etaMins !== null ? `<span class="tag mint wm-nums">${remainKm.toFixed(1)} كم · ~${etaMins} د</span>` : `<span class="tag">موقع الطلب</span>`}
+          </div>
+          <div class="wm-map-box wm-map-track" id="wm-track-map"></div>
+          ${!proCoords ? `<small style="display:block;margin-top:8px;color:var(--wm-muted)">يظهر مسار الفني مباشرة عند قبول العرض أو تفعيل مشاركة الموقع الحي من حسابه.</small>` : ''}
+        </div>
+
+        ${rankedOffers.length && (r.rawStatus === 'new' || r.rawStatus === 'open') ? `
+          <div class="wm-panel">
+            <div class="wm-panel-head"><h3>${ic('lightning', 17)} العروض الحية المستلمة (${rankedOffers.length})</h3></div>
+            ${rankedOffers.map(o => `
+              <div class="wm-deal-bar">
+                <div style="display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap">
+                  <div style="display:flex;align-items:center;gap:8px">
+                    ${avH(38, { name: o.p, photo: o.photo, preset: o.preset })}
+                    <div>
+                      <b>${esc(o.p)} ${o._prov && o._prov.v ? `<span class="ver-seal">${ic('seal', 13)}</span>` : ''}</b>
+                      <small style="display:block;color:var(--wm-muted)">${esc(tNeed(o.when || 'وقتي مرن'))}</small>
+                    </div>
+                  </div>
+                  <strong class="wm-nums" style="color:var(--wm-primary);font-size:1.05rem">${Number(o.pr) > 0 ? `${esc(String(o.pr))} ج.م` : 'عند الاتفاق'}</strong>
+                </div>
+                ${o.msg ? `<small style="color:var(--wm-text-2)">${esc(o.msg)}</small>` : ''}
+                <div class="meta">
+                  ${o.providerId ? `<button class="btn sm white" type="button" data-a="prof" data-uid="${esc(o.providerId)}">عرض الملف</button>` : ''}
+                  ${o.providerId ? `<button class="btn sm white" type="button" data-a="chat" data-n="${esc(o.p)}" data-uid="${esc(o.providerId)}">محادثة تفاوض</button>` : ''}
+                  ${isOwner && o.s === 0 ? `<button class="btn sm mint" type="button" data-a="acc" data-i="${esc(r.id)}" data-oid="${esc(o.oid)}">قبول العرض والتعاقد</button>` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
+      </div>
+
+      <aside style="display:flex;flex-direction:column;gap:14px">
+        ${linkedProv ? `
+          <div class="wm-panel">
+            <div class="wm-panel-head"><h3>${ic('seal', 17)} الفني المنفّذ</h3></div>
+            <div class="wm-pro-mini" style="border:0;padding:0">
+              ${avH(48, { name: linkedProv.n, photo: linkedProv.photo, preset: linkedProv.preset })}
+              <div class="wm-pro-mini-info">
+                <b>${esc(linkedProv.n)} ${linkedProv.v ? `<span class="ver-seal">${ic('seal', 14)}</span>` : ''}</b>
+                <small class="wm-nums">${esc(linkedProv.spec || tCat(linkedProv.c))}${linkedProv.rc > 0 ? ` · ${linkedProv.r.toFixed(1)}★ (${linkedProv.rc})` : ''}</small>
+              </div>
+            </div>
+            <div class="meta" style="margin-top:10px">
+              <button class="btn sm mint" style="flex:1" type="button" data-a="chat" data-n="${esc(linkedProv.n)}" data-uid="${esc(linkedProv.uid)}">${ic('messageBubble', 15)} محادثة مباشرة</button>
+              <button class="btn sm white" type="button" data-a="prof" data-uid="${esc(linkedProv.uid)}">الملف</button>
+            </div>
+            <div class="wm-quick-replies" style="margin-top:8px">
+              ${QUICK_REPLY_PRESETS.map(qr => `<button type="button" class="wm-qr-btn" data-a="trackQuickReply" data-uid="${esc(linkedProv.uid)}" data-n="${esc(linkedProv.n)}" data-msg="${esc(qr)}">${esc(qr)}</button>`).join('')}
+            </div>
+          </div>
+        ` : r.ownerId && !isOwner ? `
+          <div class="wm-panel">
+            <div class="wm-panel-head"><h3>${ic('user', 17)} صاحب الطلب</h3></div>
+            <b>${esc(r.by)}</b>
+            <div class="meta" style="margin-top:8px">
+              <button class="btn sm mint" style="flex:1" type="button" data-a="chat" data-n="${esc(r.by)}" data-uid="${esc(r.ownerId)}">${ic('messageBubble', 15)} تواصل مع العميل</button>
+            </div>
+          </div>
+        ` : ''}
+
+        <div class="wm-deal-bar">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <b style="font-size:.9rem">ملخص الاتفاق والدفع</b>
+          </div>
+          <small style="color:var(--wm-text-2)">الخدمة: <b>${esc(r.t)}</b></small>
+          <small style="color:var(--wm-text-2)" class="wm-nums">السعر المتفق عليه: <b style="color:var(--wm-primary)">${esc(agreedPrice)}</b></small>
+          <div class="wm-pay-pills">
+            ${([['cash', 'كاش عند التنفيذ'], ['vodafone_cash', 'فودافون كاش'], ['card', 'بطاقة بنكية']] as Array<['cash' | 'vodafone_cash' | 'card', string]>).map(([k, lbl]) =>
+              `<button type="button" class="wm-pay-pill${payMethod === k ? ' on' : ''}" data-a="trackPay" data-i="${esc(r.id)}" data-v="${k}">${lbl}</button>`
+            ).join('')}
+          </div>
+          <small style="color:var(--wm-muted);font-size:.72rem">واجهة اختيار وسيلة الدفع جاهزة للربط مع بوابة دفع إلكترونية رسمية لاحقاً.</small>
+        </div>
+      </aside>
+    </div>
   </div>`;
 };
 
 /* ====== البحث الذكي والمزيد وصفحة اللغات المستقلة والبوابة ====== */
 const NAV = [
-  ['الرئيسية', 'home', 'var(--coral)'],
-  ['طلبات قريبة', 'near', 'var(--mint)'],
-  ['طلباتي', 'list', 'var(--sun)'],
-  ['مقدمو الخدمة', 'star', 'var(--lav)'],
-  ['الرسائل', 'mail', 'var(--mint)'],
-  ['المحفوظات', 'bookmark', 'var(--sun)'],
-  ['الإشعارات', 'bell', 'var(--peach)'],
-  ['اللغة', 'globe', 'var(--sky)'],
-  ['حسابي', 'user', 'var(--sky)']
+  ['الرئيسية', 'home', '#14B8A6'],
+  ['طلبات قريبة', 'near', '#14B8A6'],
+  ['طلباتي', 'list', '#FACC15'],
+  ['مقدمو الخدمة', 'star', '#A78BFA'],
+  ['الرسائل', 'messageBubble', '#14B8A6'],
+  ['المحفوظات', 'bookmark', '#FACC15'],
+  ['الإشعارات', 'bell', '#FB923C'],
+  ['اللغة', 'globe', '#38BDF8'],
+  ['حسابي', 'user', '#38BDF8']
 ];
-const MAIN_TABS = ['الرئيسية', 'طلبات قريبة', 'طلباتي', 'بحث'];
-const FULL_VIEWS = ['طلب جديد', 'محادثة', 'ملف مقدم الخدمة', 'اللغة'];
+const MAIN_TABS = ['الرئيسية', 'الرسائل', 'طلباتي', 'بحث'];
+const FULL_VIEWS = ['طلب جديد', 'محادثة', 'ملف مقدم الخدمة', 'تتبع الطلب', 'اللغة', 'منشورات القسم', 'تفاصيل المنشور', 'طلبات الرسائل'];
 let cur = 'الرئيسية', backView = 'الرئيسية';
 const _navStack: string[] = ['الرئيسية'];
-let _langHubQ = '';
+let _messageListQ = '';
+let _myReqQ = '';
+let postCat = -1;
+let _detailReqId = '';
 
-function renderLangCardsGrid(rawQ = _langHubQ): string {
-  const q = String(rawQ || '').trim().toLowerCase();
+function renderLangCardsGrid(): string {
   const curC = curLang();
-  const filtered = LANGS.filter(l =>
-    !q ||
-    l.nativeName.toLowerCase().includes(q) ||
-    l.regionLabel.toLowerCase().includes(q) ||
-    l.cultureTitle.toLowerCase().includes(q) ||
-    l.cultureSub.toLowerCase().includes(q) ||
-    l.code.toLowerCase().includes(q) ||
-    l.badge.toLowerCase().includes(q)
-  );
-  if (!filtered.length) {
-    return `<div class="empty2" style="grid-column:1/-1">${bear(64, 'sky')}<h3>${esc(t('lang_empty_search'))}</h3></div>`;
-  }
-  return filtered.map(l => {
+  return LANGS.map(l => {
     const active = l.code === curC;
-    const dirLbl = l.dir === 'rtl' ? t('lang_dir_rtl') : t('lang_dir_ltr');
     return `<button class="lang-card${active ? ' on' : ''}" type="button" data-a="pickLang" data-lang="${esc(l.code)}">
       <div class="lang-card-media">
         <img src="${esc(l.photoUrl)}" alt="${esc(l.nativeName)}" loading="lazy" decoding="async" referrerpolicy="no-referrer">
         <div class="lang-card-overlay">
           <div class="lang-card-top-tags">
             <span class="lang-code-badge">${esc(l.badge)}</span>
-            <span class="lang-spk-pill">${ic('users', 12)} ${esc(l.speakersBadge)}</span>
           </div>
           <div class="lang-card-head-tx">
             <div>
@@ -4731,12 +5716,12 @@ function renderLangCardsGrid(rawQ = _langHubQ): string {
         </div>
       </div>
       <div class="lang-card-body">
-        <div class="lang-culture-h">${esc(l.cultureTitle)}</div>
-        <div class="lang-culture-p">${esc(l.cultureSub)}</div>
-        <div class="lang-card-quote" dir="${l.dir}">«${esc(l.sampleGreeting)}»</div>
+        <b class="lang-culture-title" dir="${esc(l.dir)}">${esc(l.cultureTitle)}</b>
+        <p class="lang-culture-sub" dir="${esc(l.dir)}">${esc(l.cultureSub)}</p>
+        <blockquote class="lang-sample-greeting" dir="${esc(l.dir)}">${esc(l.sampleGreeting)}</blockquote>
         <div class="lang-card-meta">
-          <span class="lang-mini-tag">${ic('globe', 12)} ${esc(dirLbl)}</span>
-          <span class="lang-mini-tag">${ic('mic', 12)} ${esc(t('lang_voice_ready'))} (${esc(l.speechLang)})</span>
+          <span>${ic('mic', 13)} ${esc(l.speechLang)}</span>
+          <span>${esc(t(l.dir === 'rtl' ? 'lang_dir_rtl' : 'lang_dir_ltr'))}</span>
         </div>
         <div class="lang-card-cta">
           ${active ? `${ic('check', 15)} <span>${esc(t('lang_active_badge'))}</span>` : `${ic('globe', 15)} <span>${esc(t('lang_select_btn'))}</span>`}
@@ -4749,6 +5734,7 @@ function renderLangCardsGrid(rawQ = _langHubQ): string {
 VIEWS['اللغة'] = () => {
   const curMeta = getLangMeta();
   return `<div class="lang-hub">
+    <div class="lang-page-back"><button class="btn sq white" type="button" data-a="backView" aria-label="${esc(t('back_aria'))}">${ic('back', 20)}</button></div>
     <section class="lang-hero">
       <div class="lang-hero-top">
         <div class="lang-hero-title">
@@ -4763,15 +5749,11 @@ VIEWS['اللغة'] = () => {
         <span class="lang-cap-chip mint">${ic('check', 14)} ${esc(curMeta.nativeName)} · ${esc(curMeta.regionLabel)}</span>
         <span class="lang-cap-chip sun">${ic('globe', 14)} ${esc(t('lang_stat_langs'))}</span>
         <span class="lang-cap-chip lav">${ic('pin', 14)} ${esc(t('lang_stat_govs'))}</span>
-        <span class="lang-cap-chip">${ic('mic', 14)} ${esc(t('lang_voice_ready'))} (${esc(curMeta.speechLang)})</span>
+        <span class="lang-cap-chip">${ic('mic', 14)} ${esc(t('lang_voice_ready'))}</span>
       </div>
     </section>
-    <div class="lang-search-wrap">
-      ${ic('search', 18)}
-      <input id="lang-q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" data-lpignore="true" data-form-type="other" value="${esc(_langHubQ)}" placeholder="${esc(t('lang_search_ph'))}">
-    </div>
     <div class="lang-grid" id="lang-grid-host">
-      ${renderLangCardsGrid(_langHubQ)}
+      ${renderLangCardsGrid()}
     </div>
   </div>`;
 };
@@ -4780,8 +5762,9 @@ function gatePanel(title, sub) {
   if (!authReady && store.get(SESSION_HINT_K) === '1') {
     return `<div class="list single">${reqSkels(2)}</div>`;
   }
+  const gateIcons = { 'الرسائل': 'messageBubble', 'طلباتي': 'list', 'حسابي': 'user', 'طلب جديد': 'plus', 'الإشعارات': 'bell' };
   return `<div class="gp">
-    <span class="gi">${bear(56, 'lav')}</span>
+    <span class="gi gate-icon">${ic(gateIcons[cur] || 'user', 30)}</span>
     <h3>${esc(title)}</h3>
     <p>${esc(sub)}</p>
     <button class="btn coral" type="button" data-a="gate">${esc(user ? t('gate_complete') : t('gate_google'))}</button>
@@ -4801,27 +5784,29 @@ function gate(fn) {
 }
 
 VIEWS['المزيد'] = () => {
-  const unreadChat = CHATS.reduce((s, c) => s + (c.u || 0), 0);
   const curMeta = getLangMeta();
-  const items = NAV.filter(n => !['الرئيسية', 'طلبات قريبة', 'طلباتي'].includes(n[0]));
-  return `<div class="list single">
+  const items = NAV.filter(n => !['الرئيسية', 'طلبات قريبة', 'طلباتي', 'الرسائل'].includes(n[0]));
+  return subHeadHtml(tView('المزيد')) + `<div class="list single w-open-list">
     ${items.map(n => {
       const badge = n[0] === 'الإشعارات' && UNREAD ? `<em class="bdg">${UNREAD}</em>`
-        : n[0] === 'الرسائل' && unreadChat ? `<em class="bdg">${unreadChat}</em>`
-        : n[0] === 'المحفوظات' && SAVED_IDS.size ? `<em class="bdg" style="background:var(--sun)">${SAVED_IDS.size}</em>`
+        : n[0] === 'المحفوظات' && SAVED_IDS.size ? `<em class="bdg">${SAVED_IDS.size}</em>`
         : n[0] === 'اللغة' ? `<span class="lang-cur-pill">${esc(curMeta.nativeName)} · ${esc(curMeta.badge)}</span>` : '';
       return `<button class="row" type="button" data-a="tab" data-n="${n[0]}">
-        <span style="display:flex;gap:12px;align-items:center"><i class="tile" style="background:${n[2]}">${ic(n[1], 19)}</i><span>${esc(tView(n[0]))}</span></span>
+        <span style="display:flex;gap:12px;align-items:center"><i class="tile" style="--more-accent:${n[2]}">${ic(n[1], 19)}</i><span>${esc(tView(n[0]))}</span></span>
         <span style="display:flex;gap:8px;align-items:center">${badge}${ic('chev', 16)}</span>
       </button>`;
     }).join('')}
+    <button class="row" type="button" data-a="installApp">
+      <span style="display:flex;gap:12px;align-items:center"><i class="tile" style="--more-accent:#14B8A6">${ic('download', 19)}</i><span>${esc(t('pwa_h2'))}</span></span>
+      ${ic('chev', 16)}
+    </button>
     <button class="row" type="button" data-a="shareApp">
-      <span style="display:flex;gap:12px;align-items:center"><i class="tile" style="background:var(--sun)">${ic('share', 19)}</i><span>${esc(t('share_app_row'))}</span></span>
+      <span style="display:flex;gap:12px;align-items:center"><i class="tile" style="--more-accent:#14B8A6">${ic('share', 19)}</i><span>${esc(t('share_app_row'))}</span></span>
       ${ic('chev', 16)}
     </button>
     ${(user || isIn())
-      ? `<button class="row" type="button" data-a="out"><span style="display:flex;gap:12px;align-items:center"><i class="tile" style="background:var(--coral)">${ic('out', 19)}</i><span>${esc(t('logout_row'))}</span></span>${ic('chev', 16)}</button>`
-      : `<button class="row" type="button" data-a="gate"><span style="display:flex;gap:12px;align-items:center"><i class="tile" style="background:var(--mint)">${ic('user', 19)}</i><span>${esc(t('login_row'))}</span></span>${ic('chev', 16)}</button>`}
+      ? `<button class="row" type="button" data-a="out"><span style="display:flex;gap:12px;align-items:center"><i class="tile" style="--more-accent:#EF4444">${ic('out', 19)}</i><span>${esc(t('logout_row'))}</span></span>${ic('chev', 16)}</button>`
+      : `<button class="row" type="button" data-a="gate"><span style="display:flex;gap:12px;align-items:center"><i class="tile" style="--more-accent:#38BDF8">${ic('user', 19)}</i><span>${esc(t('login_row'))}</span></span>${ic('chev', 16)}</button>`}
   </div>`;
 };
 
@@ -4873,7 +5858,20 @@ function smart(q) {
 
 let SEM: any = null;
 const sRow = (ico, t, sub, a, att) => `<button type="button" data-a="${a}" ${att}>${ic(ico, 17)}<span>${esc(t)}</span><small>${esc(sub)}</small></button>`;
+function getSmartSearchData(rawQ: string) {
+  const sProvs = PROV.map(p => ({ ...p, distanceKm: dist(p) }));
+  const sReqs = REQS.map(r => ({ ...r, distanceKm: dist(r) }));
+  return runSmartSearch(rawQ, sProvs, sReqs, Math.max(10, _homeRadiusKm));
+}
 function suggestHTML(q) {
+  const sr = getSmartSearchData(q);
+  const rows: string[] = [];
+  if (sr.intent.categoryIndex !== null) {
+    rows.push(sRow(CATS[sr.intent.categoryIndex][1], sr.intent.subName || tCat(sr.intent.categoryIndex), t('s_cat_sub'), 'cat', `data-i="${sr.intent.categoryIndex}"`));
+  }
+  sr.providers.slice(0, 3).forEach(x => rows.push(sRow('user', x.item.n, tLocText(x.item.loc || ''), 'prof', `data-uid="${esc(x.item.uid)}"`)));
+  sr.requests.slice(0, 3).forEach(x => rows.push(sRow('list', x.item.t, t('s_req_sub'), 'reqDet', `data-i="${esc(x.item.id)}"`)));
+  if (rows.length) return rows.join('');
   const R = smart(q);
   return [
     ...R.cats.map(i => sRow(CATS[i][1], tCat(i), t('s_cat_sub'), 'cat', `data-i="${i}"`)),
@@ -4881,19 +5879,69 @@ function suggestHTML(q) {
     ...R.reqs.slice(0, 3).map(r => sRow('list', r.t, t('s_req_sub'), 'reqDet', `data-i="${esc(r.id)}"`))
   ].join('');
 }
-function resHTML() {
-  if (!SQ) return `<div class="empty2">${bear(70, 'sun')}<p>${esc(t('search_empty_tip'))}</p></div>`;
-  const R = smart(SQ);
-  const xr = SEM && SEM.q === SQ ? REQS.filter(r => (SEM.reqs || []).includes(r.id) && !R.reqs.includes(r)) : [];
-  const xp = SEM && SEM.q === SQ ? PROV.map((p, i) => ({ p, i })).filter(o => (SEM.provs || []).includes(o.p.uid) && !R.provs.some(q => q.p === o.p)) : [];
-  if (!R.cats.length && !R.provs.length && !R.reqs.length && !xr.length && !xp.length) {
-    return `<div class="empty2">${bear(72, 'lav')}<h3>${esc(t('search_no_res', { q: SQ }))}</h3><p>${esc(t('search_no_res_sub'))}</p><button class="btn coral" type="button" data-a="nw">${ic('plus', 16)} ${esc(t('new_req_top_btn'))}</button></div>`;
+function renderHeaderAutocomplete(rawQ: string, panelId = 'wm-auto-panel') {
+  const panel = $('#' + panelId) || $('#wm-home-auto-panel') || $('#wm-auto-panel');
+  if (!panel) return;
+  const q = String(rawQ || '').trim();
+  if (!q) { panel.style.display = 'none'; panel.innerHTML = ''; return; }
+  const sr = getSmartSearchData(q);
+  const parts: string[] = [];
+  if (sr.intent.categoryIndex !== null) {
+    const ci = sr.intent.categoryIndex;
+    parts.push(`<div class="wm-auto-grp">خدمات مطابقة</div>
+      <button type="button" class="wm-auto-item" data-a="cat" data-i="${ci}">${ic(CATS[ci][1], 16)}<span>${esc(sr.intent.subName || tCat(ci))}</span><small>${esc(tCat(ci))}</small></button>`);
   }
-  return (R.cats.length ? `<div class="fq">${R.cats.map(i => chipBtn(false, 'cat', i, cic(i) + ' ' + tCat(i))).join('')}</div>` : '') +
-    ((R.provs.length || xp.length) ? secH(t('s_provs_h')) + `<div class="list">${[...R.provs, ...xp].map(o => provCard(o.p, o.i)).join('')}</div>` : '') +
-    ((R.reqs.length || xr.length) ? secH(t('s_reqs_h')) + `<div class="list">${[...R.reqs, ...xr].sort((a, b) => reqStatusRank(a) - reqStatusRank(b)).map(reqCard).join('')}</div>` : '');
+  if (sr.providers.length) {
+    parts.push(`<div class="wm-auto-grp">أقرب مقدمي الخدمة</div>` + sr.providers.slice(0, 3).map(x => {
+      const p = x.item;
+      return `<button type="button" class="wm-auto-item" data-a="prof" data-uid="${esc(p.uid)}">${ic('user', 16)}<span>${esc(p.n)}</span><small class="wm-nums">${esc(p.spec || tCat(p.c))}${p.distanceKm && p.distanceKm < 900 ? ` · ${esc(kmTxt(p.distanceKm))}` : ''}</small></button>`;
+    }).join(''));
+  }
+  if (sr.requests.length) {
+    parts.push(`<div class="wm-auto-grp">طلبات قريبة مشابهة</div>` + sr.requests.slice(0, 3).map(x =>
+      `<button type="button" class="wm-auto-item" data-a="reqDet" data-i="${esc(x.item.id)}">${ic('list', 16)}<span>${esc(x.item.t)}</span><small>${esc(tLocText(x.item.loc || ''))}</small></button>`
+    ).join(''));
+  }
+  if (!sr.providers.length && !sr.requests.length && sr.intent.categoryIndex === null) {
+    parts.push(`<div class="wm-auto-grp">لم نجد نتائج مطابقة</div>
+      <button type="button" class="wm-auto-item" data-a="nwPrefill" data-q="${esc(q)}">${ic('plus', 16)}<span>نزل طلبك بـ «${esc(q)}» وخلي الصنايعية يقدمولك عروض</span></button>`);
+  }
+  panel.innerHTML = parts.join('');
+  panel.style.display = 'block';
 }
-VIEWS['بحث'] = () => `<div class="hero2"><input id="hs" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" data-lpignore="true" data-form-type="other" value="${esc(SQ)}" placeholder="${esc(t('search_page_ph'))}"><button class="btn coral" type="button" data-a="search" aria-label="${esc(t('search_btn'))}">${ic('search', 18)}</button></div><div id="sres">${resHTML()}</div>`;
+function resHTML() {
+  if (!SQ) return `<div class="empty2 wm-empty-plain">${bear(70, 'sun')}<p>${esc(t('search_empty_tip'))}</p></div>`;
+  const sr = getSmartSearchData(SQ);
+  const R = smart(SQ);
+  const smartProvUids = new Set(sr.providers.map(x => x.item.uid));
+  const smartReqIds = new Set(sr.requests.map(x => x.item.id));
+  const mergedProvs = [
+    ...sr.providers.map(x => {
+      const idx = PROV.findIndex(p => p.uid === x.item.uid);
+      return idx >= 0 ? { p: PROV[idx], i: idx } : null;
+    }).filter(Boolean) as Array<{ p: any; i: number }>,
+    ...R.provs.filter(o => !smartProvUids.has(o.p.uid)),
+  ];
+  const mergedReqs = [
+    ...sr.requests.map(x => REQS.find(r => r.id === x.item.id)).filter(Boolean),
+    ...R.reqs.filter(r => !smartReqIds.has(r.id)),
+  ];
+  const xr = SEM && SEM.q === SQ ? REQS.filter(r => (SEM.reqs || []).includes(r.id) && !mergedReqs.includes(r)) : [];
+  const xp = SEM && SEM.q === SQ ? PROV.map((p, i) => ({ p, i })).filter(o => (SEM.provs || []).includes(o.p.uid) && !mergedProvs.some(q => q.p === o.p)) : [];
+  const catHits = Array.from(new Set([...(sr.intent.categoryIndex !== null ? [sr.intent.categoryIndex] : []), ...R.cats]));
+  if (!catHits.length && !mergedProvs.length && !mergedReqs.length && !xr.length && !xp.length) {
+    return `<div class="empty2 wm-empty-plain">${bear(72, 'lav')}<h3>${esc(t('search_no_res', { q: SQ }))}</h3><p>${esc(t('search_no_res_sub'))}</p><button class="btn coral" type="button" data-a="nwPrefill" data-q="${esc(SQ)}">${ic('plus', 16)} نزل طلبك بالوصف ده</button></div>`;
+  }
+  const intentBadges = [
+    sr.intent.city ? `<span class="tag sky">${ic('pin', 12)} ${esc(sr.intent.city)}</span>` : sr.intent.gov ? `<span class="tag sky">${ic('pin', 12)} ${esc(sr.intent.gov)}</span>` : '',
+    sr.intent.urgentOnly ? `<span class="tag coral">متاح الآن / عاجل</span>` : '',
+  ].filter(Boolean).join('');
+  return (intentBadges ? `<div class="fq">${intentBadges}</div>` : '') +
+    (catHits.length ? `<div class="fq">${catHits.map(i => chipBtn(false, 'cat', i, cic(i) + ' ' + tCat(i))).join('')}</div>` : '') +
+    ((mergedProvs.length || xp.length) ? secH(t('s_provs_h')) + `<div class="list">${[...mergedProvs, ...xp].map(o => provCard(o.p, o.i)).join('')}</div>` : '') +
+    ((mergedReqs.length || xr.length) ? secH(t('s_reqs_h')) + `<div class="list">${[...mergedReqs, ...xr].sort((a, b) => reqStatusRank(a) - reqStatusRank(b)).map(reqCard).join('')}</div>` : '');
+}
+VIEWS['بحث'] = () => `${subHeadHtml(tView('بحث'))}<div class="hero2"><input id="hs" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" data-lpignore="true" data-form-type="other" value="${esc(SQ)}" placeholder="${esc(t('search_page_ph'))}"><button class="btn coral" type="button" data-a="search" aria-label="${esc(t('search_btn'))}">${ic('search', 18)}</button></div><div id="sres">${resHTML()}</div>`;
 
 /* ====== الدردشة الحقيقية 100% على Firestore (بدون أي ردود وهمية) ====== */
 let _cUnsub: any = null, _mUnsubs: Record<string, any> = {};
@@ -5062,7 +6110,7 @@ function subscribeMsgs(c) {
             drawNav();
           }
           rebuildSmartNotifs();
-          if (cur === 'الرسائل') softRender();
+          if (cur === 'الرسائل' || cur === 'طلبات الرسائل') softRender();
         }
       }, () => {});
   } catch (e) {}
@@ -5085,6 +6133,7 @@ function watchConvs() {
           const updMs = tMillis(x.updatedAt) || Date.now();
           cachePerson(oid, { name: nm, photo: ph });
           let c = CHATS.find(it => it.cid === d.id);
+          const oldRequestSig = c ? [c.requestStatus, c.requestFrom, c.requestTo, c.requestCount].join('|') : '';
           if (!c) {
             c = {
               w: nm,
@@ -5102,7 +6151,7 @@ function watchConvs() {
               serverSeenTs: mySig.seenTs || 0,
               otherSeenTs: otherSig.seenTs || 0,
               otherChatOpen: !!otherSig.open,
-              pinned: !!((cpLoad().pinned || []).includes(d.id)),
+      pinned: !!(Array.isArray(x.chatPinnedBy) && x.chatPinnedBy.includes(user.uid)) || !!((cpLoad().pinned || []).includes(d.id)),
               pinnedMsg: x.pinnedMsg || null,
               existsOnServer: true
             };
@@ -5119,11 +6168,17 @@ function watchConvs() {
             c.serverSeenTs = Math.max(c.serverSeenTs || 0, mySig.seenTs || 0);
             c.otherSeenTs = Math.max(c.otherSeenTs || 0, otherSig.seenTs || 0);
             c.otherChatOpen = !!otherSig.open;
-            c.pinned = !!((cpLoad().pinned || []).includes(d.id));
+            c.pinned = !!(Array.isArray(x.chatPinnedBy) && x.chatPinnedBy.includes(user.uid)) || !!((cpLoad().pinned || []).includes(d.id));
             c.pinnedMsg = x.pinnedMsg || null;
             c.existsOnServer = true;
           }
+          c.requestStatus = x.requestStatus || 'accepted';
+          c.requestFrom = x.requestFrom || '';
+          c.requestTo = x.requestTo || '';
+          c.requestCount = Number(x.requestCount) || 0;
+          const requestChanged = oldRequestSig !== [c.requestStatus, c.requestFrom, c.requestTo, c.requestCount].join('|');
           if (cur === 'محادثة' && CHATS[chat] && CHATS[chat].cid === c.cid) {
+            if (requestChanged) render(true);
             const ttl = $('#ttl');
             const ttlSig = `${c.w}|${c.photo || ''}|${cpIsOpen(c) ? 1 : 0}`;
             if (ttl && ttl.classList.contains('chtt') && ttl.dataset.sig !== ttlSig) {
@@ -5145,7 +6200,7 @@ function watchConvs() {
         syncDot();
         drawNav();
         rebuildSmartNotifs();
-        if (cur === 'الرسائل') softRender();
+        if (cur === 'الرسائل' || cur === 'طلبات الرسائل') softRender();
       }, () => {});
   } catch (e) {}
 }
@@ -5292,6 +6347,55 @@ function showChatQuotaModal(kind: 'img' | 'voice') {
   }
 }
 
+/* Save each message and its request count together across devices. */
+async function commitChatMessage(c: any, payload: any, lastText: string, tm: string) {
+  const ref = db.collection('conversations').doc(c.cid);
+  const msgRef = ref.collection('messages').doc();
+  const state = await db.runTransaction(async (tx: any) => {
+    const snap = await tx.get(ref);
+    const old = snap.exists ? snap.data() : null;
+    const blockedBy = Array.isArray(old?.blockedBy) ? old.blockedBy : [];
+    if (blockedBy.length) return { blocked: true, blockedBy };
+    let status = old?.requestStatus || '';
+    let from = old?.requestFrom || '';
+    let to = old?.requestTo || '';
+    let count = Number(old?.requestCount) || 0;
+    if (!status && (!old || (!old.lastSender && !old.lastText))) {
+      status = 'pending'; from = user.uid; to = c.uid; count = 0;
+    }
+    if (status === 'declined') throw new Error('chat-request-declined');
+    if (status === 'pending') {
+      if (from !== user.uid) throw new Error('chat-request-awaiting');
+      if (count >= CHAT_REQUEST_LIMIT) throw new Error('chat-request-limit');
+      count++;
+    }
+    const patch: any = {
+      lastText, lastTime: tm, lastSender: user.uid,
+      seenCount: { [user.uid]: (c.m || []).length + 1 },
+      updatedAt: SVT()
+    };
+    if (old) {
+      // Only update our own profile label. Firestore rules intentionally protect the other person's name.
+      patch.names = { [user.uid]: myDisplayName() };
+    } else {
+      patch.participants = [user.uid, c.uid].sort();
+      patch.names = { [user.uid]: myDisplayName(), [c.uid]: c.w || 'مستخدم' };
+      patch.photos = { [user.uid]: profile.photo || user.photoURL || '', [c.uid]: c.photo || '' };
+    }
+    if (status) Object.assign(patch, { requestStatus: status, requestFrom: from, requestTo: to, requestCount: count });
+    tx.set(ref, patch, { merge: true });
+    tx.set(msgRef, { ...payload, senderId: user.uid, time: tm, createdAt: SVT() });
+    return { requestStatus: status || 'accepted', requestFrom: from, requestTo: to, requestCount: count };
+  });
+  if (state?.blocked) {
+    c.blockedBy = state.blockedBy;
+    throw new Error('chat-blocked');
+  }
+  Object.assign(c, state, { existsOnServer: true });
+  subscribeMsgs(c);
+}
+
+let _chatContentReviewPending = false;
 async function sendMsg(o: any) {
   const c = CHATS[chat];
   if (!c) return;
@@ -5304,6 +6408,11 @@ async function sendMsg(o: any) {
   }
   if (cpBlockedByMe(c)) return toast('انت حاظر الشخص ده — الغي الحظر الأول.');
   if (cpBlockedByOther(c)) return toast('مقدرتش تبعت رسائل في الدردشة دي.');
+  if (cpIncomingRequest(c)) return toast('اقبل طلب الرسائل الأول.');
+  if (c.requestStatus === 'declined') return toast('طلب الرسائل غير مقبول.');
+  if (cpOutgoingRequest(c) && Number(c.requestCount) >= CHAT_REQUEST_LIMIT && !_cpEdit) {
+    return toast('وصلت لحد 5 رسائل. استنى قبول الطرف التاني.');
+  }
   if (!RateGuard.allow('msg', 18, 60000)) return toast('بتبعت رسائل بسرعة جداً — استنى ثواني وجرّب تاني.');
   const rawIn = String(o.t || '');
   if (rawIn.trim().length > MSG_MAX_CHARS) {
@@ -5327,6 +6436,16 @@ async function sendMsg(o: any) {
       showChatQuotaModal('voice');
       return;
     }
+  }
+
+  const reviewedChat = chat;
+  if (!o.contentReviewed) {
+    if (_chatContentReviewPending) return;
+    _chatContentReviewPending = true;
+    let contentAllowed = false;
+    try { contentAllowed = await checkMarketplaceContent(cleanTxt, imgsIn); }
+    finally { _chatContentReviewPending = false; }
+    if (!contentAllowed || chat !== reviewedChat) return;
   }
 
   /* تعديل الرسالة الكتابية فقط (الصور والموقع والصوت لا تقبل التعديل) */
@@ -5408,61 +6527,29 @@ async function sendMsg(o: any) {
   }
 
   try {
-    const ref = db.collection('conversations').doc(c.cid);
-    const myPhoto = profile.photo || user.photoURL || '';
-    const nextSeen = (c.m ? c.m.length : 0) + 1;
-    const sortedParts = [user.uid, c.uid].sort();
     const prevText = cpPreview([1, cleanTxt, tm, imgUrls[0] || '', '', data]);
     const safeLast = (prevText || 'رسالة').slice(0, 300);
-    const updatePayload: any = {
-      [`names.${user.uid}`]: myDisplayName(),
-      [`photos.${user.uid}`]: myPhoto,
-      lastText: safeLast,
-      lastTime: tm,
-      lastSender: user.uid,
-      [`seenCount.${user.uid}`]: nextSeen,
-      updatedAt: SVT()
-    };
-    if (c.existsOnServer) {
-      await ref.update(updatePayload);
-    } else {
-      try {
-        await ref.set({
-          participants: sortedParts,
-          names: { [user.uid]: myDisplayName(), [c.uid]: c.w || 'مستخدم' },
-          photos: { [user.uid]: myPhoto, [c.uid]: c.photo || '' },
-          lastText: safeLast,
-          lastTime: tm,
-          lastSender: user.uid,
-          seenCount: { [user.uid]: nextSeen },
-          updatedAt: SVT()
-        });
-      } catch (crErr: any) {
-        const code = String(crErr?.code || '');
-        if (code === 'already-exists' || code === 'permission-denied') {
-          await ref.update(updatePayload);
-        } else {
-          throw crErr;
-        }
-      }
-      c.existsOnServer = true;
-    }
-    subscribeMsgs(c);
-    await ref.collection('messages').add({
-      senderId: user.uid,
+    await commitChatMessage(c, {
       text: cleanTxt,
       img: single,
-      ...data,
-      time: tm,
-      createdAt: SVT()
-    });
+      ...data
+    }, safeLast, tm);
+    if (CHATS[chat] === c && cpOutgoingRequest(c) && c.requestCount >= CHAT_REQUEST_LIMIT) cpRedrawComposer();
     if (imgUrls.length) recordChatQuota('img', imgUrls.length);
     if (audioUrl) recordChatQuota('voice', 1);
     if (typeof syncChatComposerUI === 'function') syncChatComposerUI();
     markChatSeen(c);
   } catch (e: any) {
-    console.error('sendMsg error:', e);
     $('#thr')?.querySelectorAll(':scope > [data-sig]:not([data-mid])').forEach((n: any) => n.remove());
+    if (e?.message === 'chat-blocked') {
+      cpRedrawComposer();
+      return toast(cpBlockedByMe(c) ? 'انت حاظر الشخص ده — الغي الحظر الأول.' : 'مقدرتش تبعت رسائل في الدردشة دي.');
+    }
+    console.error('sendMsg error:', e);
+    if (e?.message === 'chat-request-limit' || e?.message === 'chat-request-awaiting' || e?.message === 'chat-request-declined') {
+      if (!o.keepInput && cleanTxt) { cpSetDraft(c.cid, cleanTxt); cpRedrawComposer(); }
+      return toast('استنى قبول طلب الرسائل قبل الإرسال.');
+    }
     toast('معرفناش نبعت الرسالة (' + (e?.code || 'تأكد من الاتصال') + ')');
   }
 }
@@ -5559,11 +6646,14 @@ function setupScrollObservers() {
 function openOfferModal(rid) {
   const r = REQS.find(x => x.id === rid);
   if (!r) return;
+  if ((r.offers || []).length >= MAX_REQUEST_OFFERS) {
+    return toast(`الطلب استقبل ${MAX_REQUEST_OFFERS} عروض بالفعل — صاحب الطلب يراجعهم دلوقتي.`);
+  }
   curReq = rid;
   openModal(`
     <h2>${esc(t('offer_h2'))}</h2>
     <p style="font-weight:700">${esc(r.t)}</p>
-    <small>${esc(tLocText(r.loc))} · ${esc(t('bud_shown'))} ${esc(tBud(r.bud))}</small>
+    <small>${esc(tLocText(r.loc))} · ${esc(t('bud_shown'))} ${esc(tBud(r.bud))} · متاح ${MAX_REQUEST_OFFERS} عروض فقط</small>
     <div class="field"><label for="op">${esc(t('offer_price_lbl'))}</label><input id="op" type="number" inputmode="numeric" placeholder="${esc(t('off_price_ph'))}"></div>
     <div class="field"><label for="ow">${esc(t('offer_when_lbl'))}</label><input id="ow" placeholder="${esc(t('off_when_ph'))}"></div>
     <div class="field"><label for="om">${esc(t('offer_msg_lbl'))}</label><textarea id="om" placeholder="${esc(t('off_msg_ph'))}"></textarea></div>
@@ -5616,10 +6706,13 @@ const A: any = {
     }
   },
   tab(b) { goTo(b.dataset.n); },
+  backView() { goBackView(); },
   pick(b) { pickLoc(b.dataset.k); },
   clr() { fG = ''; fC = ''; catF = -1; homeCatF = -1; qS = ''; saveNavState(); render(); },
   hcat(b) { homeCatF = +b.dataset.i; homeReqLim = 6; saveNavState(); render(true); },
   cat(b) { catF = +b.dataset.i; qS = ''; provPageLim = 8; goTo('مقدمو الخدمة'); },
+  postCat(b) { postCat = Math.max(0, Math.min(CATS.length - 1, Number(b?.dataset?.i))); goTo('منشورات القسم'); },
+  allPosts() { postCat = -1; goTo('منشورات القسم'); },
   pf(b) { catF = +b.dataset.i; provPageLim = 8; saveNavState(); render(true); },
   mtab(b) { mineTab = b.dataset.i; saveNavState(); render(true); },
   moreOffers(b) { const id = b.dataset.i; if (!id) return; OFFER_LIM[id] = (OFFER_LIM[id] || 3) + 3; render(true); },
@@ -5678,113 +6771,181 @@ const A: any = {
 
   nw() {
     if (gate(() => A.nw())) return;
-    RQ = { c: -1, sub: '', customSub: '', imgs: [], xy: POS ? [POS.lat, POS.lng] : null, need: 'في أقرب وقت' };
+    RQ = { c: -1, sub: '', customSub: '', title: '', desc: '', area: profile.area || '', budget: '', imgs: [], xy: POS ? [POS.lat, POS.lng] : null, need: 'في أقرب وقت' };
+    _wizStep = 1;
+    _wizNegotiable = true;
+    _wizErr = '';
+    _wizErrField = '';
     LOC.rq = { g: profile.gov || '', c: profile.city || '' };
+    loadOrderDraft();
+    if (!LOC.rq.c && profile.city) LOC.rq = { g: profile.gov || '', c: profile.city };
+    const maxAllowed = firstIncompleteWizStep();
+    if (_wizStep > maxAllowed) _wizStep = maxAllowed;
+    goTo('طلب جديد');
+  },
+
+  nwPrefill(b: any) {
+    const q = String(b?.dataset?.q || '').trim();
+    if (gate(() => A.nwPrefill(b))) return;
+    const intent = parseQueryIntent(q);
+    RQ = {
+      c: intent.categoryIndex !== null ? intent.categoryIndex : -1,
+      sub: intent.subName || '',
+      customSub: '',
+      title: q.slice(0, REQ_TITLE_MAX),
+      desc: q ? `محتاج ${q}. يا ريت توضح السعر والموعد.`.slice(0, REQ_DESC_MAX) : '',
+      area: profile.area || '',
+      budget: '',
+      imgs: [],
+      xy: POS ? [POS.lat, POS.lng] : null,
+      need: intent.urgentOnly ? 'مستعجل النهاردة' : 'في أقرب وقت',
+    };
+    _wizStep = 1;
+    _wizNegotiable = true;
+    _wizErr = '';
+    _wizErrField = '';
+    LOC.rq = { g: intent.gov || profile.gov || '', c: intent.city || profile.city || '' };
+    saveOrderDraft();
+    $('#wm-auto-panel')?.setAttribute('style', 'display:none');
+    $('#wm-home-auto-panel')?.setAttribute('style', 'display:none');
     goTo('طلب جديد');
   },
 
   rcat(b) {
+    captureWizFields();
     RQ.c = +b.dataset.i;
     RQ.sub = '';
-    $('#rcats').innerHTML = rqCatsHtml();
-    $('#rsubs').innerHTML = rqSubsHtml();
-    enhanceVoiceInputs($('#rsubs'));
+    clearWizErrInline('rcats');
+    saveOrderDraft();
+    const rc = $('#rcats'), rs = $('#rsubs');
+    if (rc) { rc.classList.remove('is-invalid'); rc.innerHTML = rqCatsHtml(); }
+    if (rs) { rs.innerHTML = rqSubsHtml(); enhanceVoiceInputs(rs); }
   },
   rsub(b) {
+    captureWizFields();
     RQ.sub = b.dataset.i;
-    $('#rsubs').innerHTML = rqSubsHtml();
-    enhanceVoiceInputs($('#rsubs'));
+    clearWizErrInline('rcust-sub');
+    saveOrderDraft();
+    const rs = $('#rsubs');
+    if (rs) { rs.innerHTML = rqSubsHtml(); enhanceVoiceInputs(rs); }
     if (RQ.sub === '__custom__') {
       const inp = $('#rcust-sub');
       if (inp) inp.focus();
     }
   },
-  rimg() { pickImg(900, false, d => { RQ.imgs.push(d); $('#rimgs').innerHTML = rqImgsHtml(); }); },
-  rimgx(b) { RQ.imgs.splice(+b.dataset.i, 1); $('#rimgs').innerHTML = rqImgsHtml(); },
+  rimg() {
+    captureWizFields();
+    if (!Array.isArray(RQ.imgs)) RQ.imgs = [];
+    const rem = MAX_REQ_IMGS - RQ.imgs.length;
+    if (rem <= 0) return toast(t('wiz_images_limit', { n: MAX_REQ_IMGS, m: MAX_REQ_IMGS }));
+    pickImgs(900, rem, urls => {
+      RQ.imgs = [...RQ.imgs, ...urls].slice(0, MAX_REQ_IMGS);
+      const ri = $('#rimgs');
+      if (ri) ri.innerHTML = rqImgsHtml();
+      const cnt = $('#rimg-cnt');
+      if (cnt) cnt.textContent = `${RQ.imgs.length}/${MAX_REQ_IMGS}`;
+      else if (RQ.imgs.length) {
+        const label = document.querySelector('.wz-field.is-last .wz-lbl-row');
+        label?.insertAdjacentHTML('beforeend', `<small class="wz-cnt wm-nums" id="rimg-cnt">${RQ.imgs.length}/${MAX_REQ_IMGS}</small>`);
+      }
+    });
+  },
+  rimgx(b) {
+    RQ.imgs.splice(+b.dataset.i, 1);
+    const ri = $('#rimgs');
+    if (ri) ri.innerHTML = rqImgsHtml();
+    const cnt = $('#rimg-cnt');
+    if (cnt) {
+      if (RQ.imgs.length) cnt.textContent = `${RQ.imgs.length}/${MAX_REQ_IMGS}`;
+      else cnt.remove();
+    }
+  },
   rloc() {
     const done = () => {
       RQ.xy = [POS.lat, POS.lng];
+      clearWizErrInline('rq-loc-pick');
       const b = $('#rloc');
-      if (b) b.innerHTML = ic('nav', 14) + ' موقعك الدقيق متحدد ✓';
+      if (b) {
+        b.classList.add('on');
+        b.innerHTML = `${ic('nav', 15)}<span>تم تحديد موقعك بدقة</span>${ic('check', 14)}`;
+      }
+      $('#rq-loc-pick')?.classList.remove('is-invalid');
+      hydrateActiveMaps();
     };
     if (POS) done(); else locateNow(done, false);
   },
 
-  smartAssist() {
-    const t = ($('#rt') && $('#rt').value || '').trim();
-    if (!t) return toast('اكتب عنوان الطلب الأول علشان نفهم إنت محتاج إيه.');
-    const w = AN(t).split(/\s+/);
-    let best = -1, sc = 0;
-    KW.forEach(([i, k]) => {
-      const kwList = AN(String(k)).split(' ');
-      const n = w.filter(x => kwList.some(y => y.length > 2 && (x.includes(y) || y.includes(x)))).length;
-      if (n > sc) { sc = n; best = Number(i); }
-    });
-    if (best < 0) best = 4;
-    RQ.c = best;
-    const matchedSub = (SUBS[best] || []).find(s => AN(t).includes(AN(s).split(' ')[0]));
-    if (matchedSub) {
-      RQ.sub = matchedSub;
-    } else {
+  async smartAssist() {
+    captureWizFields();
+    const raw = (RQ.title || RQ.desc || '').trim();
+    if (!raw) return toast('اكتب عنوان الطلب الأول علشان نقترحلك القسم.');
+    const analysis = await analyzeOrderDescription(`${RQ.title || ''} ${RQ.desc || ''}`.trim());
+    const intent = analysis.intent;
+    if (intent.categoryIndex !== null) RQ.c = intent.categoryIndex;
+    if (intent.subName) {
+      RQ.sub = intent.subName;
+      RQ.customSub = '';
+    } else if (RQ.c >= 0 && !RQ.sub) {
       RQ.sub = '__custom__';
-      RQ.customSub = cleanInput(t, 60);
+      RQ.customSub = cleanInput(raw, REQ_SUB_MAX);
     }
-    $('#rcats').innerHTML = rqCatsHtml();
-    $('#rsubs').innerHTML = rqSubsHtml();
-    enhanceVoiceInputs($('#rsubs'));
-    const d = $('#rd');
-    if (d && !d.value.trim()) {
-      d.value = `محتاج ${t}. يا ريت في العرض توضحلي التكلفة النهائية وتقدر تيجي إمتى بالظبط.`;
-    }
-    toast('جهّزنالك القسم والوصف المبدئي — راجعهم وعدّل براحتك!');
+    if (intent.city && intent.gov) LOC.rq = { g: intent.gov, c: intent.city };
+    if (intent.urgentOnly) RQ.need = 'مستعجل النهاردة';
+    if (!RQ.title && analysis.suggestedTitle) RQ.title = String(analysis.suggestedTitle).slice(0, REQ_TITLE_MAX);
+    if (!RQ.desc) RQ.desc = `محتاج ${RQ.title || raw}. يا ريت توضح السعر والموعد.`.slice(0, REQ_DESC_MAX);
+    _wizErr = '';
+    _wizErrField = '';
+    saveOrderDraft();
+    render(true);
+    toast(analysis.source === 'ai' ? 'تم التحليل واقتراح القسم' : 'تم اختيار القسم المناسب تلقائياً');
   },
 
-  /* نشر الطلب فعلياً على Firebase Firestore علشان يظهر لكل الحسابات التانية فوراً */
+  /* نشر الطلب فعلياً على Firebase Firestore بعد التحقق الكامل من الخطوات 1–3 */
   async post() {
     if (gate(() => A.post())) return;
     if (!RateGuard.allow('post', 4, 60000)) return toast('استنى دقيقة قبل نشر طلب جديد تاني.');
-    const t = cleanInput(($('#rt') && $('#rt').value) || '', 140);
-    const d = cleanInput(($('#rd') && $('#rd').value) || '', 2000);
-    const L = LOC.rq;
-    if (!t || !d) return toast('اكتب عنوان الطلب وتفاصيله علشان الناس تفهم المطلوب.');
-    if (RQ.c < 0) {
-      const w = AN(t + ' ' + d).split(/\s+/);
-      let best = 4, sc = 0;
-      KW.forEach(([i, k]) => {
-        const kwList = AN(String(k)).split(' ');
-        const n = w.filter(x => kwList.some(y => y.length > 2 && (x.includes(y) || y.includes(x)))).length;
-        if (n > sc) { sc = n; best = Number(i); }
-      });
-      RQ.c = best;
+    captureWizFields();
+    for (let s = 1; s <= 3; s++) {
+      const check = validateWizStep(s);
+      if (!check.ok) {
+        _wizStep = s;
+        _wizErr = check.msg || 'كمّل البيانات المطلوبة الأول.';
+        _wizErrField = check.errField || '';
+        saveOrderDraft();
+        render(true);
+        focusWizError(check.errField);
+        return;
+      }
     }
-    const custVal = cleanInput((($('#rcust-sub') && $('#rcust-sub').value) || RQ.customSub || ''), 80);
-    const finalSub = RQ.sub === '__custom__' ? (custVal || cleanInput(t, 60)) : (RQ.sub || custVal || cleanInput(t, 60));
-    if (!L.c) return toast('اختار المحافظة والمدينة.');
+    const reqTitle = cleanInput(RQ.title || '', REQ_TITLE_MAX);
+    const d = cleanInput(RQ.desc || '', REQ_DESC_MAX);
+    const L = LOC.rq;
+    const custVal = cleanInput(RQ.customSub || '', REQ_SUB_MAX);
+    const finalSub = RQ.sub === '__custom__' ? (custVal || cleanInput(reqTitle, REQ_SUB_MAX)) : (RQ.sub || custVal || cleanInput(reqTitle, REQ_SUB_MAX));
 
     const btn = $('[data-a="post"]');
-    if (btn) { btn.disabled = true; btn.textContent = 'بننشر طلبك على وصلة...'; }
+    if (btn) { btn.disabled = true; btn.textContent = 'جارٍ نشر طلبك...'; }
     try {
+      const safeImgs = (Array.isArray(RQ.imgs) ? RQ.imgs : []).slice(0, MAX_REQ_IMGS);
+      if (!(await checkMarketplaceContent(reqTitle + '\n' + d + '\n' + finalSub, safeImgs))) return;
       const id = db.collection('requests').doc().id;
       const uid = user.uid;
-      const urls: string[] = [];
-      for (let i = 0; i < RQ.imgs.length; i++) {
-        urls.push(await uploadImgSafe(`requests/${uid}/${id}_${i}.jpg`, RQ.imgs[i]));
-      }
-      const area = ($('#ra') && $('#ra').value || '').trim();
-      const bd = ($('#rb') && $('#rb').value || '').trim();
-      const need = ($('#rw') && $('#rw').value) || 'في أقرب وقت';
+      const urls = await Promise.all(safeImgs.map((img, i) => uploadImgSafe(`requests/${uid}/${id}_${i}.jpg`, img)));
+      const area = cleanInput(RQ.area || '', REQ_AREA_MAX);
+      const bd = String(RQ.budget || '').replace(/[^\d]/g, '').trim();
+      const need = String(RQ.need || 'في أقرب وقت').trim();
       const xy = RQ.xy || xyOf(L.g, L.c) || (POS ? [POS.lat, POS.lng] : null);
 
       await db.collection('requests').doc(id).set({
-        title: t,
+        title: reqTitle,
         description: d,
         category: RQ.c,
         sub: finalSub,
-        budget: bd ? bd + ' ج' : 'مفتوحة',
+        budget: bd ? (bd + ' ج') : 'مفتوحة',
         neededBy: need,
-        locText: (area ? area + ' - ' : '') + L.c + ' · ' + L.g,
-        gov: L.g,
-        city: L.c,
+        locText: (area ? area + ' - ' : '') + (L.c || '') + (L.g ? ' · ' + L.g : ''),
+        gov: L.g || '',
+        city: L.c || '',
         lat: xy ? xy[0] : null,
         lng: xy ? xy[1] : null,
         imgs: urls,
@@ -5795,13 +6956,18 @@ const A: any = {
         status: 'new',
         createdAt: SVT()
       });
-      toast('طلبك اتنشر على وصلة وبقى ظاهر للكل دلوقتي!');
+      clearOrderDraft();
+      _wizStep = 1;
+      _wizNegotiable = true;
+      _wizErr = '';
+      _wizErrField = '';
+      toast('تم نشر طلبك بنجاح وبقى ظاهر للجميع!');
       mineTab = 'all';
       goTo('طلباتي');
     } catch (e) {
       toast('حصلت مشكلة وإحنا بننشر الطلب (' + (e.code || 'خطأ') + ')');
     } finally {
-      if (btn) { btn.disabled = false; btn.innerHTML = ic('plus', 17) + ' انشر الطلب دلوقتي'; }
+      if (btn) { btn.disabled = false; btn.innerHTML = ic('check', 18) + ' <span>' + esc(t('post_submit')) + '</span>'; }
     }
   },
 
@@ -5814,10 +6980,10 @@ const A: any = {
     const numBud = parseInt(String(r.bud).replace(/[^\d]/g, ''), 10) || '';
     openModal(`
       <h2>${esc(t('req_edit_h2'))}</h2>
-      <div class="field"><label for="ert">${esc(t('req_title_lbl'))}</label><input id="ert" value="${esc(r.t)}"></div>
-      <div class="field"><label for="erd">${esc(t('req_det_lbl'))}</label><textarea id="erd">${esc(r.d || '')}</textarea></div>
+      <div class="field"><div class="wz-lbl-row"><label for="ert">${esc(t('req_title_lbl'))}</label><small class="wz-cnt wm-nums" id="ert-cnt">${String(r.t || '').length}/${REQ_TITLE_MAX}</small></div><input id="ert" maxlength="${REQ_TITLE_MAX}" value="${esc(r.t)}"></div>
+      <div class="field"><div class="wz-lbl-row"><label for="erd">${esc(t('req_det_lbl'))}</label><small class="wz-cnt wm-nums" id="erd-cnt">${String(r.d || '').length}/${REQ_DESC_MAX}</small></div><textarea id="erd" rows="3" maxlength="${REQ_DESC_MAX}">${esc(r.d || '')}</textarea></div>
       <div class="field"><label>${esc(t('acc_loc'))}</label>${locBtn('erq')}</div>
-      <div class="field"><label for="erb">${esc(t('req_bud_lbl'))}</label><input id="erb" type="number" inputmode="numeric" value="${numBud}"></div>
+      <div class="field"><label for="erb">${esc(t('req_bud_lbl'))}</label><input id="erb" type="number" inputmode="numeric" value="${numBud}" placeholder="مفتوحة للاتفاق"></div>
       <div class="field"><label for="erw">${esc(t('req_when_lbl'))}</label>
         <select id="erw">
           ${['مستعجل النهاردة', 'في أقرب وقت', 'خلال يومين تلاتة', 'وقتي مرن'].map(o => `<option value="${esc(o)}"${r.need === o ? ' selected' : ''}>${esc(tNeed(o))}</option>`).join('')}
@@ -5830,11 +6996,12 @@ const A: any = {
   async saveReqEdit() {
     const r = REQS.find(x => x.id === editReqId);
     if (!r || !db) return;
-    const t = cleanInput(($('#ert') && $('#ert').value) || '', 160);
-    const d = cleanInput(($('#erd') && $('#erd').value) || '', 2500);
+    const t = cleanInput(($('#ert') && $('#ert').value) || '', REQ_TITLE_MAX);
+    const d = cleanInput(($('#erd') && $('#erd').value) || '', REQ_DESC_MAX);
     const bd = cleanInput(($('#erb') && $('#erb').value) || '', 20).replace(/[^\d]/g, '');
     const need = cleanInput(($('#erw') && $('#erw').value) || 'في أقرب وقت', 60) || 'في أقرب وقت';
-    if (t.length < 3 || d.length < 3) return toast('اكتب عنوان الطلب وتفاصيله بوضوح (3 حروف على الأقل).');
+    if (t.length < REQ_TITLE_MIN || d.length < REQ_DESC_MIN) return toast(`اكتب عنوان (${REQ_TITLE_MIN}+) وتفاصيل واضحة (${REQ_DESC_MIN}+ حروف).`);
+    if (!(await checkMarketplaceContent(t + '\n' + d))) return;
     const ref = db.collection('requests').doc(r.id);
     const L = LOC.erq;
     const baseData = {
@@ -5921,45 +7088,17 @@ const A: any = {
   reqDet(b) {
     const r = REQS.find(x => x.id === b.dataset.i);
     if (!r) return;
-    const stCls = r.rawStatus === 'cancelled' ? 'cancelled' : r.rawStatus === 'completed' ? 'mint' : 'st';
-    const trId = `reqdet_${r.id}`;
-    const trp = trPrep(trId, [r.t || '', r.d || '']);
-    openModal(`
-      ${whoHtml(r)}
-      <div class="meta">
-        <span class="tag" style="background:${(CATS[r.c] || CATS[0])[2]}">${cic(r.c)} ${esc(tCat(r.c))}</span>
-        ${r.sub ? `<span class="tag">${esc(tSub(r.c, r.sub))}</span>` : ''}
-        <span class="tag ${stCls}">${esc(tStatus(r.rawStatus))}</span>
-        ${mutualBadgeHtml(r)}
-        ${warnTagHtml(r.ownerId)}
-      </div>
-      <h2 class="tr-target" data-trid="${esc(trId)}" data-tridx="0" style="padding:0">${esc(trp.disp[0])}</h2>
-      ${r.d ? `<p class="tr-target" data-trid="${esc(trId)}" data-tridx="1" style="color:var(--ink);white-space:pre-line">${esc(trp.disp[1])}</p>` : ''}
-      ${rImgs(r)}
-      <div class="meta">
-        <span>${ic('pin', 14)} ${esc(tLocText(r.loc))}</span>
-        <span>· ${ic('money', 14)} ${esc(t('budget_lbl'))} <b>${esc(tBud(r.bud))}</b></span>
-        <span>· ${ic('clock', 14)} ${esc(tNeed(r.need))}</span>
-      </div>
-      <div class="meta" style="margin-top:6px">
-        ${r.mine
-          ? `${r.rawStatus !== 'cancelled' && r.rawStatus !== 'completed' ? `<button class="btn sm mint" type="button" data-a="done" data-i="${esc(r.id)}">${ic('check', 14)} ${esc(t('mark_done_btn'))}</button>` : ''}
-             <button class="btn sm white" type="button" data-a="editReq" data-i="${esc(r.id)}">${ic('edit', 14)} ${esc(t('edit_btn'))}</button>
-             <button class="btn sm danger" type="button" data-a="delReq" data-i="${esc(r.id)}">${ic('trash', 14)} ${esc(t('del_btn'))}</button>`
-          : `${visitorOfferBtnHtml(r, true)}
-             ${(!r.mine && user && isProviderLinkedToReq(r, user.uid) && !r.providerDone && (r.rawStatus === 'accepted' || r.rawStatus === 'completed'))
-               ? `<button class="btn mint" type="button" data-a="provDone" data-i="${esc(r.id)}">${ic('shieldCheck', 15)} ${esc(t('confirm_job_btn'))}</button>` : ''}
-             ${r.ownerId ? `<button class="btn white" type="button" data-a="prof" data-uid="${esc(r.ownerId)}" data-n="${esc(r.by)}" data-ph="${esc(r.ownerPhoto || '')}" data-pr="${esc(r.ownerPreset || '')}" data-loc="${esc(r.loc || '')}">${ic('user', 15)} ${esc(t('pro_his_page'))}</button>` : ''}
-             ${r.ownerId && r.rawStatus !== 'completed' ? `<button class="btn white" type="button" data-a="chat" data-n="${esc(r.by)}" data-uid="${esc(r.ownerId)}">${esc(t('msg_him_btn'))}</button>` : ''}`}
-        ${trBtnHtml(trId, trp)}
-        <button class="btn sm white" type="button" data-a="shareReq" data-i="${esc(r.id)}">${ic('share', 14)} ${esc(t('share_btn_lbl'))}</button>
-      </div>
-    `);
+    _detailReqId = r.id;
+    goTo('تفاصيل المنشور');
   },
 
   /* شرط التسجيل كمقدم خدمة قبل تقديم أي عرض سعر! */
   offer(b) {
     const rid = b.dataset.i;
+    const target = REQS.find(r => r.id === rid);
+    if (target && (target.offers || []).length >= MAX_REQUEST_OFFERS) {
+      return toast(`الطلب ده اكتمل فيه الحد الأقصى للعروض (${MAX_REQUEST_OFFERS}).`);
+    }
     if (gate(() => openOfferCheck(rid))) return;
     openOfferCheck(rid);
   },
@@ -5976,6 +7115,12 @@ const A: any = {
     const btn = $('[data-a="sendOffer"]');
     if (btn) btn.disabled = true;
     try {
+      const liveOffers = await db.collection('requests').doc(curReq).collection('offers').limit(MAX_REQUEST_OFFERS).get();
+      if (liveOffers.size >= MAX_REQUEST_OFFERS) {
+        if (btn) btn.disabled = false;
+        closeModal();
+        return toast(`الطلب ده اكتمل فيه الحد الأقصى للعروض (${MAX_REQUEST_OFFERS}).`);
+      }
       await db.collection('requests').doc(curReq).collection('offers').doc(user.uid).set({
         providerId: user.uid,
         providerName: MY.n || myDisplayName(),
@@ -6084,7 +7229,7 @@ const A: any = {
             <textarea id="done-rev-txt" placeholder="${esc(t('done_rev_ph'))}"></textarea>
           </div>
         </div>
-      ` : `<div class="ofr" style="background:var(--mint-soft);border-style:solid;font-size:.86rem">
+      ` : `<div class="ofr" style="background:var(--wm-primary-soft);border:1px solid var(--wm-primary-border);font-size:.86rem">
         <span>${esc(t('done_banner_note'))}</span>
       </div>`}
       ${mbtns('submitDoneRev', t('done_submit_btn'))}
@@ -6241,6 +7386,7 @@ const A: any = {
     const btn = $('[data-a="savep"]');
     if (btn) btn.disabled = true;
     try {
+      if (!(await checkMarketplaceContent([n, spec, bio].join(' ')))) return;
       const ref = db.collection('providers').doc(user.uid);
       const data = {
         name: n,
@@ -6339,7 +7485,7 @@ const A: any = {
       openModal(`
         <h2>${ic('shieldCheck', 22)} ${esc(t('warn_gate_h'))}</h2>
         <p style="font-size:.9rem;line-height:1.7">${esc(explain)}</p>
-        <div class="ofr" style="background:var(--sun);border-style:solid;font-size:.84rem">
+        <div class="ofr wm-soft-callout" style="font-size:.84rem">
           <span>${ic('warn', 14)} ${esc(t('warn_gate_note'))}</span>
         </div>
         <div class="meta">${mySideBtn}<button class="btn white" style="flex:1" type="button" data-a="x">${esc(t('warn_ok_btn'))}</button></div>
@@ -6353,7 +7499,7 @@ const A: any = {
     openModal(`
       <h2>${esc(t('warn_form_h', { n: nm }))}</h2>
       <p style="font-size:.85rem;color:var(--muted);line-height:1.65">${esc(t('warn_form_p'))}</p>
-      <div class="ofr" style="background:var(--mint-soft);border-style:solid;font-size:.82rem;padding:9px 12px">
+      <div class="ofr" style="background:var(--wm-primary-soft);border:1px solid var(--wm-primary-border);font-size:.82rem;padding:9px 12px">
         <span>${ic('check', 14)} ${esc(t('warn_proof_lbl', { l: proof.label }))}</span>
       </div>
       <div class="field">
@@ -6554,9 +7700,10 @@ const A: any = {
     const btn = $('[data-a="saveWork"]');
     if (btn) btn.disabled = true;
     try {
+      const title = cleanInput(($('#wk-title') && $('#wk-title').value) || '', 160);
+      if (!(await checkMarketplaceContent(title, [_pendWorkImg]))) return;
       const wid = db.collection('providers').doc(user.uid).collection('works').doc().id;
       const url = await uploadImgSafe(`works/${user.uid}/work_${wid}.jpg`, _pendWorkImg, `requests/${user.uid}/work_${wid}.jpg`);
-      const title = cleanInput(($('#wk-title') && $('#wk-title').value) || '', 160);
       await db.collection('providers').doc(user.uid).collection('works').doc(wid).set({
         img: url,
         title,
@@ -6601,7 +7748,7 @@ const A: any = {
       sub: p ? (p.spec || p.bio || t('share_prov_sub_def')) : t('share_user_sub_def'),
       loc: locDisp,
       url,
-      photo: person.photo || '',
+      photo: '',
       shareText: t('share_prov_text', {
         n: person.name || t('user_fallback'),
         loc: person.loc ? ' (' + locDisp + ')' : '',
@@ -6610,6 +7757,7 @@ const A: any = {
     });
   },
 
+  installApp() { void installWasla(); },
   shareApp() {
     const lang = curLang();
     const url = buildLocalizedShareUrl('home', '', lang);
@@ -6629,55 +7777,58 @@ const A: any = {
     });
   },
 
-  shareThemePick(b: any) {
-    if (!_shareData || !b) return;
-    const lang = (_shareData.lang && isValidLang(_shareData.lang)) ? _shareData.lang : curLang();
-    const rawImg = String(b.dataset?.img || '');
-    const img = rawImg ? localizedShareImgPath(rawImg, lang) : '';
-    const slug = String(b.dataset?.slug || '');
-    _shareData.selectedBanner = img;
-    const imgEl = $('#sh-hero-img') as HTMLImageElement | null;
-    const boxEl = $('#sh-hero-box');
-    const nextSrc = img || _shareData._autoSrc || localizedShareImgPath('home-hero.png', lang);
-    if (imgEl) imgEl.src = nextSrc;
-    if (boxEl) boxEl.classList.toggle('has-photo', !img && !!safeImgUrl(_shareData.photo));
-    $$('#sh-themes-row .sh-theme-chip').forEach((el: any) => el.classList.toggle('on', el === b));
-
-    const effSlug = slug || String(_shareData.slug || 'home');
-    const nextUrl = buildLocalizedShareUrl(effSlug, _shareData.queryParam || '', lang);
-    const prevUrl = _shareData.url || '';
-    _shareData.url = nextUrl;
-    if (prevUrl && _shareData.shareText) {
-      _shareData.shareText = String(_shareData.shareText).split(prevUrl).join(nextUrl);
-    }
-    const urlTxtEl = $('#sh-url-txt');
-    if (urlTxtEl) {
-      urlTxtEl.textContent = nextUrl.replace(/^https?:\/\//, '');
-      urlTxtEl.title = nextUrl;
-    }
-    const encUrl = encodeURIComponent(nextUrl);
-    const encTxt = encodeURIComponent(_shareData.shareText || _shareData.title || '');
-    const waA = $('#sh-wa-a') as HTMLAnchorElement | null;
-    const tgA = $('#sh-tg-a') as HTMLAnchorElement | null;
-    const fbA = $('#sh-fb-a') as HTMLAnchorElement | null;
-    if (waA) waA.href = `https://wa.me/?text=${encTxt}`;
-    if (tgA) tgA.href = `https://t.me/share/url?url=${encUrl}&text=${encTxt}`;
-    if (fbA) fbA.href = `https://www.facebook.com/sharer/sharer.php?u=${encUrl}`;
+  shareCover(b: HTMLElement) {
+    if (!_shareData) return;
+    const photo = b.dataset.cover === 'photo' ? safeImgUrl(_shareData.photo) : '';
+    _shareData.coverPhoto = !!photo;
+    const img = $('#sh-hero-img') as HTMLImageElement | null;
+    if (img) img.src = photo || _shareData._autoSrc;
+    $('#sh-hero-box')?.classList.toggle('has-photo', !!photo);
+    $$('#sh-themes-row .sh-theme-chip').forEach(el => {
+      el.classList.toggle('on', el === b);
+      el.setAttribute('aria-pressed', String(el === b));
+    });
   },
-
   shareClose() { closeShareSheet(); },
 
   async shareCopy() {
     if (!_shareData) return;
+    const url = String(_shareData.url || '');
+    let copied = false;
     try {
-      await navigator.clipboard.writeText(_shareData.url);
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        copied = true;
+      }
+    } catch {}
+    if (!copied) {
+      const field = document.createElement('textarea');
+      field.value = url;
+      field.setAttribute('readonly', '');
+      field.style.cssText = 'position:fixed;left:-9999px;top:0';
+      document.body.appendChild(field);
+      field.select();
+      try { copied = document.execCommand('copy'); } catch {}
+      field.remove();
+    }
+    if (copied) {
       const btn = $('#sh-copy-btn');
       if (btn) {
         btn.classList.add('copied');
         btn.innerHTML = `${ic('check', 14)} ${esc(t('copied_btn'))}`;
         setTimeout(() => { btn.classList.remove('copied'); btn.innerHTML = `${ic('copy', 14)} ${esc(t('copy_btn'))}`; }, 1800);
       }
-    } catch { toast(_shareData.url); }
+    } else {
+      const link = $('#sh-url-txt');
+      if (link) {
+        const range = document.createRange();
+        range.selectNodeContents(link);
+        const selection = window.getSelection();
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+      }
+      toast('تعذر النسخ تلقائياً، انسخ الرابط المحدد.');
+    }
   },
 
   shareNative() {
@@ -6698,21 +7849,10 @@ const A: any = {
     const txt = `${_shareData.title}${_shareData.loc ? ' (' + _shareData.loc + ')' : ''}\n${_shareData.url}`;
     const tm = nowT();
     try {
-      const ref = db.collection('conversations').doc(c.cid);
-      const myPhoto = profile.photo || user.photoURL || '';
-      await ref.set({
-        participants: [user.uid, c.uid].sort(),
-        names: { [user.uid]: myDisplayName(), [c.uid]: c.w || 'مستخدم' },
-        photos: { [user.uid]: myPhoto, [c.uid]: c.photo || '' },
-        lastText: _shareData.title.slice(0, 120),
-        lastTime: tm,
-        lastSender: user.uid,
-        updatedAt: SVT()
-      }, { merge: true });
-      await ref.collection('messages').add({ senderId: user.uid, text: txt.slice(0, 1500), img: '', time: tm, createdAt: SVT() });
+      await commitChatMessage(c, { text: txt.slice(0, 1500), img: '' }, _shareData.title.slice(0, 120), tm);
       closeShareSheet();
-    } catch {
-      toast('معرفناش نبعت للمحادثة دي دلوقتي.');
+    } catch (e: any) {
+      toast(e?.message?.startsWith('chat-request-') ? 'استنى قبول طلب الرسائل قبل الإرسال.' : 'معرفناش نبعت للمحادثة دي دلوقتي.');
     }
   },
 
@@ -6733,8 +7873,8 @@ const A: any = {
     });
     const [iconIm, rawBanner, fallbackBanner] = await Promise.all([
       loadImg('./assets/icon-192.png'),
-      loadImg((d.selectedBanner ? localizedShareImgPath(d.selectedBanner, lang) : '') || safeImgUrl(d.photo) || (d.defaultBanner ? localizedShareImgPath(d.defaultBanner, lang) : '') || genBannerUrl),
-      loadImg((d.defaultBanner ? localizedShareImgPath(d.defaultBanner, lang) : '') || genBannerUrl)
+      loadImg((d.coverPhoto ? safeImgUrl(d.photo) : '') || genBannerUrl),
+      loadImg(genBannerUrl)
     ]);
     const heroIm = rawBanner || fallbackBanner;
     const W = 1080, H = 1920;
@@ -6791,7 +7931,7 @@ const A: any = {
       ctx.save();
       canvasRoundRect(ctx, bx, by, bw, bh, 28); ctx.clip();
       ctx.fillStyle = '#F6EFE2'; ctx.fillRect(bx, by, bw, bh);
-      const hasCustomPhoto = !!safeImgUrl(d.photo) && !d.selectedBanner;
+      const hasCustomPhoto = !!d.coverPhoto && !!safeImgUrl(d.photo);
       const sc = hasCustomPhoto ? Math.max(bw / im.naturalWidth, bh / im.naturalHeight) : Math.min(bw / im.naturalWidth, bh / im.naturalHeight);
       const dw = im.naturalWidth * sc, dh = im.naturalHeight * sc;
       ctx.drawImage(im, bx + (bw - dw) / 2, by + (bh - dh) / 2, dw, dh);
@@ -6928,6 +8068,42 @@ const A: any = {
     if (CHATS[idx].existsOnServer) subscribeMsgs(CHATS[idx]);
     goTo('محادثة');
   },
+  messageRequests() { goTo('طلبات الرسائل'); },
+  async acceptMessageRequest(b: any) {
+    const c = CHATS.find(x => x.cid === b.dataset.cid);
+    if (!c || !cpIncomingRequest(c) || !db || !user) return;
+    try {
+      const ref = db.collection('conversations').doc(c.cid);
+      const accepted = await db.runTransaction(async (tx: any) => {
+        const snap = await tx.get(ref);
+        const data = snap.data();
+        if (!data || data.requestTo !== user.uid || data.requestStatus !== 'pending') return false;
+        tx.update(ref, { requestStatus: 'accepted', updatedAt: SVT() });
+        return true;
+      });
+      if (!accepted) { render(true); return; }
+      c.requestStatus = 'accepted';
+      chat = CHATS.indexOf(c);
+      subscribeMsgs(c);
+      goTo('محادثة');
+    } catch { toast('تعذر قبول طلب الرسائل الآن.'); }
+  },
+  async ignoreMessageRequest(b: any) {
+    const c = CHATS.find(x => x.cid === b.dataset.cid);
+    if (!c || !cpIncomingRequest(c) || !db || !user) return;
+    try {
+      const ref = db.collection('conversations').doc(c.cid);
+      await db.runTransaction(async (tx: any) => {
+        const snap = await tx.get(ref);
+        const data = snap.data();
+        if (data && data.requestTo === user.uid && data.requestStatus === 'pending') {
+          tx.update(ref, { requestStatus: 'declined', updatedAt: SVT() });
+        }
+      });
+      c.requestStatus = 'declined';
+      goTo('طلبات الرسائل');
+    } catch { toast('تعذر تحديث طلب الرسائل الآن.'); }
+  },
   send() {
     if (gate(() => A.send())) return;
     const t = (($('#cm') && $('#cm').value) || '').trim();
@@ -7043,7 +8219,7 @@ const A: any = {
       queryParam: 'req=' + encodeURIComponent(r.id),
       slug: asset.slug || 'request',
       defaultBanner: asset.img || localizedShareImgPath('feat-requests.png', lang),
-      tag: r.sub ? `${tCat(r.c)} · ${tSub(r.c, r.sub)}` : tCat(r.c),
+      tag: r.sub && tSub(r.c, r.sub) !== tCat(r.c) ? `${tCat(r.c)} · ${tSub(r.c, r.sub)}` : tCat(r.c),
       title: r.t,
       sub: r.bud && r.bud !== 'مفتوحة' ? t('share_bud_fmt', { b: tBud(r.bud) }) : (r.d || t('share_req_sub_def')),
       loc: locDisp,
@@ -7062,29 +8238,6 @@ const A: any = {
     cpOpenViewer(safeSrc, b);
   },
   ivclose() { cpCloseViewer(); },
-
-  photo() {
-    if (gate(() => A.photo())) return;
-    pickImg(280, true, async d => {
-      const url = await uploadImgSafe(`avatars/${user.uid}/avatar_${Date.now()}.jpg`, d);
-      profile.photo = url;
-      await saveProfileToFirebase().catch(() => {});
-      if (MY.on && db) db.doc('providers/' + user.uid).update({ photoURL: url, updatedAt: SVT() }).catch(() => {});
-      refreshMe();
-    });
-  },
-  async rmphoto() {
-    profile.photo = '';
-    await saveProfileToFirebase().catch(() => {});
-    refreshMe();
-  },
-  async preset(b) {
-    profile.avatar = 'p' + b.dataset.i;
-    profile.photo = '';
-    await saveProfileToFirebase().catch(() => {});
-    if (MY.on && db) db.doc('providers/' + user.uid).update({ preset: profile.avatar, photoURL: '', updatedAt: SVT() }).catch(() => {});
-    refreshMe();
-  },
 
   edit() {
     LOC.pe = { g: profile.gov || '', c: profile.city || '' };
@@ -7163,6 +8316,10 @@ const A: any = {
 
 /* ================== معالجات الدردشة المتطورة ================== */
 let _cpLoc: any = null, _cpClickX = 0, _pinFails = 0, _pinUntil = 0;
+document.addEventListener('toggle', (e: Event) => {
+  const el = e.target;
+  if (el instanceof HTMLDetailsElement && el.isConnected && el.classList.contains('pro-filters')) _provFiltersOpen = el.open;
+}, true);
 document.addEventListener('click', (e: any) => { _cpClickX = e.clientX || 0; }, true);
 
 const cpMi = (act: string, icon: string, label: string, cls = '', extra = '') =>
@@ -7326,7 +8483,7 @@ function cpOpenViewer(src: string, imgEl?: any) {
   v.className = 'tg-viewer';
   v.id = 'tg-viewer';
   v.innerHTML = `<div class="tg-vbg" data-a="ivclose"></div>
-    <button class="tg-vback" type="button" data-a="ivclose" aria-label="${esc(t('back'))}" title="${esc(t('back'))}">${ic('back', 18)}<span>${esc(t('back'))}</span></button>
+    <button class="tg-vback" type="button" data-a="ivclose" aria-label="${esc(t('back'))}">${ic('back', 18)}<span>${esc(t('back'))}</span></button>
     <div class="tg-vbody">
       <img src="${esc(src)}" alt="" draggable="false">
       <div class="tg-vfoot">
@@ -7489,7 +8646,7 @@ function cpPinSetup(targetCid = '', mode: 'lock' | 'change' = 'lock') {
     <small class="cpin-rule-hint">${esc(t('pin_rule_hint'))}</small>
     <small id="cpin-setup-err" class="cpin-err" style="display:block;text-align:center;min-height:18px;margin-top:4px"></small>
     <div style="display:flex;justify-content:center;margin:8px 0 4px">
-      <button class="otp-reveal-pill" type="button" data-a="otpEye" title="${esc(tf('إظهار'))}" aria-label="${esc(tf('إظهار'))}" aria-pressed="false">
+      <button class="otp-reveal-pill" type="button" data-a="otpEye" aria-label="${esc(tf('إظهار'))}" aria-pressed="false">
         <span class="orp-ic">${ic('eye', 15)}</span>
         <span class="orp-lbl">${esc(tf('إظهار'))}</span>
         <span class="orp-dot" aria-hidden="true"></span>
@@ -7696,7 +8853,7 @@ function cpPickFiles(capture: boolean) {
     _cpPend = urls;
     openModal(`<h2>${esc(urls.length > 1 ? t('img_send_multi', { n: urls.length }) : t('img_send_one'))}</h2>
       <div class="pvg pv${urls.length}">${urls.map(u => `<img src="${esc(u)}" alt="">`).join('')}</div>
-      <p class="lc-note" style="margin:8px 0 0;font-size:.76rem;color:${wasCapped ? 'var(--coral)' : 'var(--muted)'}">${esc(wasCapped ? t('quota_partial_warn', { n: urls.length }) : t('quota_max_3_note'))}</p>
+      <p class="lc-note" style="margin:8px 0 0;font-size:.76rem;color:${wasCapped ? 'var(--wm-danger)' : 'var(--muted)'}">${esc(wasCapped ? t('quota_partial_warn', { n: urls.length }) : t('quota_max_3_note'))}</p>
       <input id="cap-in" class="cpinp" style="letter-spacing:0;text-align:start" placeholder="${esc(t('img_cap_ph'))}" maxlength="300" autocomplete="off">
       ${mbtns('cimgsend', t('send_btn'), 'mint')}`);
   };
@@ -7722,7 +8879,7 @@ Object.assign(A, {
       inp.classList.toggle('is-revealed', _otpReveal);
     });
     document.querySelectorAll('.otp-eye, .otp-reveal-pill').forEach((btn: any) => {
-      btn.title = _otpReveal ? tf('إخفاء') : tf('إظهار');
+      btn.setAttribute('aria-label', _otpReveal ? tf('إخفاء') : tf('إظهار'));
       btn.classList.toggle('on', _otpReveal);
       btn.setAttribute('aria-pressed', _otpReveal ? 'true' : 'false');
       const icBox = btn.querySelector('.orp-ic');
@@ -7740,12 +8897,12 @@ Object.assign(A, {
       cpMiniDustBurst(b);
       b.classList.add('is-revealed');
       b.innerHTML = `<span class="tg-rev-val">${esc(b.dataset.val || '')}</span>`;
-      b.title = t('reveal_hide_tip');
+      b.setAttribute('aria-label', t('reveal_hide_tip'));
     } else {
       b.dataset.open = '0';
       b.classList.remove('is-revealed');
       if (b.dataset.veilHtml) b.innerHTML = b.dataset.veilHtml;
-      b.title = t('reveal_show_tip');
+      b.setAttribute('aria-label', t('reveal_show_tip'));
     }
   },
   openSide() {
@@ -7779,21 +8936,33 @@ Object.assign(A, {
     if (!c || cpBlockedByMe(c) || cpBlockedByOther(c)) return;
     const iq = getChatQuota('img');
     const cappedCls = iq.remaining <= 0 ? ' is-capped' : '';
-    const qTagHtml = `<small class="att-qtag">${esc(iq.remaining <= 0 ? t('quota_img_zero') : t('quota_img_left', { r: iq.remaining }))}</small>`;
+    const qTagHtml = iq.remaining < 3
+      ? `<small class="att-quota-note">${esc(iq.remaining <= 0 ? t('quota_img_zero') : t('quota_img_left', { r: iq.remaining }))}</small>`
+      : '';
     openModal(`<h2>${esc(t('att_title'))}</h2><div class="attgrid">
-      <button class="attb${cappedCls}" type="button" data-a="cgallery"><i style="background:var(--sky)">${ic('imgPlus', 24)}</i><span>${esc(t('att_photos'))}</span>${qTagHtml}</button>
-      <button class="attb${cappedCls}" type="button" data-a="ccam"><i style="background:var(--mint)">${ic('camera', 24)}</i><span>${esc(t('att_cam'))}</span>${qTagHtml}</button>
-      <button class="attb" type="button" data-a="cloc"><i style="background:var(--coral)">${ic('pin', 24)}</i><span>${esc(t('att_loc'))}</span></button>
-      <button class="attb" type="button" data-a="dealCardOpen"><i style="background:var(--sun)">${ic('deal', 24)}</i><span>${esc(t('att_deal'))}</span></button>
-    </div>`);
+      <button class="attb${cappedCls}" type="button" data-a="cgallery"><i>${ic('imgPlus', 24)}</i><span>${esc(t('att_photos'))}</span></button>
+      <button class="attb${cappedCls}" type="button" data-a="ccam"><i>${ic('camera', 24)}</i><span>${esc(t('att_cam'))}</span></button>
+      <button class="attb" type="button" data-a="cloc"><i>${ic('pin', 24)}</i><span>${esc(t('att_loc'))}</span></button>
+      <button class="attb" type="button" data-a="dealCardOpen"><i>${ic('deal', 24)}</i><span>${esc(t('att_deal'))}</span></button>
+    </div>${qTagHtml}`, { cls: 'chat-attach-modal' });
   },
   cgallery() { closeModal(); if (getChatQuota('img').remaining <= 0) { showChatQuotaModal('img'); return; } if (gate(() => A.cgallery())) return; cpPickFiles(false); },
   ccam() { closeModal(); if (getChatQuota('img').remaining <= 0) { showChatQuotaModal('img'); return; } if (gate(() => A.ccam())) return; cpPickFiles(true); },
-  cimgsend() {
+  async cimgsend() {
     const cap = ($('#cap-in') || {}).value || '';
-    const imgs = _cpPend; _cpPend = [];
+    const imgs = _cpPend.slice();
+    const currentChat = chat;
+    const btn = $('[data-a="cimgsend"]');
+    if (!imgs.length || btn?.disabled) return;
+    const label = btn?.innerHTML;
+    if (btn) { btn.disabled = true; btn.textContent = 'بنراجع الصور…'; }
+    let allowed = false;
+    try { allowed = await checkMarketplaceContent(cap, imgs); }
+    finally { if (btn) { btn.disabled = false; btn.innerHTML = label || ''; } }
+    if (!allowed || chat !== currentChat) return;
+    _cpPend = [];
     closeModal();
-    if (imgs.length) sendMsg({ imgs, t: cap, keepInput: true });
+    void sendMsg({ imgs, t: cap, keepInput: true, contentReviewed: true });
   },
   cloc() {
     closeModal();
@@ -7838,14 +9007,14 @@ Object.assign(A, {
       r.pausedAt = Date.now();
       try { if (r.mr.state === 'recording' && typeof r.mr.pause === 'function') r.mr.pause(); } catch {}
       if (cw) cw.classList.add('is-paused');
-      if (btn) { btn.classList.add('paused'); btn.innerHTML = ic('play', 16); btn.title = t('resume_rec_lbl'); }
+      if (btn) { btn.classList.add('paused'); btn.innerHTML = ic('play', 16); btn.setAttribute('aria-label', t('resume_rec_lbl')); }
     } else {
       r.pausedTotal += Date.now() - (r.pausedAt || Date.now());
       r.paused = false;
       r.pausedAt = 0;
       try { if (r.mr.state === 'paused' && typeof r.mr.resume === 'function') r.mr.resume(); } catch {}
       if (cw) cw.classList.remove('is-paused');
-      if (btn) { btn.classList.remove('paused'); btn.innerHTML = ic('pause', 16); btn.title = t('pause_rec_lbl'); }
+      if (btn) { btn.classList.remove('paused'); btn.innerHTML = ic('pause', 16); btn.setAttribute('aria-label', t('pause_rec_lbl')); }
     }
   },
 
@@ -8053,6 +9222,27 @@ Object.assign(A, {
   },
 
   /* قائمة الدردشة الحديثة 2026 (بدون بحث جواها لأن البحث له أيقونة مستقلة فوق) */
+  chatRowMenu(b: any) {
+    const idx = Number(b?.dataset?.i);
+    if (!Number.isInteger(idx) || !CHATS[idx]) return;
+    chat = idx;
+    A.chlistmenu();
+  },
+  chlistmenu() {
+    const c = CHATS[chat];
+    if (!c) return;
+    const tile = (act: string, icon: string, title: string, sub: string, cls = '') =>
+      `<button class="cset-item ${cls}" type="button" data-a="${act}"><span class="cset-ic">${ic(icon, 18)}</span><span class="cset-txt"><b>${esc(title)}</b><small>${esc(sub)}</small></span>${ic('chev', 15)}</button>`;
+    openModal(`<div class="chat-list-actions">
+      <div class="chat-list-actions-head">${avH(42, { name: c.w, photo: c.photo })}<b>${esc(c.w)}</b></div>
+      <div class="cset-list">
+        ${tile('chpin', 'pinMsg', t(cpIsPinned(c) ? 'cset_unpin_t' : 'cset_pin_t'), t(cpIsPinned(c) ? 'cset_pin_on_s' : 'cset_pin_off_s'))}
+        ${tile('charch', 'archive', t(c.archived ? 'cset_unarch_t' : 'cset_arch_t'), t(c.archived ? 'cset_unarch_s' : 'cset_arch_s'))}
+        ${tile('chdel', 'trash', t('cset_del_t'), t('cset_del_s'), 'danger')}
+        ${!cpBlockedByMe(c) ? tile('chdelblock', 'block', t('chat_delete_block_btn'), t('chat_delete_block_short'), 'danger') : tile('chblock', 'block', t('cset_unblock_t'), t('cset_unblock_s'), 'danger')}
+      </div>
+    </div>`, { sheet: true, closeButton: false, cls: 'chat-list-menu-modal' });
+  },
   chmenu() {
     const c = CHATS[chat];
     if (!c) return;
@@ -8089,7 +9279,7 @@ Object.assign(A, {
           ${tile('chdel', 'trash', esc(t('cset_del_t')), esc(t('cset_del_s')), 'linear-gradient(135deg,#FECACA,#DC2626)', 'danger')}
         </div>
       </div>
-    `);
+    `, { sheet: true, closeButton: false, cls: 'chat-settings' });
   },
   chlock() {
     const c = CHATS[chat];
@@ -8233,25 +9423,59 @@ Object.assign(A, {
     closeModal();
     if (!c) return;
     const cl = Math.max(Date.now(), (c.updatedAtMs || 0) + 1);
-    if (await cpConvSet(c, { clearedAt: { [user.uid]: cl } })) {
-      c.clearedAt = cl;
-      c.m = [];
-      c.lastText = '';
-      toast('اتحذفت الدردشة من عندك ✓');
-      goTo('الرسائل');
-    }
+    const synced = await cpConvSet(c, { clearedAt: { [user.uid]: cl } });
+    if (synced) c.clearedAt = cl;
+    cpHideChatLocal(c.cid, cl);
+    c.m = [];
+    c.lastText = '';
+    toast(t(synced ? 'chat_delete_success' : 'chat_delete_local_only'));
+    goTo('الرسائل');
   },
-  chpin() {
+  chdelblock() {
+    const c = CHATS[chat];
+    closeModal();
+    if (!c) return;
+    openModal(`<h2>${esc(t('chat_delete_block_h', { n: c.w }))}</h2><p>${esc(t('chat_delete_block_p'))}</p>${mbtns('chdelblock2', t('chat_delete_block_btn'), 'coral')}`);
+  },
+  async chdelblock2() {
+    const c = CHATS[chat];
+    closeModal();
+    if (!c || !user?.uid) return;
+    const cl = Math.max(Date.now(), (c.updatedAtMs || 0) + 1);
+    const FV = firebase.firestore.FieldValue;
+    const ok = await cpConvSet(c, {
+      blockedBy: FV.arrayUnion(user.uid),
+      clearedAt: { [user.uid]: cl }
+    }, true);
+    if (!ok) return;
+    const blocked = new Set(c.blockedBy || []);
+    blocked.add(user.uid);
+    c.blockedBy = Array.from(blocked);
+    c.clearedAt = cl;
+    cpHideChatLocal(c.cid, cl);
+    c.m = [];
+    c.lastText = '';
+    toast(t('chat_delete_block_success'));
+    goTo('الرسائل');
+  },
+  async chpin() {
     const c = CHATS[chat];
     closeModal();
     if (!c || !c.cid) return;
     const st = cpLoad();
     const list = new Set<string>(st.pinned || []);
-    const on = !list.has(c.cid);
+    const on = !cpIsPinned(c);
+    if (c.existsOnServer && db && hasLiveAuth()) {
+      const FV = firebase.firestore.FieldValue;
+      if (!await cpConvSet(c, { chatPinnedBy: on ? FV.arrayUnion(user.uid) : FV.arrayRemove(user.uid) })) return;
+    }
     if (on) list.add(c.cid); else list.delete(c.cid);
     st.pinned = Array.from(list);
     cpSave(st);
     c.pinned = on;
+    const host = $('#msg-list-rows');
+    if (host) host.innerHTML = renderMsgListInner();
+    toast(t(on ? 'chat_pinned_success' : 'chat_unpinned_success'));
   },
   pinChange() {
     closeModal();
@@ -8416,7 +9640,7 @@ Object.assign(A, {
     pg.setAttribute('aria-label', t('s1_cc_pick'));
     pg.innerHTML = `
       <header class="cc-page-top">
-        <button class="btn sq" id="cc-back" type="button" aria-label="${esc(t('back_aria'))}" title="${esc(t('back_aria'))}">${ic('back', 20)}</button>
+        <button class="btn sq" id="cc-back" type="button" aria-label="${esc(t('back_aria'))}">${ic('back', 20)}</button>
         <div class="cc-page-head">
           <h2>${esc(t('s1_cc_pick'))}</h2>
           <span class="cc-cnt" id="cc-cnt">${esc(t('s1_cc_count', { n: GLOBAL_COUNTRIES.length }))}</span>
@@ -8508,46 +9732,291 @@ Object.assign(A, {
       </div>
     `);
   },
-  openEstimator(idx = 0) {
-    const ranges: Array<[number, number]> = [[180, 450], [200, 500], [300, 700], [450, 1400], [900, 2500], [250, 650]];
-    const textGuides = EST_GUIDES_I18N[curLang()] || EST_GUIDES_I18N.ar;
-    const guides = ranges.map(([min, max], k) => ({
-      n: (textGuides[k] && textGuides[k].n) || EST_GUIDES_I18N.ar[k].n,
-      tip: (textGuides[k] && textGuides[k].tip) || EST_GUIDES_I18N.ar[k].tip,
-      min, max
-    }));
-    const selIdx = typeof idx === 'number' ? idx : 0;
-    const g = guides[selIdx] || guides[0];
-    const mid = Math.round((g.min + g.max) / 2);
-    const labor = Math.round(mid * 0.72);
-    const mats = Math.max(0, mid - labor);
-    const unit = t('egp');
+  openMapModal() {
     openModal(`
-      <h2>${ic('calc', 21)} ${esc(t('est_h2'))}</h2>
-      <p style="font-size:.82rem;color:var(--muted)">${esc(t('est_sub'))}</p>
-      <div class="est-chips">
-        ${guides.map((x, k) => `<button class="c${k === selIdx ? ' on' : ''}" type="button" data-a="estPick" data-i="${k}">${esc(x.n)}</button>`).join('')}
-      </div>
-      <div class="est-box" id="est-box">
-        <small>${esc(g.n)}</small>
-        <b id="est-cur">${mid} ${esc(unit)}</b>
-        <span class="est-range-lbl">${g.min} — ${g.max} ${esc(unit)} · ${esc(g.tip)}</span>
-        <div class="est-slider-wrap">
-          <input id="est-slider" class="est-slider" type="range" min="${g.min}" max="${g.max}" step="10" value="${mid}" aria-label="${esc(t('est_slider_aria'))}">
-        </div>
-        <div class="est-split" aria-hidden="true"><i class="es-labor"></i><i class="es-mats"></i></div>
-        <div class="est-split-meta">
-          <span>${esc(t('est_labor'))} <b id="est-labor">${labor} ${esc(unit)}</b></span>
-          <span>${esc(t('est_mats'))} <b id="est-mats">${mats} ${esc(unit)}</b></span>
-        </div>
-      </div>
-      <div class="meta" style="margin-top:10px">
-        <button class="btn coral" style="flex:1" id="est-use-btn" type="button" data-a="estUse" data-v="${mid}" data-t="${esc(g.n)}">${ic('plus', 15)} ${esc(t('est_use_pre'))}<span id="est-use-v">${mid}</span>${esc(t('est_use_post'))}</button>
-        <button class="btn white" type="button" data-a="x">${esc(t('close'))}</button>
-      </div>
+      <h2>${ic('pin', 20)} خريطة التغطية الحية</h2>
+      <div class="wm-map-box wm-map-tall" id="wm-modal-map"></div>
+      <small style="display:block;margin-top:8px;color:var(--wm-muted)" class="wm-nums">يعرض ${PROV.length} مقدم خدمة مسجل ضمن بيانات المنصة الحقيقية.</small>
     `);
+    setTimeout(() => {
+      const host = $('#wm-modal-map');
+      if (host) {
+        const center = getHomeMapCenter();
+        const markers: MapMarkerItem[] = [
+          { id: 'me', lat: center[0], lng: center[1], title: 'موقع البحث', kind: 'user' },
+          ...PROV.map(p => {
+            const c = (Number.isFinite(p.lat) && Number.isFinite(p.lng)) ? [p.lat, p.lng] : xyOf(p.gov, p.loc);
+            if (!c) return null;
+            return { id: p.uid, lat: c[0], lng: c[1], title: p.n, subtitle: p.spec || tCat(p.c), kind: 'provider' as const };
+          }).filter(Boolean) as MapMarkerItem[],
+        ];
+        renderSmartMap(host, 'wm-modal-map', {
+          center,
+          radiusKm: _homeRadiusKm,
+          markers,
+          onMarkerAction: (kind, id) => { if (kind === 'provider') { closeModal(); openProviderPage(id); } },
+        });
+      }
+    }, 60);
   },
-  estPick(b: any) { A.openEstimator(Number(b.dataset.i) || 0); },
+  emgFilter(b: any) {
+    const sub = String(b?.dataset?.sub || 'سباكة');
+    catF = 1;
+    qS = sub;
+    _provFilterAvail = true;
+    _provSortBy = 'near';
+    goTo('مقدمو الخدمة');
+  },
+  provMode(b: any) {
+    _provViewMode = b?.dataset?.m === 'map' ? 'map' : 'list';
+    render(true);
+  },
+  provRetry() { window.location.reload(); },
+  provToggleAvail() { _provFilterAvail = !_provFilterAvail; render(true); },
+  provToggleVer() { _provFilterVerified = !_provFilterVerified; render(true); },
+  provSort(b: any) {
+    const s = String(b?.dataset?.s || 'match');
+    _provSortBy = s === 'rating' || s === 'near' ? s : 'match';
+    render(true);
+  },
+  profTab(b: any) {
+    const tb = String(b?.dataset?.t || 'about');
+    _profTab = tb === 'prices' ? 'services' : (tb === 'services' || tb === 'works' || tb === 'reviews') ? tb : 'about';
+    render(true);
+  },
+  profBookMode(b: any) {
+    _profBookMode = b?.dataset?.m === 'scheduled' ? 'scheduled' : 'urgent';
+    render(true);
+  },
+  bookFromProf(b: any) {
+    const uid = String(b?.dataset?.uid || '');
+    const nm = String(b?.dataset?.n || 'مقدم خدمة');
+    const svc = (($('#pb-svc') as HTMLSelectElement | null)?.value || '').trim();
+    const note = (($('#pb-note') as HTMLTextAreaElement | null)?.value || '').trim();
+    const modeLbl = _profBookMode === 'urgent' ? 'طلب صيانة فوري (طوارئ)' : 'حجز موعد زيارة';
+    const msg = `مرحباً ${nm}، أرغب في ${modeLbl}${svc ? ` — الخدمة: ${svc}` : ''}.${note ? `\nالتفاصيل: ${note}` : ''}`;
+    if (gate(() => A.bookFromProf(b))) return;
+    openChatWith(nm, uid, (PROV.find(p => p.uid === uid) || {}).photo || '');
+    setTimeout(() => {
+      const cm = $('#cm') as HTMLTextAreaElement | null;
+      if (cm) { cm.value = msg; syncChatComposerUI(); cm.focus(); }
+    }, 120);
+  },
+  wizBack() {
+    handleWizBack();
+  },
+  wizWhen(b: any) {
+    captureWizFields();
+    const v = String(b?.dataset?.v || '').trim();
+    if (!v) return;
+    RQ.need = v;
+    const sel = $('#rw') as HTMLSelectElement | null;
+    if (sel) sel.value = v;
+    clearWizErrInline('rw');
+    saveOrderDraft();
+    $$('.wz-when-opt').forEach(el => el.classList.toggle('on', el.dataset.v === v));
+  },
+  wizOpenBud() {
+    captureWizFields();
+    RQ.budget = '';
+    const rb = $('#rb') as HTMLInputElement | null;
+    if (rb) rb.value = '';
+    clearWizErrInline('rb');
+    saveOrderDraft();
+    render(true);
+  },
+  clrInlineQ(b: any) {
+    const tid = String(b?.dataset?.t || '');
+    const inp = tid ? ($('#' + tid) as HTMLInputElement | null) : null;
+    if (inp) inp.value = '';
+    if (b) (b as HTMLElement).style.display = 'none';
+    if (tid === 'wm-msg-q') {
+      _messageListQ = '';
+      const host = $('#msg-list-rows');
+      if (host) host.innerHTML = renderMsgListInner();
+    } else if (tid === 'wm-mine-q') {
+      _myReqQ = '';
+      const host = $('#mine-list-host');
+      if (host) host.querySelectorAll('article.it').forEach((c: any) => { c.style.display = ''; });
+    } else {
+      const panel = $('#wm-home-auto-panel');
+      if (panel) { panel.style.display = 'none'; panel.innerHTML = ''; }
+    }
+    inp?.focus();
+  },
+  wizStep(b: any) {
+    captureWizFields();
+    const target = Math.max(1, Math.min(4, Number(b?.dataset?.s) || 1));
+    if (target === _wizStep) return;
+    if (target < _wizStep) {
+      _wizStep = target;
+      _wizErr = '';
+      _wizErrField = '';
+      saveOrderDraft();
+      render(true);
+      window.scrollTo(0, 0);
+      return;
+    }
+    for (let s = _wizStep; s < target; s++) {
+      const res = validateWizStep(s);
+      if (!res.ok) {
+        if (s !== _wizStep) {
+          _wizStep = s;
+          _wizErr = res.msg || 'كمّل البيانات المطلوبة الأول.';
+          _wizErrField = res.errField || '';
+          saveOrderDraft();
+          render(true);
+          focusWizError(res.errField);
+        } else {
+          showWizErrInline(res.errField, res.msg || 'كمّل البيانات المطلوبة الأول.');
+        }
+        return;
+      }
+    }
+    _wizStep = target;
+    _wizErr = '';
+    _wizErrField = '';
+    saveOrderDraft();
+    render(true);
+    window.scrollTo(0, 0);
+  },
+  wizNeg() {
+    captureWizFields();
+    _wizNegotiable = !_wizNegotiable;
+    saveOrderDraft();
+    render(true);
+  },
+  trackReq(b: any) {
+    const rid = String(b?.dataset?.i || '');
+    if (!rid) return;
+    _trackReqId = rid;
+    closeModal();
+    goTo('تتبع الطلب');
+  },
+  trackPhase(b: any) {
+    const rid = String(b?.dataset?.i || '');
+    const ph = String(b?.dataset?.p || '');
+    if (!rid || (ph !== 'on_the_way' && ph !== 'in_progress')) return;
+    saveTrackMeta(rid, { phase: ph });
+    toast(ph === 'on_the_way' ? 'تم تحديث الحالة: في الطريق ✓' : 'تم تحديث الحالة: قيد التنفيذ ✓');
+    render(true);
+  },
+  trackPay(b: any) {
+    const rid = String(b?.dataset?.i || '');
+    const v = String(b?.dataset?.v || 'cash');
+    if (v !== 'cash' && v !== 'vodafone_cash' && v !== 'card') return;
+    _trackPayMethod = v;
+    if (rid) saveTrackMeta(rid, { payMethod: v });
+    render(true);
+  },
+  shareTrack(b: any) {
+    const rid = String(b?.dataset?.i || _trackReqId || '');
+    if (!rid) return;
+    const url = baseAppUrl() + '?t=' + encodeURIComponent(rid);
+    if (navigator.share) {
+      navigator.share({ title: `متابعة طلب ${formatOrderCode(rid)} على وصلة`, url }).catch(() => {});
+      return;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(() => toast('تم نسخ رابط متابعة الطلب للمشاركة مع العائلة ✓')).catch(() => toast(url));
+    } else {
+      toast(url);
+    }
+  },
+  trackGpsToggle(b: any) {
+    const rid = String(b?.dataset?.i || _trackReqId || '');
+    if (!rid) return;
+    if (_trackGpsWatchId !== null) {
+      stopTrackingGps();
+      toast('تم إيقاف مشاركة الموقع الحي.');
+      render(true);
+      return;
+    }
+    if (!navigator.geolocation) return toast('المتصفح لا يدعم تحديد الموقع الحي GPS.');
+    _trackGpsWatchId = navigator.geolocation.watchPosition(
+      pos => {
+        const lat = pos.coords.latitude, lng = pos.coords.longitude;
+        saveTrackMeta(rid, { liveLat: lat, liveLng: lng, liveTs: Date.now() });
+        if (db && hasLiveAuth() && user && MY.on) {
+          db.doc('providers/' + user.uid).update({ lat, lng, updatedAt: SVT() }).catch(() => {});
+        }
+        if (cur === 'تتبع الطلب' && _trackReqId === rid) hydrateActiveMaps();
+      },
+      () => {
+        stopTrackingGps();
+        toast('تعذر الوصول لموقع GPS الآن — تأكد من السماح بإذن الموقع.');
+        render(true);
+      },
+      { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 }
+    );
+    toast('تم تفعيل مشاركة الموقع الحي ✓');
+    render(true);
+  },
+  trackQuickReply(b: any) {
+    const uid = String(b?.dataset?.uid || '');
+    const nm = String(b?.dataset?.n || 'مقدم خدمة');
+    const msg = String(b?.dataset?.msg || '');
+    if (!uid || !msg) return;
+    if (gate(() => A.trackQuickReply(b))) return;
+    openChatWith(nm, uid, (PROV.find(p => p.uid === uid) || {}).photo || '');
+    setTimeout(() => {
+      const cm = $('#cm') as HTMLTextAreaElement | null;
+      if (cm) { cm.value = msg; syncChatComposerUI(); cm.focus(); }
+    }, 120);
+  },
+  hdrVoice(b?: any) {
+    if (!SR_CLS) return toast('المتصفح لا يدعم البحث الصوتي — استخدم Chrome أو الكتابة المباشرة.');
+    const targetId = String(b?.dataset?.t || 'wm-hdr-q');
+    const targetInp = ($('#' + targetId) || $('#wm-home-q') || $('#wm-hdr-q')) as HTMLInputElement | null;
+    const micBtn = targetInp ? ($('#' + targetInp.id + '-mic') || $('#wm-hdr-mic')) : $('#wm-hdr-mic');
+    if (_hdrVoiceActive && _hdrVoiceRec) {
+      try { _hdrVoiceRec.stop(); } catch {}
+      _hdrVoiceActive = false;
+      micBtn?.classList.remove('is-rec');
+      return;
+    }
+    try {
+      const rec = new SR_CLS();
+      _hdrVoiceRec = rec;
+      _hdrVoiceActive = true;
+      rec.lang = 'ar-EG';
+      rec.interimResults = true;
+      rec.maxAlternatives = 1;
+      micBtn?.classList.add('is-rec');
+      rec.onresult = (ev: any) => {
+        let seg = '';
+        for (let i = 0; i < ev.results.length; i++) seg += ev.results[i][0].transcript;
+        const cleanSeg = seg.replace(/[.,،؟?!]+$/g, '').trim();
+        if (targetInp) {
+          targetInp.value = cleanSeg;
+          if (targetInp.id === 'wm-hdr-q') renderHeaderAutocomplete(cleanSeg, 'wm-auto-panel');
+          else if (targetInp.id === 'wm-home-q') renderHeaderAutocomplete(cleanSeg, 'wm-home-auto-panel');
+        }
+      };
+      rec.onerror = () => {
+        _hdrVoiceActive = false;
+        micBtn?.classList.remove('is-rec');
+        toast('تعذر التقاط الصوت — تأكد من السماح بالمايكروفون.');
+      };
+      rec.onend = () => {
+        _hdrVoiceActive = false;
+        micBtn?.classList.remove('is-rec');
+        const q = (targetInp?.value || '').trim();
+        if (q && cur !== 'بحث') {
+          SQ = q;
+          goTo('بحث');
+        }
+      };
+      rec.start();
+    } catch {
+      _hdrVoiceActive = false;
+      micBtn?.classList.remove('is-rec');
+      toast('تعذر تشغيل البحث الصوتي.');
+    }
+  },
+  closeDrawer() {
+    $('#shell')?.classList.remove('drawer-open');
+  },
   estSlide(inp: HTMLInputElement) {
     const val = Number(inp?.value || 0);
     if (!val) return;
@@ -8575,6 +10044,17 @@ Object.assign(A, {
     renderCmdHubList('');
     setTimeout(() => { $('#cmd-q')?.focus(); }, 30);
   },
+  togglePolarity() {
+    applyPolarity();
+  },
+  scrollTop() {
+    const mainEl = $('#shell .main');
+    if (window.innerWidth >= 900 && mainEl) {
+      mainEl.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  },
   cmdGo(b: any) {
     const n = b?.dataset?.n;
     closeModal();
@@ -8585,7 +10065,6 @@ Object.assign(A, {
     closeModal();
     if (t === 'nw') goTo('طلب جديد');
     else if (t === 'radar') A.openRadar();
-    else if (t === 'est') A.openEstimator();
     else if (t === 'near') A.nearestJump();
   },
   cmdReq(b: any) {
@@ -8598,18 +10077,6 @@ Object.assign(A, {
     closeModal();
     if (uid) openProviderPage(uid);
   },
-  estUse(b: any) {
-    const val = b.dataset.v || '';
-    const title = b.dataset.t || '';
-    closeModal();
-    if (cur !== 'طلب جديد') goTo('طلب جديد');
-    setTimeout(() => {
-      const rb = $('#rb') as HTMLInputElement | null;
-      const rt = $('#rt') as HTMLInputElement | null;
-      if (rb && val) rb.value = val;
-      if (rt && title && !rt.value) rt.value = title;
-    }, 100);
-  },
   nearestJump() {
     const list = byNearReqs(REQS.filter(r => r.rawStatus !== 'cancelled' && r.rawStatus !== 'completed'));
     if (!list.length) return toast('مفيش طلبات متاحة دلوقتي.');
@@ -8619,26 +10086,27 @@ Object.assign(A, {
     const rid = b.dataset.i;
     const r = REQS.find(x => x.id === rid);
     if (!r || !r.offers.length) return;
+    const offers = sortOffersByPrice<any>(r.offers).map((o: any) => {
+      const pL = o.providerId && PROV.find((x: any) => x.uid === o.providerId);
+      const rv = pL ? pL.r : (o.r || 0);
+      return { o, pL, rv };
+    });
     const active = r.offers.filter((o: any) => o.pr > 0);
     const minPr = active.length ? Math.min(...active.map((o: any) => o.pr)) : 0;
-    const maxRt = Math.max(...r.offers.map((o: any) => {
-      const pL = o.providerId && PROV.find((x: any) => x.uid === o.providerId);
-      return pL ? pL.r : (o.r || 0);
-    }));
+    const maxRt = Math.max(...offers.map(s => s.rv));
     const unit = t('egp');
     openModal(`
       <h2>${ic('lightning', 20)} ${esc(t('cmp_title', { t: r.t }))}</h2>
+      <p style="font-size:.8rem;color:var(--wm-muted);margin:0 0 8px">العروض مرتبة حسب السعر المقدم.</p>
       <div class="cmp-tbl">
-        ${r.offers.map((o: any) => {
-          const pL = o.providerId && PROV.find((x: any) => x.uid === o.providerId);
-          const rv = pL ? pL.r : (o.r || 0);
+        ${offers.map(({ o, pL, rv }) => {
           const isBestP = minPr > 0 && o.pr === minPr;
           const isBestR = maxRt > 0 && rv === maxRt;
           return `<div class="cmp-card${isBestP || isBestR ? ' best' : ''}">
             <div class="cmp-top">
               ${avH(36, { name: o.p, photo: o.photo, preset: o.preset })}
-              <div><b>${esc(o.p)} ${pL && pL.v ? ic('seal', 14) : ''}</b><small>${rv > 0 ? `${rv.toFixed(1)} ★` : esc(t('new_badge'))}</small></div>
-              <span class="cmp-price">${o.pr} ${esc(unit)}</span>
+              <div><b>${esc(o.p)} ${pL && pL.v ? ic('seal', 14) : ''}</b><small class="wm-nums">${rv > 0 ? `${rv.toFixed(1)} ★` : esc(t('new_badge'))}</small></div>
+              <span class="cmp-price">${Number(o.pr) > 0 ? `${esc(String(o.pr))} ${esc(unit)}` : 'عند الاتفاق'}</span>
             </div>
             <div class="cmp-badges">
               ${isBestP ? `<span class="tag mint">${esc(t('lowest_price'))} ⚡</span>` : ''}
@@ -8696,13 +10164,19 @@ function pillMove() {
 
 function syncDot() {
   const unreadChat = CHATS.reduce((s, c) => s + (c.u || 0), 0);
+  const mb = $('#tab-msg-bdg');
+  if (mb) {
+    mb.textContent = unreadChat > 99 ? '99+' : String(unreadChat);
+    mb.style.display = unreadChat > 0 ? 'inline-grid' : 'none';
+  }
   const b = $('#tabs [data-n="المزيد"]');
-  if (b) b.classList.toggle('dot', (UNREAD + unreadChat) > 0);
+  if (b) b.classList.toggle('dot', UNREAD > 0);
 }
 
 function openProviderPage(uid) {
   if (!uid) return;
   curProvUid = uid;
+  _profTab = 'about';
   const myExisting = user ? REVIEWS.find(rv => rv.providerId === uid && rv.customerId === user.uid) : null;
   revStars = myExisting ? myExisting.stars : 5;
   watchProvWorks(uid);
@@ -8743,7 +10217,6 @@ function renderCmdHubList(rawQ: string) {
   const tools = [
     { key: 'nw', label: t('cmd_tool_nw'), icon: 'plus', sub: t('cmd_tool_nw_s') },
     { key: 'radar', label: t('radar_btn'), icon: 'radar', sub: t('cmd_tool_rad_s') },
-    { key: 'est', label: t('calc_btn'), icon: 'calc', sub: t('cmd_tool_est_s') },
     { key: 'near', label: t('cmd_tool_near'), icon: 'lightning', sub: t('cmd_tool_near_s') }
   ].filter(tl => !q || AN(tl.label + ' ' + tl.sub).includes(q));
   const navs = NAV.filter(n => !q || AN(n[0] + ' ' + tView(n[0]) + ' ' + (NAV_ALIASES[n[0]] || '')).includes(q)).slice(0, 6);
@@ -8776,29 +10249,79 @@ function drawNav() {
     const bdg = n[0] === 'الإشعارات' && UNREAD ? `<em class="bdg" style="margin-inline-start:auto">${UNREAD}</em>`
       : n[0] === 'الرسائل' && unreadChat ? `<em class="bdg" style="margin-inline-start:auto">${unreadChat}</em>`
       : n[0] === 'اللغة' ? `<span class="lang-cur-pill" style="margin-inline-start:auto">${esc(curBadge)}</span>` : '';
-    return `<button class="${n[0] === activeKey ? 'on' : ''}" type="button" data-n="${n[0]}"><i class="nav-ic" style="background:${n[2]}">${ic2(n[1], 17)}</i><span>${esc(tView(n[0]))}</span>${bdg}</button>`;
+    return `<button class="${n[0] === activeKey ? 'on' : ''}" type="button" data-n="${n[0]}"><i class="nav-ic">${ic2(n[1], 18)}</i><span>${esc(tView(n[0]))}</span>${bdg}</button>`;
   }).join('') : `<div class="nav-go"><span>${esc(t('nav_no_match'))}</span><button type="button" data-a="sideSearch">${ic('search', 15)}<span>${esc(t('nav_search_site', { q }))}</span></button></div>`;
   $$('#nav button[data-n]').forEach(b => { b.onclick = () => { if ($('#q') && $('#q').value) { $('#q').value = ''; syncMicVisibility($('#q')); } goTo(b.dataset.n); }; });
+  syncHeaderBadges();
+  syncSubNav();
+}
 
-  const sp = $('#side-pulse');
-  if (sp) {
-    const openR = REQS.filter(r => r.rawStatus !== 'cancelled' && r.rawStatus !== 'completed').length;
-    const readyP = PROV.filter(p => p.ok).length;
-    sp.innerHTML = `
-      <div class="sp-row">
-        <span class="sp-live"><i></i> ${esc(t('live'))}</span>
-        <small>${t('side_pulse_cnt', { r: openR, p: readyP })}</small>
-      </div>
-      <div class="sp-tools">
-        <button class="sp-btn" type="button" data-a="openRadar">${ic('radar', 14)} ${esc(t('radar_short'))}</button>
-        <button class="sp-btn" type="button" data-a="openEstimator">${ic('calc', 14)} ${esc(t('calc_short'))}</button>
-        <button class="sp-btn sp-btn-cmd" type="button" data-a="cmdHub" title="${esc(t('cmd_ph'))}" aria-label="${esc(t('cmd_ph'))}">${ic('lightning', 14)}</button>
-      </div>
-      <button class="sp-share" type="button" data-a="shareApp">
-        ${ic('share', 15)}
-        <span>${esc(t('share_app_row'))}</span>
-      </button>
-    `;
+function hydrateActiveMaps() {
+  if (cur === 'الرئيسية') {
+    const host = $('#wm-home-map');
+    if (host && host.offsetParent !== null) {
+      const center = getHomeMapCenter();
+      const markers: MapMarkerItem[] = [
+        { id: 'me', lat: center[0], lng: center[1], title: 'موقع البحث', kind: 'user' },
+        ...PROV.map(p => {
+          const c = (Number.isFinite(p.lat) && Number.isFinite(p.lng)) ? [p.lat, p.lng] : xyOf(p.gov, p.loc);
+          if (!c) return null;
+          return { id: p.uid, lat: c[0], lng: c[1], title: p.n, subtitle: p.spec || tCat(p.c), kind: 'provider' as const };
+        }).filter(Boolean) as MapMarkerItem[],
+      ];
+      renderSmartMap(host, 'wm-home-map', {
+        center,
+        radiusKm: _homeRadiusKm,
+        markers,
+        onMarkerAction: (kind, id) => { if (kind === 'provider') openProviderPage(id); },
+      });
+    }
+  } else if (cur === 'مقدمو الخدمة' && _provViewMode === 'map') {
+    const host = $('#wm-prov-map');
+    if (host) {
+      const list = getFilteredProviders();
+      const center = getHomeMapCenter();
+      const markers: MapMarkerItem[] = [
+        { id: 'me', lat: center[0], lng: center[1], title: 'موقعك', kind: 'user' },
+        ...list.map(p => {
+          const c = (Number.isFinite(p.lat) && Number.isFinite(p.lng)) ? [p.lat, p.lng] : xyOf(p.gov, p.loc);
+          if (!c) return null;
+          return { id: p.uid, lat: c[0], lng: c[1], title: p.n, subtitle: `${p.spec || tCat(p.c)}${p.rc > 0 ? ` · ${p.r.toFixed(1)}★` : ''}`, kind: 'provider' as const };
+        }).filter(Boolean) as MapMarkerItem[],
+      ];
+      renderSmartMap(host, 'wm-prov-map', {
+        center,
+        markers,
+        onMarkerAction: (kind, id) => { if (kind === 'provider') openProviderPage(id); },
+      });
+    }
+  } else if (cur === 'تتبع الطلب') {
+    const host = $('#wm-track-map');
+    const r = REQS.find(x => x.id === _trackReqId);
+    if (host && r) {
+      const meta = getTrackMeta(r.id);
+      const linkedUid = r.acceptedProviderId || r.completedProviderId || '';
+      const linkedProv = linkedUid ? (PROV.find(p => p.uid === linkedUid) || null) : null;
+      const reqPt: [number, number] = (Number.isFinite(r.lat) && Number.isFinite(r.lng)) ? [r.lat, r.lng] : (xyOf(r.gov, r.city) || getHomeMapCenter());
+      const proPt: [number, number] | null = (Number.isFinite(meta.liveLat) && Number.isFinite(meta.liveLng))
+        ? [meta.liveLat!, meta.liveLng!]
+        : linkedProv && Number.isFinite(linkedProv.lat) && Number.isFinite(linkedProv.lng)
+        ? [linkedProv.lat, linkedProv.lng]
+        : linkedProv ? (xyOf(linkedProv.gov, linkedProv.loc) || null) : null;
+      const markers: MapMarkerItem[] = [
+        { id: 'req_dst', lat: reqPt[0], lng: reqPt[1], title: 'موقع الطلب', subtitle: r.loc || '', kind: 'user' },
+      ];
+      const route: Array<[number, number]> | undefined = proPt ? [proPt, reqPt] : undefined;
+      if (proPt && linkedProv) {
+        markers.push({ id: linkedProv.uid, lat: proPt[0], lng: proPt[1], title: linkedProv.n, subtitle: meta.liveTs ? 'موقع حي' : 'موقع مسجّل', kind: 'live_pro' });
+      }
+      renderSmartMap(host, 'wm-track-map', {
+        center: reqPt,
+        zoom: 13,
+        markers,
+        route,
+      });
+    }
   }
 }
 
@@ -8840,6 +10363,26 @@ function mountProviderReactSection() {
   });
 }
 
+function syncHeaderSearchContext() {
+  const wrap = $('#wm-hdr-search-wrap');
+  const input = $('#wm-hdr-q') as HTMLInputElement | null;
+  if (!wrap || !input) return;
+  const isMore = cur === 'المزيد';
+  const isMessages = cur === 'الرسائل';
+  const isMine = cur === 'طلباتي';
+  const placeholder = isMessages ? 'ابحث في الرسائل' : isMine ? 'ابحث في طلباتي' : 'ابحث عن خدمة';
+  wrap.classList.toggle('is-context-hidden', isMore);
+  input.placeholder = placeholder;
+  input.setAttribute('aria-label', placeholder);
+  if (document.activeElement !== input) {
+    input.value = isMessages ? _messageListQ : isMine ? _myReqQ : '';
+  }
+  if (isMore) {
+    const panel = $('#wm-auto-panel');
+    if (panel) panel.style.display = 'none';
+  }
+}
+
 /* سجل التنقل الذكي علشان زر الرجوع يرجع المستخدم للصفحة اللي كان فيها بالضبط */
 function goBackView() {
   while (_navStack.length) {
@@ -8861,12 +10404,14 @@ function render(keepAnim = false) {
   if (sh) {
     const isSub = FULL_VIEWS.includes(cur);
     const hideTopDesktop = cur === 'المزيد';
-    const hideTopMob = ['الرئيسية', 'طلبات قريبة', 'طلباتي', 'المزيد'].includes(cur);
+    const hideTopMob = cur !== 'محادثة';
     const showBackBtn = cur !== 'الرئيسية' && cur !== 'المزيد';
     sh.classList.toggle('full', isSub);
     sh.classList.toggle('chat-mode', cur === 'محادثة');
+    sh.classList.toggle('provider-page', cur === 'مقدمو الخدمة');
     sh.classList.toggle('hide-top', hideTopDesktop);
     sh.classList.toggle('hide-top-mob', hideTopMob);
+    sh.classList.toggle('more-no-search', cur === 'المزيد');
     if (cur !== 'محادثة') {
       sh.classList.remove('chat-search-mode');
       $('#ch-top-search')?.remove();
@@ -8875,29 +10420,26 @@ function render(keepAnim = false) {
     if (bkBtn) {
       bkBtn.style.display = showBackBtn ? '' : 'none';
       bkBtn.setAttribute('aria-label', t('back_aria'));
-      bkBtn.title = t('back');
+      bkBtn.setAttribute('aria-label', t('back'));
     }
   }
   if (!keepAnim) $('#shell .top')?.classList.remove('top-hide');
+  destroyAllSmartMaps();
   unmountVerifiedReviewSection();
   const h = VIEWS[cur] ? VIEWS[cur]() : '';
   if (!keepAnim) { v.classList.remove('on'); void v.offsetWidth; }
   v.innerHTML = h;
   v.classList.add('on');
+  requestAnimationFrame(() => syncBackArrowDirections());
   v.classList.toggle('chatv', cur === 'محادثة');
+  syncHeaderSearchContext();
   const th = $('#thr');
   if (th) {
     th.scrollTop = th.scrollHeight;
-    /* زر النزول لآخر الرسائل مع بقاء الشريط العلوي ثابتاً فوق المحادثة بدون تغطية الرسائل */
+    syncThreadDownButton(th);
     if (!th._scrollBound) {
       th._scrollBound = true;
-      th.addEventListener("scroll", () => {
-        const downBtn = $('#thr-down');
-        if (downBtn) {
-          const dist = th.scrollHeight - th.scrollTop - th.clientHeight;
-          (downBtn as HTMLElement).style.display = dist > 220 ? 'flex' : 'none';
-        }
-      }, { passive: true });
+      th.addEventListener('scroll', () => syncThreadDownButton(th), { passive: true });
     }
   }
   if (cur === 'محادثة' && CHATS[chat]) {
@@ -8912,6 +10454,9 @@ function render(keepAnim = false) {
     }
   }
   mountProviderReactSection();
+  syncHeaderBadges();
+  syncSubNav();
+  hydrateActiveMaps();
   setupScrollObservers();
   enhanceVoiceInputs(v);
 }
@@ -8927,6 +10472,10 @@ const softRender = () => {
 function goTo(n: string, fromBack = false) {
   if (typeof stopVoice === 'function') stopVoice();
   cpCancelRec();
+  $('#shell')?.classList.remove('drawer-open');
+  if (n !== 'تتبع الطلب') stopTrackingGps();
+  const ap = $('#wm-auto-panel');
+  if (ap) ap.style.display = 'none';
   if (n !== 'محادثة') {
     if (cur === 'محادثة' && CHATS[chat]) markChatInactive(CHATS[chat]);
     _cpUnlocked.clear();
@@ -9004,15 +10553,16 @@ function goTo(n: string, fromBack = false) {
 
   const sh = $('#shell');
   const hideTopDesktop = n === 'المزيد';
-  const hideTopMob = ['الرئيسية', 'طلبات قريبة', 'طلباتي', 'المزيد'].includes(n);
+  const hideTopMob = n !== 'محادثة';
   const showBackBtn = n !== 'الرئيسية' && n !== 'المزيد';
   sh.classList.toggle('full', isSub);
   sh.classList.toggle('chat-mode', n === 'محادثة');
+  sh.classList.toggle('provider-page', n === 'مقدمو الخدمة');
   sh.classList.toggle('hide-top', hideTopDesktop);
   sh.classList.toggle('hide-top-mob', hideTopMob);
   $('#bk').style.display = showBackBtn ? '' : 'none';
   $('#bk').setAttribute('aria-label', t('back_aria'));
-  $('#bk').title = t('back');
+  $('#bk').setAttribute('aria-label', t('back'));
   const topNw = $('#shell .top-nw') || document.querySelector('.top-nw');
   if (topNw) {
     const showNw = ['الرئيسية', 'طلبات قريبة', 'طلباتي', 'مقدمو الخدمة', 'المحفوظات'].includes(n);
@@ -9037,8 +10587,7 @@ function goTo(n: string, fromBack = false) {
   syncDot();
   requestAnimationFrame(pillMove);
   if ($('#app').classList.contains('on')) saveNavState('app');
-  if (typeof syncBackTrap === 'function') syncBackTrap();
-}
+  if (typeof syncBackTrap === 'function') syncBackTrap();}
 
 function refreshMe() {
   $('#nm').textContent = myDisplayName();
@@ -9062,17 +10611,23 @@ function initApp() {
   goTo(cur);
 }
 
-/* فتح رابط طلب مباشر (?req=/#req=) أو صفحة شخصية (?prov=/#prov=) بدون أي ظهور للشاشة الترحيبية */
+/* فتح رابط طلب مباشر (?req=/#req=)، تتبع مباشر (?track=/#track=)، أو صفحة شخصية (?prov=/#prov=) بدون أي ظهور للشاشة الترحيبية */
 let _deepOpened = false;
 let _deepFetchedId = '';
-function getDeepTarget(): { kind: 'req' | 'prov'; id: string } | null {
+function getDeepTarget(): { kind: 'req' | 'prov' | 'track'; id: string } | null {
   try {
     const sp = new URLSearchParams(location.search || '');
-    const qProv = sp.get('prov');
+    const qTrack = sp.get('track') || sp.get('t');
+    if (qTrack) return { kind: 'track', id: qTrack };
+    const qProv = sp.get('prov') || sp.get('p');
     if (qProv) return { kind: 'prov', id: qProv };
-    const qReq = sp.get('req');
+    const qReq = sp.get('req') || sp.get('r');
     if (qReq) return { kind: 'req', id: qReq };
   } catch {}
+  if (location.hash.startsWith('#track=')) {
+    const tid = decodeURIComponent(location.hash.slice(7).split('&')[0] || '');
+    if (tid) return { kind: 'track', id: tid };
+  }
   if (location.hash.startsWith('#prov=')) {
     const uid = decodeURIComponent(location.hash.slice(6).split('&')[0] || '');
     if (uid) return { kind: 'prov', id: uid };
@@ -9087,11 +10642,15 @@ function getDeepTarget(): { kind: 'req' | 'prov'; id: string } | null {
 function clearConsumedHash() {
   try {
     const sp = new URLSearchParams(location.search || '');
-    const hadQ = sp.has('req') || sp.has('prov');
-    const hadH = location.hash.startsWith('#req=') || location.hash.startsWith('#prov=');
+    const hadQ = ['req', 'prov', 'track', 'r', 'p', 't'].some(k => sp.has(k));
+    const hadH = location.hash.startsWith('#req=') || location.hash.startsWith('#prov=') || location.hash.startsWith('#track=');
     if (hadQ || hadH) {
       sp.delete('req');
       sp.delete('prov');
+      sp.delete('track');
+      sp.delete('r');
+      sp.delete('p');
+      sp.delete('t');
       const qs = sp.toString();
       const nextUrl = location.pathname + (qs ? '?' + qs : '') + (hadH ? '' : location.hash);
       history.replaceState(null, '', nextUrl);
@@ -9120,7 +10679,37 @@ function checkDeepLink() {
   if (_deepOpened) return;
   const target = getDeepTarget();
   if (!target) return;
-  if (target.kind === 'req') {
+  if (target.kind === 'track') {
+    const rid = target.id;
+    const r = REQS.find(x => x.id === rid);
+    if (r) {
+      _deepOpened = true;
+      _trackReqId = rid;
+      clearConsumedHash();
+      if (!$('#app').classList.contains('on')) go('app');
+      goTo('تتبع الطلب');
+      return;
+    }
+    if (db && _deepFetchedId !== 'track:' + rid) {
+      _deepFetchedId = 'track:' + rid;
+      db.doc('requests/' + rid).get().then((doc: any) => {
+        if (doc.exists) {
+          const d = doc.data() || {};
+          if (d.status !== 'deleted') {
+            if (!RAWR.find((x: any) => x.id === doc.id)) {
+              RAWR.push({ id: doc.id, ...d });
+              rebuildReq();
+            }
+            _deepOpened = true;
+            _trackReqId = rid;
+            clearConsumedHash();
+            if (!$('#app').classList.contains('on')) go('app');
+            goTo('تتبع الطلب');
+          }
+        }
+      }).catch(() => {});
+    }
+  } else if (target.kind === 'req') {
     const rid = target.id;
     const r = REQS.find(x => x.id === rid);
     if (r) {
@@ -9225,7 +10814,7 @@ function syncChatComposerUI() {
   if (hasText) {
     act.classList.add('mode-send');
     act.innerHTML = ic('arrowup', 19);
-    act.title = t('cm_send_title');
+    act.setAttribute('aria-label', t('cm_send_title'));
     act.setAttribute('aria-label', t('cm_send_title'));
     if (!_cmWasSend) {
       _cmWasSend = true;
@@ -9238,7 +10827,7 @@ function syncChatComposerUI() {
     act.classList.remove('is-pop');
     act.classList.add('mode-rec');
     act.innerHTML = `<span class="v-orb">${ic('voiceOrb', 19)}</span>`;
-    act.title = t('cm_rec_title');
+    act.setAttribute('aria-label', t('cm_rec_title'));
     act.setAttribute('aria-label', t('cm_rec_title'));
   } else {
     _cmWasSend = false;
@@ -9248,7 +10837,7 @@ function syncChatComposerUI() {
     act.classList.toggle('is-capped', vq.remaining <= 0);
     const micLbl = vq.remaining <= 0 ? t('quota_voice_title') : t('quota_voice_left', { r: vq.remaining });
     act.innerHTML = ic('mic', 20);
-    act.title = micLbl;
+    act.setAttribute('aria-label', micLbl);
     act.setAttribute('aria-label', micLbl);
   }
 }
@@ -9324,13 +10913,13 @@ function syncMicVisibility(el) {
     btn.classList.add('rec');
     btn.classList.remove('v-hidden');
     btn.innerHTML = micRecHtml();
-    btn.title = 'اضغط لإيقاف التسجيل الصوتي';
+    btn.setAttribute('aria-label', 'اضغط لإيقاف التسجيل الصوتي');
     if (wrap) { wrap.classList.add('v-rec'); wrap.classList.remove('v-hide'); }
     return;
   }
   btn.classList.remove('rec');
   btn.innerHTML = micIdleHtml(isTA);
-  btn.title = 'اضغط واتكلم وهيكتب كلامك تلقائي';
+  btn.setAttribute('aria-label', 'اضغط واتكلم وهيكتب كلامك تلقائي');
   if (wrap) wrap.classList.remove('v-rec');
 
   const hasVal = !!String(el.value || '').trim();
@@ -9530,7 +11119,7 @@ function enhanceVoiceInputs(root: any = document) {
 
   const fields = root.querySelectorAll ? root.querySelectorAll('input, textarea') : [];
   fields.forEach((el: any) => {
-    if (el._vBound || el.id === 'cm' || el.id === 'ch-search-in' || (el.classList && el.classList.contains('otp-box'))) return;
+    if (el._vBound || el.id === 'cm' || el.id === 'ch-search-in' || el.id === 'ps-q' || el.id === 'wm-hdr-q' || el.id === 'wm-home-q' || el.id === 'wm-msg-q' || el.id === 'wm-mine-q' || (el.classList && el.classList.contains('otp-box'))) return;
     if (el.readOnly || el.disabled) return;
     if (el.tagName === 'INPUT') {
       const tp = (el.getAttribute('type') || 'text').toLowerCase();
@@ -9560,18 +11149,7 @@ function enhanceVoiceInputs(root: any = document) {
 syncTabsBar();
 
 $('#bk').onclick = () => goBackView();
-$('#tg').onclick = () => $('#shell').classList.toggle('closed');
-if (!$('#side-peek')) {
-  const sp = document.createElement('button');
-  sp.id = 'side-peek';
-  sp.className = 'side-peek';
-  sp.type = 'button';
-  sp.dataset.a = 'openSide';
-  sp.title = t('side_show');
-  sp.setAttribute('aria-label', t('side_show'));
-  sp.innerHTML = ic('menu', 18);
-  $('.main')?.appendChild(sp);
-}
+$('#tg').onclick = () => $('#shell').classList.toggle('drawer-open');
 $('#out').onclick = () => A.out();
 $('#q').oninput = drawNav;
 addEventListener('resize', pillMove);
@@ -9580,6 +11158,7 @@ enhanceVoiceInputs(document.body);
 
 /* Long press (موبايل) + كليك يمين / دبل كليك (كمبيوتر) + دبل تاب ❤️ + سحب موجة الصوت + تحديد الدردشات مطولاً */
 let _lpTimer: any = null, _lpTarget: any = null, _lpFired = false, _lastTouchTs = 0, _lastTap: any = { id: '', ts: 0 };
+let _chatRowTimer: any = null, _chatRowTarget: HTMLElement | null = null, _chatRowFired = false;
 let _vwScrubEl: any = null;
 function spawnTapSpark(x: number, y: number) {
   if (!x && !y) return;
@@ -9640,7 +11219,38 @@ document.addEventListener('touchend', (e: any) => {
   }
 }, { passive: false });
 document.addEventListener('touchmove', () => { clearTimeout(_lpTimer); if (_lpTarget) _lpTarget.classList.remove('lp-press'); _lpTarget = null; }, { passive: true });
+document.addEventListener('touchstart', (e: any) => {
+  const row = e.target?.closest?.('.wm-chat-row');
+  if (!row || e.target?.closest?.('.wm-chat-row-more')) return;
+  clearTimeout(_chatRowTimer);
+  _chatRowTarget = row;
+  _chatRowFired = false;
+  _chatRowTimer = setTimeout(() => {
+    if (_chatRowTarget !== row) return;
+    _chatRowFired = true;
+    row.classList.add('lp-press');
+    try { if (navigator.vibrate) navigator.vibrate(12); } catch (er) {}
+    A.chatRowMenu({ dataset: { i: row.dataset.i } });
+  }, 520);
+}, { passive: true });
+document.addEventListener('touchend', (e: any) => {
+  clearTimeout(_chatRowTimer);
+  _chatRowTarget?.classList.remove('lp-press');
+  _chatRowTarget = null;
+  if (_chatRowFired) { e.preventDefault(); _chatRowFired = false; }
+}, { passive: false });
+document.addEventListener('touchmove', () => {
+  clearTimeout(_chatRowTimer);
+  _chatRowTarget?.classList.remove('lp-press');
+  _chatRowTarget = null;
+}, { passive: true });
 document.addEventListener('contextmenu', (e: any) => {
+  const row = e.target?.closest?.('.wm-chat-row');
+  if (row) {
+    e.preventDefault();
+    if (Date.now() - _lastTouchTs >= 900) A.chatRowMenu({ dataset: { i: row.dataset.i } });
+    return;
+  }
   const bb = e.target?.closest?.('#thr [data-mid]');
   if (!bb || Date.now() - _lastTouchTs < 900) { if (bb) e.preventDefault(); return; }
   e.preventDefault();
@@ -9668,6 +11278,14 @@ document.addEventListener('click', (e: any) => {
   const sg = $('#sg');
   if (sg && !e.target?.closest?.('#sg') && !e.target?.closest?.('.hero2')) {
     sg.remove();
+  }
+  const ap = $('#wm-auto-panel');
+  if (ap && ap.style.display !== 'none' && !e.target?.closest?.('#wm-hdr-search-wrap')) {
+    ap.style.display = 'none';
+  }
+  const hap = $('#wm-home-auto-panel');
+  if (hap && hap.style.display !== 'none' && !e.target?.closest?.('.wm-inline-search')) {
+    hap.style.display = 'none';
   }
   if (_chSearchOpen && cur === 'محادثة') {
     if (!e.target?.closest?.('#ch-top-search, #ch-smart-panel, [data-a="chsearch"], .msg-hit, .msg-hit-cur')) {
@@ -9712,6 +11330,11 @@ document.addEventListener('keydown', (e: any) => {
     }
     const sg = $('#sg');
     if (sg) sg.remove();
+    const ap = $('#wm-auto-panel');
+    if (ap) ap.style.display = 'none';
+    const hap = $('#wm-home-auto-panel');
+    if (hap) hap.style.display = 'none';
+    $('#shell')?.classList.remove('drawer-open');
     const pk = $('#pk');
     if (pk) { if (typeof stopVoice === 'function') stopVoice(); pk.remove(); }
     closeShareSheet();
@@ -9761,6 +11384,35 @@ document.addEventListener('keydown', (e: any) => {
   if (e.key === 'Enter' && e.target?.id === 'ch-search-in') { e.preventDefault(); _chSearchIdx += (e.shiftKey ? -1 : 1); cpApplyChatSearch(true); }
   if (e.key === 'Enter' && e.target?.id && String(e.target.id).startsWith('cpin')) { e.preventDefault(); const g = $('#cpin-go'); if (g) g.click(); }
   if (e.key === 'Enter' && e.target?.id === 'hs') { e.preventDefault(); A.search(); }
+  if (e.key === 'Enter' && (e.target?.id === 'wm-hdr-q' || e.target?.id === 'wm-home-q' || e.target?.id === 'wm-msg-q' || e.target?.id === 'wm-mine-q' || e.target?.id === 'hs-mob')) {
+    e.preventDefault();
+    const qv = String(e.target.value || '').trim();
+    const ap = $('#wm-auto-panel');
+    if (ap) ap.style.display = 'none';
+    const hap = $('#wm-home-auto-panel');
+    if (hap) hap.style.display = 'none';
+    if (!qv) return;
+    if (cur === 'الرسائل' || e.target?.id === 'wm-msg-q') {
+      _messageListQ = qv;
+      const host = $('#msg-list-rows');
+      if (host) host.innerHTML = renderMsgListInner();
+      return;
+    }
+    if (cur === 'طلباتي' || e.target?.id === 'wm-mine-q') {
+      _myReqQ = qv;
+      const host = $('#mine-list-host');
+      if (host) {
+        const q = AN(_myReqQ);
+        host.querySelectorAll('article.it').forEach((card: any) => {
+          card.style.display = !q || AN(card.textContent || '').includes(q) ? '' : 'none';
+        });
+      }
+      return;
+    }
+    SQ = qv;
+    saveNavState();
+    goTo('بحث');
+  }
   if (e.key === 'Enter' && e.target?.id === 'q') {
     e.preventDefault();
     const qv = (e.target.value || '').trim();
@@ -9828,6 +11480,8 @@ window.addEventListener('popstate', () => {
       handleS1Back();
     } else if ($('#login') && $('#login').classList.contains('on')) {
       go(store.get(VISITED_APP_K) === '1' ? 'app' : 'intro');
+    } else if ($('#app') && $('#app').classList.contains('on') && cur === 'طلب جديد' && _wizStep > 1) {
+      handleWizBack();
     } else if ($('#app') && $('#app').classList.contains('on') && cur !== 'الرئيسية') {
       goBackView();
     }
@@ -9895,13 +11549,81 @@ document.addEventListener('input', (e: any) => {
     A.estSlide(e.target);
     return;
   }
-  if (e.target?.id === 'cmd-q') {
-    renderCmdHubList(e.target.value || '');
+  if (e.target?.id === 'wm-radius-slider') {
+    const val = Math.max(1, Math.min(25, Number(e.target.value) || 10));
+    _homeRadiusKm = val;
+    const lbl = $('#wm-radius-val');
+    if (lbl) lbl.textContent = `${val} كم`;
+    const bdg = $('#wm-radius-badge');
+    if (bdg) bdg.textContent = `${val} كم`;
+    updateSmartMapRadius('wm-home-map', getHomeMapCenter(), val);
     return;
   }
-  if (e.target?.id === 'lang-q') {
-    const host = $('#lang-grid-host');
-    if (host) host.innerHTML = renderLangCardsGrid(e.target.value || '');
+  if (e.target?.id === 'wm-hdr-q') {
+    const value = e.target.value || '';
+    if (cur === 'الرسائل') {
+      _messageListQ = value;
+      softRender();
+      return;
+    }
+    if (cur === 'طلباتي') {
+      _myReqQ = value;
+      softRender();
+      return;
+    }
+    renderHeaderAutocomplete(value);
+    return;
+  }
+  if (e.target?.id === 'wm-home-q') {
+    const val = e.target.value || '';
+    syncInlineClearBtn('wm-home-q', val);
+    renderHeaderAutocomplete(val, 'wm-home-auto-panel');
+    return;
+  }
+  if (e.target?.id === 'wm-msg-q') {
+    _messageListQ = e.target.value || '';
+    syncInlineClearBtn('wm-msg-q', _messageListQ);
+    const host = $('#msg-list-rows');
+    if (host) host.innerHTML = renderMsgListInner();
+    return;
+  }
+  if (e.target?.id === 'wm-mine-q') {
+    _myReqQ = e.target.value || '';
+    syncInlineClearBtn('wm-mine-q', _myReqQ);
+    const host = $('#mine-list-host');
+    if (host) {
+      const q = AN(_myReqQ);
+      host.querySelectorAll('article.it').forEach((card: any) => {
+        const hit = !q || AN(card.textContent || '').includes(q);
+        card.style.display = hit ? '' : 'none';
+      });
+    }
+    return;
+  }
+  if (e.target?.id === 'ert' || e.target?.id === 'erd') {
+    const len = String(e.target.value || '').length;
+    if (e.target.id === 'ert') { const c = $('#ert-cnt'); if (c) c.textContent = `${len}/${REQ_TITLE_MAX}`; }
+    if (e.target.id === 'erd') { const c = $('#erd-cnt'); if (c) c.textContent = `${len}/${REQ_DESC_MAX}`; }
+    return;
+  }
+  if (e.target?.id === 'rt' || e.target?.id === 'rd' || e.target?.id === 'ra' || e.target?.id === 'rb') {
+    captureWizFields();
+    const id = e.target.id;
+    const len = String(e.target.value || '').length;
+    if (id === 'rt') { const c = $('#rt-cnt'); if (c) c.textContent = `${len}/${REQ_TITLE_MAX}`; }
+    if (id === 'rd') { const c = $('#rd-cnt'); if (c) c.textContent = `${len}/${REQ_DESC_MAX}`; }
+    if (id === 'ra') { const c = $('#ra-cnt'); if (c) c.textContent = `${len}/${REQ_AREA_MAX}`; }
+    e.target.classList.remove('is-invalid');
+    clearWizErrInline(id);
+    if (id === 'rb') {
+      const hasB = String(e.target.value || '').replace(/[^\d]/g, '').length > 0;
+      const openPill = document.querySelector('[data-a="wizOpenBud"]');
+      if (openPill) openPill.classList.toggle('on', !hasB);
+    }
+    return;
+  }
+  if (e.target?.id === 'cmd-q') {
+    renderCmdHubList(e.target.value || '');
     return;
   }
   if (e.target?.id === 'ch-search-in') {
@@ -9914,7 +11636,12 @@ document.addEventListener('input', (e: any) => {
     return;
   }
   if (e.target?.id === 'rcust-sub') {
-    RQ.customSub = e.target.value;
+    RQ.customSub = String(e.target.value || '').slice(0, REQ_SUB_MAX);
+    const c = $('#rcust-cnt');
+    if (c) c.textContent = `${RQ.customSub.length}/${REQ_SUB_MAX}`;
+    e.target.classList.remove('is-invalid');
+    clearWizErrInline('rcust-sub');
+    saveOrderDraft();
     return;
   }
   if (e.target?.id === 'cm') {
@@ -9923,6 +11650,7 @@ document.addEventListener('input', (e: any) => {
   }
   if (e.target?.id === 'ps-q') {
     qS = e.target.value;
+    syncInlineClearBtn('ps-q', qS);
     provPageLim = 8;
     const rw = $('#prov-res-wrap');
     if (rw) { rw.innerHTML = provResultsHtml(); setupScrollObservers(); }
@@ -9939,7 +11667,20 @@ document.addEventListener('input', (e: any) => {
   }
 });
 
-/* الشريط العلوي المتطور: يختفي بنعومة عند النزول لأسفل، ويظهر فوراً بمجرد الطلوع لأعلى شوية + حفظ موضع التمرير */
+document.addEventListener('change', (e: any) => {
+  if (e.target?.id === 'rw') {
+    captureWizFields();
+  }
+});
+
+document.addEventListener('error', (e: Event) => {
+  const img = e.target;
+  if (!(img instanceof HTMLImageElement)) return;
+  const media = img.closest('.lang-card-media');
+  if (media) media.classList.add('is-fallback');
+}, true);
+
+/* شريط البحث الذكي: ينكمش عند النزول ويعود لحجمه الطبيعي عند التركيز والكتابة */
 let _restoringScroll = false;
 (function setupSmartTopBar() {
   const mainEl = $('#shell .main');
@@ -9967,6 +11708,17 @@ let _restoringScroll = false;
       else lastWinY = y;
 
       const now = performance.now();
+      const searchBar = $('#wm-hdr-search-wrap');
+      const compactSearch = y > 72 && document.activeElement?.id !== 'wm-hdr-q';
+      if (cur === 'الرئيسية') {
+        $('#shell .wm-home-top-mob')?.classList.toggle('is-compact', y > 72);
+      }
+      if (searchBar && window.innerWidth < 768) searchBar.classList.toggle('is-compact', compactSearch);
+
+      if (window.innerWidth < 768) {
+        topEl.classList.remove('top-hide');
+        return;
+      }
       if (y <= 36) {
         if (topEl.classList.contains('top-hide')) {
           topEl.classList.remove('top-hide');
@@ -9989,79 +11741,11 @@ let _restoringScroll = false;
   window.addEventListener('pagehide', () => { if (!_restoringScroll) saveScrollPos(); });
 })();
 
-/* تطبيق وصلة (PWA) + إشعار التثبيت المتوسط القابل للسحب في كل زيارة */
-(function setupPwaInstallBanner() {
-  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-    navigator.serviceWorker.register('./sw.js', { scope: './' }).then(reg => { reg.update().catch(() => {}); }).catch(() => {});
-  }
-
-  const bar = $('#pwa-bar');
-  const installBtn = $('#pwa-install-btn');
-  const closeBtn = $('#pwa-close-btn');
-  if (!bar || !installBtn || !closeBtn) return;
-
-  const isStandalone = () =>
-    !!((window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
-      (window.matchMedia && window.matchMedia('(display-mode: fullscreen)').matches) ||
-      (navigator as any).standalone === true);
-
-  if (isStandalone()) return;
-
-  let autoTimer: any = null;
-  let showTimer: any = null;
-  let dismissedThisVisit = false;
-
-  const clearTimers = () => {
-    clearTimeout(autoTimer);
-    clearTimeout(showTimer);
-  };
-
-  const hideBar = (dx = 0, dy = -220) => {
-    dismissedThisVisit = true;
-    clearTimers();
-    bar.classList.remove('dragging', 'on');
-    bar.setAttribute('aria-hidden', 'true');
-    if (dx !== 0 || dy !== -220) {
-      bar.style.transform = `translate(calc(-50% + ${dx}px), ${dy}px)`;
-      bar.style.opacity = '0';
-      setTimeout(() => {
-        bar.style.transform = '';
-        bar.style.opacity = '';
-      }, 300);
-    } else {
-      bar.style.transform = '';
-      bar.style.opacity = '';
-    }
-  };
-
-  const armAutoHide = (ms = 9000) => {
-    clearTimeout(autoTimer);
-    autoTimer = setTimeout(() => {
-      if (!dismissedThisVisit) hideBar(0, -220);
-    }, ms);
-  };
-
-  const showBar = () => {
-    if (dismissedThisVisit || isStandalone()) return;
-    bar.style.transform = '';
-    bar.style.opacity = '';
-    bar.classList.add('on');
-    bar.setAttribute('aria-hidden', 'false');
-    armAutoHide(9000);
-  };
-
-  showTimer = setTimeout(showBar, 750);
-
-  closeBtn.addEventListener('click', (e: any) => {
-    e.preventDefault();
-    e.stopPropagation();
-    hideBar(0, -220);
-  });
-
-  installBtn.addEventListener('click', async (e: any) => {
-    e.preventDefault();
-    e.stopPropagation();
-    hideBar(0, -220);
+// Install is offered on request from the More page.
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  navigator.serviceWorker.register('./sw.js', { scope: './' }).then(reg => { reg.update().catch(() => {}); }).catch(() => {});
+}
+async function installWasla() {
     if (_deferredPwaPrompt) {
       const promptEv = _deferredPwaPrompt;
       _deferredPwaPrompt = null;
@@ -10087,11 +11771,11 @@ let _restoringScroll = false;
     }
     const isIOS = /iPad|iPhone|iPod/i.test(String(navigator.userAgent || '')) || ((navigator as any).platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     openModal(`
-      <div style="display:flex;align-items:center;gap:11px;padding-inline-start:38px">
-        <img src="./assets/icon-192.png" width="44" height="44" alt="Wasla" style="border-radius:12px;border:1.5px solid var(--ink);box-shadow:1.5px 1.5px 0 var(--ink)">
+      <div class="pwa-modal-head">
+        <img src="./assets/icon-192.png" width="48" height="48" alt="Wasla" class="pwa-modal-icon">
         <div>
-          <h2 style="padding:0;font-size:1.08rem">${esc(t('pwa_h2'))}</h2>
-          <small style="color:var(--muted)">${esc(t('pwa_sub'))}</small>
+          <h2>${esc(t('pwa_h2'))}</h2>
+          <small>${esc(t('pwa_sub'))}</small>
         </div>
       </div>
       <div class="perm-steps">
@@ -10101,69 +11785,14 @@ let _restoringScroll = false;
           : `<div class="perm-step"><b class="st-num">1</b><span>${esc(t('pwa_and_1'))}</span></div>
              <div class="perm-step"><b class="st-num">2</b><span>${esc(t('pwa_and_2'))}</span></div>`}
       </div>
-      <div class="meta" style="margin-top:6px"><button class="btn mint" style="flex:1" type="button" data-a="x">${esc(t('ok_done'))}</button></div>
+      <div class="meta" style="margin-top:8px"><button class="btn coral" style="flex:1" type="button" data-a="x">${esc(t('ok_done'))}</button></div>
     `);
-  });
+}
+window.addEventListener('appinstalled', () => {
+  _deferredPwaPrompt = null;
+  toast('اتثبّت تطبيق وصلة على جهازك بنجاح ✓');
+});
 
-  /* سحب الإشعار للإخفاء (لأعلى أو يمين أو شمال) مثل إشعارات المتصفح والنظام */
-  let pDown = false, dragging = false, startX = 0, startY = 0, curX = 0, curY = 0, activePid = -1;
-  bar.addEventListener('pointerdown', (ev: any) => {
-    if (!bar.classList.contains('on')) return;
-    pDown = true;
-    dragging = false;
-    activePid = ev.pointerId;
-    startX = ev.clientX;
-    startY = ev.clientY;
-    curX = 0;
-    curY = 0;
-    clearTimeout(autoTimer);
-  });
-  bar.addEventListener('pointermove', (ev: any) => {
-    if (!pDown || ev.pointerId !== activePid) return;
-    const dx = ev.clientX - startX;
-    const dy = ev.clientY - startY;
-    if (!dragging && Math.hypot(dx, dy) > 7) {
-      dragging = true;
-      bar.classList.add('dragging');
-      try { bar.setPointerCapture(ev.pointerId); } catch {}
-    }
-    if (!dragging) return;
-    curX = dx;
-    curY = dy < 0 ? dy : dy * 0.22;
-    const distFade = Math.min(0.75, (Math.abs(curX) / 180) + (Math.abs(Math.min(0, curY)) / 90));
-    bar.style.transform = `translate(calc(-50% + ${curX}px), ${curY}px)`;
-    bar.style.opacity = String(Math.max(0.2, 1 - distFade));
-  });
-  const finishDrag = (ev: any) => {
-    if (!pDown || (activePid !== -1 && ev.pointerId !== activePid)) return;
-    pDown = false;
-    activePid = -1;
-    if (!dragging) {
-      if (!dismissedThisVisit && bar.classList.contains('on')) armAutoHide(5000);
-      return;
-    }
-    dragging = false;
-    bar.classList.remove('dragging');
-    try { bar.releasePointerCapture(ev.pointerId); } catch {}
-    if (curY < -24 || Math.abs(curX) > 54) {
-      const exitX = Math.abs(curX) > 54 ? (curX > 0 ? 260 : -260) : curX;
-      const exitY = curY < -24 ? -220 : curY;
-      hideBar(exitX, exitY);
-    } else {
-      bar.style.transform = '';
-      bar.style.opacity = '';
-      armAutoHide(5000);
-    }
-  };
-  bar.addEventListener('pointerup', finishDrag);
-  bar.addEventListener('pointercancel', finishDrag);
-
-  window.addEventListener('appinstalled', () => {
-    _deferredPwaPrompt = null;
-    hideBar(0, -220);
-    toast('اتثبّت تطبيق وصلة على جهازك بنجاح ✓');
-  });
-})();
 
 /* استرجاع نفس الجلسة والصفحة وموضع التمرير فوراً عند عمل تحديث (Refresh / Pull-to-Refresh) بدون أي رجوع للبداية */
 startLive();
@@ -10183,7 +11812,11 @@ startLive();
   }
 
   if (deepTarget) {
-    if (deepTarget.kind === 'prov') {
+    if (deepTarget.kind === 'track') {
+      cur = 'تتبع الطلب';
+      backView = 'الرئيسية';
+      _trackReqId = deepTarget.id;
+    } else if (deepTarget.kind === 'prov') {
       cur = 'ملف مقدم الخدمة';
       backView = 'الرئيسية';
       curProvUid = deepTarget.id;
@@ -10239,7 +11872,7 @@ startLive();
     setTimeout(() => { applyY(); _restoringScroll = false; }, 900);
   }
 })();
-_bootDone = true;
+_bootDone = true;requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add('wasla-booted')));
 syncBackTrap();
 
 if (auth) {

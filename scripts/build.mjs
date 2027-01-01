@@ -37,15 +37,44 @@ await build({
   }
 });
 
-// 2) تجميع وضغط ملف التصميم المعماري CSS3
 await build({
-  entryPoints: [path.join(ROOT, 'styles', 'wasla.css')],
-  outfile: path.join(ASSETS_DIR, 'wasla.css'),
+  entryPoints: [path.join(ROOT, 'src', 'local-image-review.ts')],
+  outfile: path.join(ASSETS_DIR, 'wasla.moderation.js'),
   bundle: true,
+  format: 'esm',
+  platform: 'browser',
+  target: ['es2022'],
   minify: true,
   legalComments: 'none',
-  charset: 'utf8'
+  define: { 'process.env.NODE_ENV': '"production"' }
 });
+
+// 2) تجميع وضغط ملفات التصميم (Leaflet CSS + الأساس + Design Tokens + Silver Edge Gleam)
+const tmpCssEntry = path.join(ROOT, 'styles', '.bundle-entry.css');
+const combinedCss = [
+  fs.existsSync(path.join(ROOT, 'node_modules', 'leaflet', 'dist', 'leaflet.css'))
+    ? '@import "../node_modules/leaflet/dist/leaflet.css";'
+    : '',
+  '@import "./wasla.css";',
+  fs.existsSync(path.join(ROOT, 'styles', 'design-tokens.css'))
+    ? '@import "./design-tokens.css";'
+    : '',
+  '@import "./control-clarity.css";',
+].filter(Boolean).join('\n') + '\n';
+fs.writeFileSync(tmpCssEntry, combinedCss, 'utf8');
+try {
+  await build({
+    entryPoints: [tmpCssEntry],
+    outfile: path.join(ASSETS_DIR, 'wasla.css'),
+    bundle: true,
+    minify: true,
+    legalComments: 'none',
+    charset: 'utf8',
+    loader: { '.png': 'dataurl' }
+  });
+} finally {
+  if (fs.existsSync(tmpCssEntry)) fs.unlinkSync(tmpCssEntry);
+}
 
 // 3) حساب بصمات التحقق التشفيرية SHA-384 (Subresource Integrity)
 const sha384 = filePath => {
@@ -55,7 +84,8 @@ const sha384 = filePath => {
 
 const cssSri = sha384(path.join(ASSETS_DIR, 'wasla.css'));
 const jsSri = sha384(path.join(ASSETS_DIR, 'wasla.app.js'));
-const verTag = (cssSri.slice(7, 13) + jsSri.slice(7, 13)).replace(/[^a-zA-Z0-9]/g, '');
+const reviewSri = sha384(path.join(ASSETS_DIR, 'wasla.moderation.js'));
+const verTag = (cssSri.slice(7, 13) + jsSri.slice(7, 13) + reviewSri.slice(7, 13)).replace(/[^a-zA-Z0-9]/g, '');
 
 // تحديث اسم كاش الـ Service Worker تلقائياً مع كل build جديد
 const swPath = path.join(ROOT, 'sw.js');
@@ -83,7 +113,7 @@ const CSP = [
   "media-src 'self' blob: mediastream: data: https://firebasestorage.googleapis.com https://*.firebasestorage.app",
   "worker-src 'self'",
   "manifest-src 'self'",
-  "connect-src 'self' https://*.googleapis.com https://api.mymemory.translated.net https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasestorage.app https://*.gstatic.com https://cdnjs.cloudflare.com https://us-central1-story-97cf7.cloudfunctions.net",
+  "connect-src 'self' https://*.googleapis.com https://api.mymemory.translated.net https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasestorage.app https://*.gstatic.com https://cdnjs.cloudflare.com https://us-central1-story-97cf7.cloudfunctions.net https://*.tile.openstreetmap.org",
   "frame-src https://*.firebaseapp.com https://accounts.google.com https://apis.google.com https://maps.google.com https://www.google.com https://www.openstreetmap.org https://*.openstreetmap.org",
   "object-src 'none'",
   "base-uri 'self'",
@@ -91,7 +121,7 @@ const CSP = [
 ].join('; ');
 
 const html = `<!DOCTYPE html>
-<html lang="ar-EG" dir="rtl">
+<html lang="ar-EG" dir="rtl" data-theme="pearl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
@@ -99,7 +129,8 @@ const html = `<!DOCTYPE html>
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>${TITLE}</title>
 ${headTags()}
-<meta name="theme-color" content="#FAF4EC">
+<meta name="theme-color" content="#F3F3EF">
+<meta name="color-scheme" content="light">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -114,7 +145,7 @@ ${headTags()}
 <link rel="manifest" href="./manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./assets/wasla.css?v=${verTag}" integrity="${cssSri}">
 </head>
 <body>

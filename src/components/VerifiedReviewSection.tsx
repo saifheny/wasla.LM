@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { createRoot, Root } from 'react-dom/client';
-import { safeImgUrl } from '../security/shield';
 import { t, tAgo, trStarLabels, shouldShowTranslateBtn, translateTextSmart } from '../i18n/wasla-i18n';
 
 export interface ReviewItem {
@@ -41,28 +40,15 @@ export interface VerifiedReviewProps {
 
 const STAR_LABELS = trStarLabels();
 
-const AV_COLORS = ['#4BD4BE', '#FFE26A', '#9C89FF', '#FA6B63', '#55B9DB', '#F7A56C', '#FAD2CC'];
-const BEARS: Record<string, [string, string, string, string]> = {
-  orange: ['#F7A56C', '#FFD5B5', '#FFF0E3', '#1B1B1B'],
-  lav: ['#9C89FF', '#D6CEFF', '#F2EFFF', '#1B1B1B'],
-  pink: ['#FA6B63', '#FAD2CC', '#FFF0EE', '#1B1B1B'],
-  sky: ['#55B9DB', '#BCE6F5', '#ECFAFF', '#1B1B1B'],
-  mint: ['#4BD4BE', '#B3F0E5', '#E8FCF8', '#1B1B1B'],
-  sun: ['#FFE26A', '#FFF1B2', '#FFFBE6', '#1B1B1B']
+const AV_COLORS = ['#dcece7', '#e6dffc', '#f6e5bd', '#f4d9d1', '#d6e8f6', '#e5e7e2', '#dfece8'];
+const EMBLEMS: Record<string, { bg: string; bg2: string; accent: string; glyph: string }> = {
+  orange: { bg: '#dcece7', bg2: '#c5e2d8', accent: '#175648', glyph: 'link' },
+  lav:    { bg: '#e6dffc', bg2: '#d8cef8', accent: '#49358b', glyph: 'shield' },
+  pink:   { bg: '#f4d9d1', bg2: '#ecc6ba', accent: '#793f2d', glyph: 'diamond' },
+  sky:    { bg: '#d6e8f6', bg2: '#c1dbf0', accent: '#24577a', glyph: 'compass' },
+  mint:   { bg: '#dcece7', bg2: '#c7e3d9', accent: '#175648', glyph: 'check' },
+  sun:    { bg: '#f6e5bd', bg2: '#eed8a0', accent: '#624414', glyph: 'star' }
 };
-
-const PRE: Array<[string, string]> = [
-  ['bear:orange', '#FFE8D4'],
-  ['bear:mint', '#DDF9F3'],
-  ['bear:lav', '#EAE5FF'],
-  ['bear:sun', '#FFF5C2'],
-  ['bear:sky', '#DCF3FA'],
-  ['bear:pink', '#FAD2CC'],
-  ['rocket', '#FAD2CC'],
-  ['crown', '#FFE26A'],
-  ['lightning', '#9C89FF'],
-  ['smiley', '#4BD4BE']
-];
 
 function colorForName(name: string): string {
   let h = 0;
@@ -73,73 +59,88 @@ function colorForName(name: string): string {
 
 function StarIcon({ size = 14, filled = false }: { size?: number; filled?: boolean }) {
   return (
-    <svg className="ic" width={size} height={size} viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
-      {filled ? (
-        <path d="M234.29,114.85l-45,38.83L203,211.75a16.4,16.4,0,0,1-24.5,17.82L128,198.49,77.47,229.57A16.4,16.4,0,0,1,53,211.75l13.76-58.07-45-38.83A16.46,16.46,0,0,1,31.08,86l59-4.76,22.76-55.08a16.36,16.36,0,0,1,30.27,0l22.75,55.08,59,4.76a16.46,16.46,0,0,1,9.37,28.86Z" />
-      ) : (
-        <path d="M239.18,97.26A16.38,16.38,0,0,0,224.92,86l-59-4.76L143.14,26.15a16.36,16.36,0,0,0-30.27,0L90.11,81.23,31.08,86a16.46,16.46,0,0,0-9.37,28.86l45,38.83L53,211.75a16.38,16.38,0,0,0,24.5,17.82L128,198.49l50.53,31.08A16.4,16.4,0,0,0,203,211.75l-13.76-58.07,45-38.83A16.43,16.43,0,0,0,239.18,97.26Zm-15.34,5.47-48.7,42a8,8,0,0,0-2.56,7.91l14.88,62.8a.37.37,0,0,1-.17.48c-.18.14-.23.11-.38,0l-54.72-33.65a8,8,0,0,0-8.38,0L69.09,215.94c-.15.09-.19.12-.38,0a.37.37,0,0,1-.17-.48l14.88-62.8a8,8,0,0,0-2.56-7.91l-48.7-42c-.12-.1-.23-.19-.13-.5s.18-.27.33-.29l63.92-5.16A8,8,0,0,0,103,91.86l24.62-59.61c.08-.17.11-.25.35-.25s.27.08.35.25L153,91.86a8,8,0,0,0,6.75,4.92l63.92,5.16c.15,0,.24,0,.33.29S224,102.63,223.84,102.73Z" />
-      )}
+    <svg className="ic" width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M12 3.1c.32 0 .62.18.77.47l2.22 4.5a.85.85 0 0 0 .64.47l4.96.72c.7.1.98.96.47 1.46l-3.59 3.5a.85.85 0 0 0-.24.75l.85 4.94c.12.7-.61 1.23-1.24.9l-4.44-2.33a.85.85 0 0 0-.8 0l-4.44 2.33c-.63.33-1.36-.2-1.24-.9l.85-4.94a.85.85 0 0 0-.24-.75l-3.59-3.5c-.5-.5-.23-1.36.47-1.46l4.96-.72a.85.85 0 0 0 .64-.47l2.22-4.5c.15-.29.45-.47.77-.47Z"
+        fill={filled ? 'currentColor' : 'none'}
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
 
 function SealIcon({ size = 18 }: { size?: number }) {
   return (
-    <svg className="ic" width={size} height={size} viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
-      <path d="M225.86,102.82c-3.77-3.94-7.67-8-9.14-11.57-1.36-3.27-1.44-8.69-1.52-13.94-.15-9.76-.31-20.82-8-28.51s-18.75-7.85-28.51-8c-5.25-.08-10.67-.16-13.94-1.52-3.56-1.47-7.63-5.37-11.57-9.14C146.28,23.51,138.44,16,128,16s-18.27,7.51-25.18,14.14c-3.94,3.77-8,7.67-11.57,9.14C88,40.64,82.56,40.72,77.31,40.8c-9.76.15-20.82.31-28.51,8S41,67.55,40.8,77.31c-.08,5.25-.16,10.67-1.52,13.94-1.47,3.56-5.37,7.63-9.14,11.57C23.51,109.72,16,117.56,16,128s7.51,18.27,14.14,25.18c3.77,3.94,7.67,8,9.14,11.57,1.36,3.27,1.44,8.69,1.52,13.94.15,9.76.31,20.82,8,28.51s18.75,7.85,28.51,8c5.25.08,10.67.16,13.94,1.52,3.56,1.47,7.63,5.37,11.57,9.14C109.72,232.49,117.56,240,128,240s18.27-7.51,25.18-14.14c3.94-3.77,8-7.67,11.57-9.14,3.27-1.36,8.69-1.44,13.94-1.52,9.76-.15,20.82-.31,28.51-8s7.85-18.75,8-28.51c.08-5.25.16-10.67,1.52-13.94,1.47-3.56,5.37-7.63,9.14-11.57C232.49,146.28,240,138.44,240,128S232.49,109.73,225.86,102.82ZM173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34Z" />
+    <svg className="ic" width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M12 2.4c.78 0 1.52.34 2.02.93l1.1 1.28 1.69-.16a2.65 2.65 0 0 1 2.75 2.05l.36 1.65 1.47.82a2.65 2.65 0 0 1 .93 3.31l-.68 1.54.35 1.65a2.65 2.65 0 0 1-1.75 3.05l-1.58.56-.56 1.58a2.65 2.65 0 0 1-3.05 1.75l-1.65-.35-1.54.68a2.65 2.65 0 0 1-3.31-.93l-.82-1.47-1.65-.36a2.65 2.65 0 0 1-2.05-2.75l.16-1.69-1.28-1.1a2.65 2.65 0 0 1 0-4.04l1.28-1.1-.16-1.69a2.65 2.65 0 0 1 2.05-2.75l1.65-.36.82-1.47a2.65 2.65 0 0 1 3.31-.93l1.54.68.82-.67A2.64 2.64 0 0 1 12 2.4Z" fill="currentColor" fillOpacity=".15" stroke="currentColor" strokeWidth="1.65" strokeLinejoin="round"/>
+      <path d="m8.8 12.1 2.1 2.15 4.4-4.5" stroke="currentColor" strokeWidth="1.95" strokeLinecap="round" strokeLinejoin="round"/>
     </svg>
   );
 }
 
 function BearSvg({ size = 64, kind = 'mint' }: { size?: number; kind?: string }) {
-  const c = BEARS[kind] || BEARS.mint;
+  const c = EMBLEMS[kind] || EMBLEMS.mint;
+  const gid = `wsv_${kind}`;
   return (
-    <svg className="bear" width={size} height={size} viewBox="0 0 120 120" aria-hidden="true">
-      <circle cx="30" cy="34" r="17" fill={c[0]} stroke={c[3]} strokeWidth="3.5" />
-      <circle cx="30" cy="34" r="8.5" fill={c[1]} />
-      <circle cx="90" cy="34" r="17" fill={c[0]} stroke={c[3]} strokeWidth="3.5" />
-      <circle cx="90" cy="34" r="8.5" fill={c[1]} />
-      <ellipse cx="60" cy="66" rx="44" ry="40" fill={c[0]} stroke={c[3]} strokeWidth="3.5" />
-      <ellipse cx="33" cy="78" rx="7.5" ry="5" fill="#FA6B63" opacity=".45" />
-      <ellipse cx="87" cy="78" rx="7.5" ry="5" fill="#FA6B63" opacity=".45" />
-      <ellipse cx="60" cy="78" rx="18" ry="13.5" fill={c[2]} stroke={c[3]} strokeWidth="2.6" />
-      <ellipse cx="60" cy="72" rx="6" ry="4.4" fill={c[3]} />
-      <path d="M60 76v5M52 82c3 5 13 5 16 0" fill="none" stroke={c[3]} strokeWidth="2.8" strokeLinecap="round" />
-      <circle cx="43" cy="60" r="4.8" fill={c[3]} />
-      <circle cx="77" cy="60" r="4.8" fill={c[3]} />
-      <circle cx="44.5" cy="58.5" r="1.5" fill="#fff" />
-      <circle cx="78.5" cy="58.5" r="1.5" fill="#fff" />
+    <svg className="bear wasla-emblem" width={size} height={size} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id={`${gid}_gl`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="currentColor" stopOpacity=".12" />
+          <stop offset="100%" stopColor="currentColor" stopOpacity=".03" />
+        </linearGradient>
+      </defs>
+      <rect x="4" y="4" width="56" height="56" rx="19" fill={`url(#${gid}_gl)`} stroke="currentColor" strokeOpacity=".18" strokeWidth="1.4" />
+      {c.glyph === 'link' ? (
+        <>
+          <path d="M27.5 36.5l-3.8 3.8a6.8 6.8 0 0 1-9.6-9.6l6.2-6.2a6.8 6.8 0 0 1 9.6 0" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" transform="translate(3 0)" />
+          <path d="M36.5 27.5l3.8-3.8a6.8 6.8 0 0 1 9.6 9.6l-6.2 6.2a6.8 6.8 0 0 1-9.6 0" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" transform="translate(-3 0)" />
+          <line x1="27" y1="37" x2="37" y2="27" stroke="currentColor" strokeOpacity=".6" strokeWidth="2.2" strokeLinecap="round" />
+        </>
+      ) : c.glyph === 'shield' ? (
+        <>
+          <path d="M32 16l13 5.5v9.8c0 8.5-5.6 14.4-13 17.2-7.4-2.8-13-8.7-13-17.2v-9.8L32 16z" stroke="currentColor" strokeWidth="2.1" strokeLinejoin="round" fill="currentColor" fillOpacity=".07" />
+          <path d="M26.5 31.8l3.7 3.7 7.6-7.8" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      ) : c.glyph === 'diamond' ? (
+        <>
+          <path d="M32 16l14 16-14 16-14-16L32 16z" stroke="currentColor" strokeWidth="2.1" strokeLinejoin="round" fill="currentColor" fillOpacity=".07" />
+          <rect x="28.5" y="28.5" width="7" height="7" rx="1.5" transform="rotate(45 32 32)" fill="currentColor" fillOpacity=".75" />
+        </>
+      ) : c.glyph === 'compass' ? (
+        <>
+          <circle cx="32" cy="32" r="14" stroke="currentColor" strokeWidth="2.1" fill="currentColor" fillOpacity=".06" />
+          <path d="M37.8 26.2l-3.4 9.2-9.2 3.4 3.4-9.2 9.2-3.4z" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" fill="currentColor" fillOpacity=".2" />
+        </>
+      ) : c.glyph === 'check' ? (
+        <>
+          <circle cx="32" cy="32" r="14" stroke="currentColor" strokeWidth="2.1" fill="currentColor" fillOpacity=".06" />
+          <path d="M25.5 32.5l4.5 4.5 8.8-9.2" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      ) : (
+        <path d="M32 17l3.9 9.5 10.1.8-7.7 6.6 2.4 9.9-8.7-5.3-8.7 5.3 2.4-9.9-7.7-6.6 10.1-.8L32 17z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" fill="currentColor" fillOpacity=".08" />
+      )}
     </svg>
   );
 }
 
-function SafeAvatar({ size, name, photo, preset }: { size: number; name: string; photo?: string; preset?: string }) {
+function SafeAvatar({ size, name }: { size: number; name: string; photo?: string; preset?: string }) {
   const cleanName = String(name || 'م').trim() || 'م';
   const ch = cleanName.charAt(0);
-  const validPhoto = safeImgUrl(photo);
-  let bg = colorForName(cleanName);
-  const presetEntry = preset && preset.startsWith('p') ? PRE[Number(preset.slice(1))] : undefined;
-  if (!validPhoto && presetEntry) {
-    bg = presetEntry[1];
-  }
 
   return (
     <span
-      className="avx"
+      className="avx name-mark"
+      aria-hidden="true"
       style={{
         width: `${size}px`,
         height: `${size}px`,
         fontSize: `${Math.round(size * 0.42)}px`,
-        background: bg
+        background: colorForName(cleanName)
       }}
     >
-      {validPhoto ? (
-        <img src={validPhoto} alt={ch} referrerPolicy="no-referrer" data-fbk={ch} />
-      ) : presetEntry && presetEntry[0].startsWith('bear:') ? (
-        <BearSvg size={Math.round(size * 0.88)} kind={presetEntry[0].slice(5)} />
-      ) : (
-        ch
-      )}
+      {ch}
     </span>
   );
 }
@@ -267,10 +268,8 @@ export function VerifiedReviewSection(props: VerifiedReviewProps) {
 
       {isMe ? (
         <div
-          className="ofr"
+          className="ofr wm-soft-callout"
           style={{
-            background: 'var(--sun)',
-            borderStyle: 'solid',
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -405,9 +404,8 @@ export function VerifiedReviewSection(props: VerifiedReviewProps) {
                         title={tip}
                         aria-label={tip}
                       >
-                        <svg className="ic" width={14} height={14} viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
-                          <path d="M36 62h88M80 42v20M108 62c-8 44-32 76-68 96M58 94c14 24 34 42 54 54" fill="none" stroke="currentColor" strokeWidth="19" strokeLinecap="round" strokeLinejoin="round"/>
-                          <path d="M134 208l38-100 38 100M146 178h52" fill="none" stroke="currentColor" strokeWidth="19" strokeLinecap="round" strokeLinejoin="round"/>
+                        <svg className="ic" width={14} height={14} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                          <path d="M3.6 6h8.2M7.7 4v2M10.2 6c-.8 4.2-3 7.1-6.4 9M5.5 9c1.3 2.2 3.2 4 5 5M12.6 19.8l3.5-9.4 3.5 9.4M13.8 17h4.6" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"/>
                         </svg>
                         <span>{tip}</span>
                       </button>
